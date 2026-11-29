@@ -18,6 +18,7 @@ import {suiteJourneysPage} from './assets/modules/training/suite-learning-pathwa
 import { buildTrainingPlan, getRelatedCaseIds } from './training-plan.js';
 import { CASE_META } from './cybertrace-catalog.js';
 import { appendDocumentationTemplate, hasMeaningfulDocumentation } from './assets/modules/training/documentation-templates.js';
+import { renderWebGoatSetup } from './assets/modules/training/webgoat-setup.js';
 import {
   loadProgress, saveProgress, createInitialState, createBackup, parseBackup,
   MAX_BACKUP_BYTES, MAX_TEXT_LENGTH,
@@ -62,7 +63,7 @@ let hintController;
 let hintScope = null;
 let hintViewState;
 let renderedContentScope;
-const nativePanels = ['[data-training-hints-disclosure]', '[data-training-resources]', '[data-environment-settings]'];
+const nativePanels = ['[data-training-hints-disclosure]', '[data-training-resources]', '[data-environment-settings]', '[data-webgoat-os="windows"]', '[data-webgoat-os="kali"]'];
 let pendingImport = null;
 let importRequest = 0;
 let importMessage = '';
@@ -411,7 +412,7 @@ function exercisePage() {
   const commands = stage.commands.map(([label, command]) => `<div class="field command-field"><span class="command-label">${esc(label)}</span><div class="cmd"><button type="button" class="copy" data-copy="${esc(command)}" aria-label="نسخ: ${esc(label)}">نسخ</button><code>${esc(command)}</code></div></div>`).join('');
   return `<div class="exercise-breadcrumb"><button type="button" class="link-btn" data-nav="tracks" data-return-track>العودة إلى المسارات</button><span aria-hidden="true">/</span><span>${esc(track.name)}</span><span aria-hidden="true">/</span><span>المرحلة ${currentStage + 1} من ${track.stages.length}</span></div>
   <section class="track-head exercise-heading"><div><h1 tabindex="-1">${esc(stage.name)}</h1><p>${esc(stage.goal)}</p></div><div class="track-actions"><span class="badge ${done ? 'done' : 'current'}">${done ? 'مكتملة' : 'قيد التدريب'}</span><button type="button" class="link-btn" data-share-stage="${track.id}" data-stage-index="${currentStage}">نسخ رابط المرحلة</button></div></section>
-  <section class="card task-brief" data-task-brief aria-labelledby="taskGuideTitle"><span class="workflow-step">١ · افهم المطلوب</span><h2 id="taskGuideTitle">مهمتك في هذه المرحلة</h2><p class="stage-guide">${esc(stage.guide)}</p><details class="optional-panel hints-disclosure" data-training-hints-disclosure><summary>تحتاج إلى تلميح؟</summary><div data-training-hints><p role="status">جارٍ تحميل التلميحات…</p></div></details></section>
+  <section class="card task-brief" data-task-brief aria-labelledby="taskGuideTitle"><span class="workflow-step">١ · افهم المطلوب</span><h2 id="taskGuideTitle">مهمتك في هذه المرحلة</h2><p class="stage-guide">${esc(stage.guide)}</p>${renderWebGoatSetup(track.id, currentStage)}<details class="optional-panel hints-disclosure" data-training-hints-disclosure><summary>تحتاج إلى تلميح؟</summary><div data-training-hints><p role="status">جارٍ تحميل التلميحات…</p></div></details></section>
   ${browserEvidence ? '<section class="card section evidence-step" aria-label="أدلة المرحلة"><span class="workflow-step">٢ · اقرأ الأدلة</span><div data-evidence-workbench><p role="status">جارٍ تحميل قارئ السجلات…</p></div></section>' : ''}
   <details class="card section optional-panel training-resources" data-training-resources><summary>${browserEvidence ? 'أدوات التحليل على جهازك (اختياري)' : '٢ · افتح ملفات وأوامر التدريب'}</summary>${trainingKitResources(track)}<h2 class="box-title">${browserEvidence ? 'أوامر التحليل المحلي' : 'أوامر وعناوين التمرين'}</h2>${commands}<p class="context-note">${browserEvidence ? 'يمكنك إنجاز قراءة السجلات من القارئ أعلاه. هذه الأدوات لمن يريد التحليل محليًا باستخدام Python 3.' : 'نفّذ الأوامر وتحقق من النتائج داخل بيئتك المصرح بها، ثم وثّق ما لاحظته أدناه.'}</p></details>
   <div class="exercise section"><section class="card exercise-main" aria-labelledby="stageAnswerTitle"><span class="workflow-step">٣ · اكتب استنتاجك</span><div class="section-head notes-heading"><h2 id="stageAnswerTitle">دوّن ما توصلت إليه</h2><span class="badge">حفظ تلقائي</span></div>

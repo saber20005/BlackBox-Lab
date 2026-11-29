@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { tracks } from '../data.js';
+import { STORAGE_KEY } from '../progress.js';
+import { WEBGOAT_RUN_COMMAND } from '../assets/modules/training/webgoat-setup.js';
 
 const { chromium } = await import(process.env.BLACKBOX_PLAYWRIGHT_MODULE || 'playwright');
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -194,6 +196,65 @@ async function downloadBytes(page, selector) {
   const path = await download.path();
   assert(path, 'download must be materialized locally');
   return readFile(path);
+}
+async function webGoatInstallationGuide() {
+  for (const width of [320, 390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 } });
+    const errors = [], external = [];
+    await context.route('**/*', route => {
+      if (new URL(route.request().url()).origin === origin) return route.continue();
+      external.push(route.request().url()); return route.abort('blockedbyclient');
+    });
+    await context.addInitScript(() => {
+      window.webgoatCopied = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => window.webgoatCopied.push(text) } });
+    });
+    const page = await context.newPage(); activePage = page;
+    page.on('pageerror', error => errors.push(error.message));
+    const progress = () => page.evaluate(key => {
+      const value = JSON.parse(localStorage.getItem(key));
+      return { completed: value.completed, checks: value.checks, notes: value.notes, results: value.results };
+    }, STORAGE_KEY);
+    try {
+      await navigate(page, '/?track=webgoat&stage=0');
+      await page.locator('#stageNotes').waitFor();
+      await page.locator('[data-webgoat-setup]').waitFor();
+      const before = await progress();
+      for (const os of ['windows', 'kali']) {
+        const panel = page.locator(`[data-webgoat-os="${os}"]`);
+        assert.equal(await panel.evaluate(node => node.open), false, 'installation choice starts folded');
+        await panel.locator('summary').focus(); await page.keyboard.press('Enter');
+        assert.equal(await panel.evaluate(node => node.open), true, 'keyboard opens the selected installation guide');
+        assert.match(await panel.innerText(), /http:\/\/localhost:8080\/WebGoat\//);
+        assert.match(await panel.innerText(), /http:\/\/localhost:9090\/WebWolf\//);
+        await panel.locator('[data-webgoat-command="run"] [data-copy]').click();
+        assert.equal(await page.evaluate(() => window.webgoatCopied.at(-1)), (os === 'kali' ? 'sudo ' : '') + WEBGOAT_RUN_COMMAND, 'copy preserves the full platform-specific loopback command');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'long installation commands fit ' + width + 'px');
+      }
+      assert.deepEqual(await progress(), before, 'reading/copying installation steps never checks or completes training');
+      await page.locator('#stageNotes').fill('تعلمت تشغيل الحاوية على الجهاز نفسه؛ توثيق تجريبي محلي.');
+      await page.locator('#saveDraft').click();
+      for (let index = 0; index < 3; index++) await page.locator(`[data-check="webgoat-0"][data-index="${index}"]`).check();
+      await page.locator('#confirmStage').click();
+      assert.equal(await page.locator('[data-webgoat-os="kali"]').evaluate(node => node.open), true, 'same-stage save/completion repaint preserves the open installation guide');
+      if ([390, 1440].includes(width)) {
+        await mkdir(artifactDirectory, { recursive: true });
+        await page.locator('[data-webgoat-setup]').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: resolve(artifactDirectory, `webgoat-installation-${width}.png`), fullPage: true });
+      }
+      await page.locator('[data-open="webgoat"][data-stage="1"]').click();
+      await page.locator('#stageNotes').waitFor();
+      assert.equal(await page.locator('[data-webgoat-setup]').count(), 0, 'setup guide belongs only to the installation stage');
+      await page.locator('[data-return-track]').click();
+      await page.locator('#selectedTrack [data-open="webgoat"][data-stage="0"]').click();
+      assert.equal(await page.locator('[data-webgoat-os="kali"]').evaluate(node => node.open), false, 'a different route starts the guide folded');
+      assert.match(await page.locator('#stageNotes').inputValue(), /توثيق تجريبي/);
+      assert.equal(await page.locator('#confirmStage').isDisabled(), true, 'manual completion survives without migration');
+      assert.deepEqual(errors, []); assert.deepEqual(external, []);
+      console.log(`PASS WebGoat installation ${width}px: Windows/Kali keyboard guide, exact copy, local-only URLs, preserved draft/completion and no requests to local services`);
+    } finally { await context.close(); }
+  }
+  report.webGoatInstallationGuide = true;
 }
 async function previewBackup(page, buffer) {
   await page.locator('#importFile').setInputFiles({ name: 'guest-progress.json', mimeType: 'application/json', buffer });
@@ -514,7 +575,7 @@ async function runViewport(viewport) {
 
 try {
   await Promise.race([
-    (async () => { await freshPrimaryLinks(); await freshDeepLinkAndNavigation(); for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) await runViewport(viewport); })(),
+    (async () => { await freshPrimaryLinks(); await freshDeepLinkAndNavigation(); await webGoatInstallationGuide(); for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) await runViewport(viewport); })(),
     new Promise((_, no) => { deadline = setTimeout(() => no(new Error('Guest browser regression exceeded its three-minute deadline')), 180000); }),
   ]);
   const staticGuideContext = await browser.newContext({ viewport: { width: 320, height: 740 }, javaScriptEnabled: false });
