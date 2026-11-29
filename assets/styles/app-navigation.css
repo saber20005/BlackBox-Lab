@@ -7,10 +7,6 @@
 .app-search-launcher strong {font-size:1rem;font-weight:600}
 .app-search-launcher small {font-size:.8125rem;color:var(--muted)}
 .app-search-launcher>svg:last-child { color:var(--green); }
-.app-track-categories {display:flex;gap:.625rem;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;padding:.25rem .125rem .75rem;margin:-.25rem 0 .25rem;scrollbar-width:thin}
-.app-track-chip {flex:0 0 auto;display:flex;align-items:center;gap:.5rem;padding:.625rem .875rem;min-height:2.75rem;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:1rem;font:inherit;font-size:.875rem;scroll-snap-align:start;cursor:pointer}
-.app-track-chip:hover {color:var(--text);border-color:var(--green)}
-.app-track-chip svg {width:1.125rem;height:1.125rem}
 .training-home>.resume-card {position:relative;overflow:hidden;isolation:isolate;border-radius:1.5rem;min-height:15rem;background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--green) 16%,transparent),transparent 65%),var(--panel);border-inline-start-width:1px;box-shadow:0 18px 45px #0001}
 .resume-card .resume-illustration {position:absolute;inset-inline-end:1rem;top:1rem;z-index:-1;width:14rem;height:14rem;color:var(--green);opacity:.09;pointer-events:none}
 .resume-card .resume-illustration svg {width:100%;height:100%;stroke-width:.65}
@@ -40,7 +36,7 @@
 .bb-search-result:hover:not(:disabled) {background:var(--panel2)}
 .bb-search-empty {padding:1.5rem .5rem;color:var(--muted);font-size:.9375rem;line-height:1.9}
 .bb-search-empty strong {color:var(--text)}
-:is(.app-search-launcher,.app-track-chip,.bb-app-search button):focus-visible {outline:3px solid var(--green);outline-offset:3px}
+:is(.app-search-launcher,.bb-app-search button):focus-visible {outline:3px solid var(--green);outline-offset:3px}
 html:not([data-bb-motion=reduce]) #content.bb-screen-enter {animation:bb-screen-enter .24s cubic-bezier(.2,.7,.2,1) both}
 @keyframes bb-search-rise {from{opacity:0;transform:translateY(1rem) scale(.97)}to{opacity:1;transform:none}}
 @keyframes bb-screen-enter {from{opacity:.5;transform:translateY(16px) scale(.99)}to{opacity:1;transform:none}}
@@ -88,8 +84,6 @@ html {scroll-padding-bottom:calc(8.5rem + env(safe-area-inset-bottom,0px))}
  .training-home>.resume-card {min-height:0;padding:1.25rem}
  .training-home>.resume-card .resume-button {margin-top:1rem}
  .app-search-launcher {margin-bottom:.5rem;border-radius:1.25rem}
- .app-track-categories {margin-bottom:.25rem}
- .app-track-chip {padding:.5rem .75rem;white-space:nowrap}
  .exercise-heading {border-radius:1.5rem;padding:1.25rem;background:var(--panel);border:1px solid var(--line)}
  .bb-app-search {width:calc(100vw - 1.5rem);max-height:calc(100dvh - 2rem);border-radius:1.5rem}
  .bb-search-header {padding:1.25rem 1.25rem 1rem}
@@ -101,4 +95,29 @@ html {scroll-padding-bottom:calc(8.5rem + env(safe-area-inset-bottom,0px))}
 @media(max-width:360px) {.sidebar #nav>button{font-size:.625rem}.sidebar #nav{width:calc(100% - 1rem);padding-inline:.25rem}.bb-search-result{gap:.625rem}.bb-search-result-icon{width:2.25rem;height:2.25rem}}
 @media(prefers-reduced-motion:reduce) {html #content.bb-screen-enter,.bb-app-search[open] {animation:none!important}}
 html[data-bb-motion=reduce] #content.bb-screen-enter,html[data-bb-motion=reduce] .bb-app-search[open] {animation:none!important}
-@media print {.app>.bb-workspace-header,#nav,.bb-app-search,.app-search-launcher,.app-track-categories {display:none!important}.app {display:block;min-height:0}.app>.main {padding:0;max-width:none}}
+@media print {.app>.bb-workspace-header,#nav,.bb-app-search,.app-search-launcher {display:none!important}.app {display:block;min-height:0}.app>.main {padding:0;max-width:none}}
+
+/* Home discovery: responsive, native disclosure; no horizontal carousel. */
+.home-track-discovery{min-width:0}
+.home-track-discovery>.section-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem}
+.home-track-discovery h2{font-size:1.125rem;margin:0}
+.home-track-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;align-items:start}
+.home-track-group{min-width:0;border:1px solid var(--line);border-radius:1rem;background:var(--panel)}
+.home-track-group>summary{display:flex;align-items:center;gap:.75rem;padding:1rem;min-height:5.5rem;cursor:pointer;list-style:none;color:var(--text)}
+.home-track-group>summary::-webkit-details-marker{display:none}
+.home-track-group-icon{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:.875rem;background:color-mix(in srgb,var(--green) 13%,var(--panel));color:var(--green)}
+.home-track-group-copy{display:grid;gap:.2rem;min-width:0;flex:1}
+.home-track-group-copy strong{font-size:1rem;overflow-wrap:anywhere}
+.home-track-group-copy small{font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
+.home-track-chevron{flex:none;color:var(--green);font-size:1.25rem}
+.home-track-group[open] .home-track-chevron{transform:rotate(180deg)}
+.home-track-list{display:grid;gap:.35rem;padding:.5rem .75rem .75rem;border-top:1px solid var(--line)}
+.home-track-list button{display:flex;align-items:center;gap:.5rem;width:100%;min-height:44px;padding:.65rem;border:1px solid transparent;border-radius:.65rem;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.home-track-list button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.home-track-list button>small{color:var(--muted);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.home-track-list button>svg{flex:none;width:1rem;height:1rem;color:var(--green)}
+.home-track-list button:hover{border-color:var(--line);background:color-mix(in srgb,var(--green) 7%,var(--panel))}
+.home-track-discovery :is(summary,button):focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.training-home>.app-search-launcher{margin-bottom:0}
+@media(max-width:700px){.home-track-groups{grid-template-columns:minmax(0,1fr)}.home-track-group>summary{padding:.85rem;min-height:4.75rem}.home-track-discovery h2{font-size:1rem}}
+@media print{.home-track-discovery{display:none!important}}
