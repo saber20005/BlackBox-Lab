@@ -174,3 +174,15 @@ body { background:var(--bg); font-family:var(--font-sans); font-size:1rem; line-
   .workspace-page .app { display:block; min-height:0; }
   .workspace-page .main { max-width:none; width:auto; margin:0; padding:0; }
 }
+
+/* Inline setup for the first WebGoat stage. */
+.webgoat-setup {margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--line);min-width:0}
+.webgoat-setup h3 {font-size:1.125rem;line-height:1.7}
+.webgoat-setup .webgoat-os {margin-top:.75rem;padding:.75rem 1rem;border:1px solid var(--line);border-radius:.875rem;min-width:0}
+.webgoat-os>summary {min-height:2.75rem}
+.webgoat-steps {padding-inline-start:1.25rem;margin-block:0}
+.webgoat-steps>li {padding-block:.75rem}
+.webgoat-steps h4 {font-size:1rem;margin:.25rem 0 .5rem}
+.webgoat-steps p {font-size:.9375rem;line-height:1.9}
+.webgoat-setup .cmd {margin-block:.5rem}
+.webgoat-setup a {overflow-wrap:anywhere}
