@@ -99,7 +99,14 @@ async function assertPrimaryNavigation(page) {
 async function assertCompactHome(page) {
   const home = page.locator('[data-training-home]');
   await home.waitFor({ state: 'visible' });
-  assert.equal(await home.locator(':scope > section:not(.hero)').count(), 3, 'training home presents resume, compact progress and one next-session suggestion');
+  const sections = home.locator(':scope > section:not(.hero)');
+  assert.equal(await sections.count(), 4, 'training home presents resume, discovery, compact progress and one next-session suggestion');
+  assert.equal(await sections.nth(0).evaluate(node => node.classList.contains('resume-card')), true, 'resume action comes first');
+  assert.equal(await sections.nth(1).evaluate(node => node.classList.contains('home-track-discovery')), true, 'discovery follows resume');
+  assert.equal(await sections.nth(3).evaluate(node => node.classList.contains('plan-teaser')), true, 'one next-session suggestion remains last');
+  assert.equal(await home.locator('.home-track-group').count(), 2);
+  assert.equal(await home.locator('.home-track-discovery [data-track]').count(), tracks.length);
+  assert.equal(await home.locator('.home-track-discovery').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, 'discovery fits viewport');
   assert.equal(await home.locator('.path, #defenseIntroTitle, #partnerTitle').count(), 0, 'the complete catalogue and promotional blocks belong outside training home');
   assert.equal(await page.locator('#bb-whats-new-open').isVisible(), false, 'feature announcements stay inside closed tools');
   const resume = await home.locator('.resume-button').boundingBox();
