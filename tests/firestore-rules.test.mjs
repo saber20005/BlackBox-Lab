@@ -489,4 +489,27 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     }
   });
 
+  test('identity claims and paid memberships reject all client writes including admin claims', async () => {
+    const link = 'blackboxUsers/alice/identityLinks/cybertrace';
+    const privatePaths = ['cybertraceIdentityClaims/test-claim', 'suiteMemberships/alice'];
+    await environment.withSecurityRulesDisabled(async context => {
+      for (const p of [link, ...privatePaths]) await setDoc(doc(context.firestore(), p), { uid: 'alice', active: true });
+    });
+    const owner = environment.authenticatedContext('alice').firestore();
+    await assertSucceeds(getDoc(doc(owner, link)));
+    for (const db of [owner, environment.authenticatedContext('bob').firestore(), environment.authenticatedContext('alice', { admin: true }).firestore(), environment.unauthenticatedContext().firestore()]) {
+      for (const p of [link, ...privatePaths]) {
+        const ref = doc(db, p);
+        await assertFails(setDoc(ref, { uid: 'bob', active: true }));
+        await assertFails(updateDoc(ref, { active: false }));
+        await assertFails(deleteDoc(ref));
+      }
+      for (const p of privatePaths) await assertFails(getDoc(doc(db, p)));
+      await assertFails(setDoc(doc(db, 'suiteMemberships/bob'), { active: true }));
+      await assertFails(setDoc(doc(db, 'cybertraceIdentityClaims/new-claim'), { uid: 'bob' }));
+    }
+    await assertFails(getDoc(doc(environment.authenticatedContext('bob').firestore(), link)));
+    await assertFails(getDocs(collection(owner, 'blackboxUsers/alice/identityLinks')));
+  });
+
 }
