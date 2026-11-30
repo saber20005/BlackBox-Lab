@@ -17,5 +17,7 @@ export const accountConfig = Object.freeze({
   // Public reCAPTCHA Enterprise site key registered in Firebase App Check.
   // Release gate: keep grading disabled until Functions deployment and end-to-end production verification.
   grading: Object.freeze({ enabled: false, appCheckSiteKey: '6Le83x8uAAAAACsU1HBgr_omCXlPcBubyd0OBffI' }),
+  // Independent release gate; do not enable existing grading or certificate issuance.
+  purpleAssessment: Object.freeze({ enabled: false }),
   emulators: null,
 });
