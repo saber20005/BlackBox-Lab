@@ -917,6 +917,40 @@ try {
       console.log('PASS BLACKBOX spotlight '+viewport.width+'px: real navigation, finish, replay, skip');
     } finally {await spotContext.close();}
   }
+  // Lab Engine works without accounts, uploads or third-party requests.
+  const purpleOutput=await promisify(execFile)('python3',[resolve(root,'training-kit/purple-team/pt-002-session-lab.py')],{timeout:10000});
+  for(const viewport of [{width:320,height:740},{width:1440,height:900}]){
+    const ctx=await browser.newContext({viewport});
+    const page=await ctx.newPage();
+    const errors=[],external=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await ctx.route('**/*',route=>{
+      if(new URL(route.request().url()).origin===origin)return route.continue();
+      external.push(new URL(route.request().url()).hostname);return route.abort();
+    });
+    try{
+      await page.goto(origin+'/training-kit/purple-team/index.html?lab=PT-002');
+      await page.locator('#purple-title').filter({hasText:'احتواء جلسات الهوية'}).waitFor();
+      assert.equal(await page.locator('#purple-list button').count(),2);
+      assert.equal(await page.locator('#purple-script').getAttribute('download'),'pt-002-session-lab.py');
+      assert.equal(new URL(await page.locator('#purple-case').getAttribute('href')).searchParams.get('case'),'INC-0417');
+      await page.locator('#purple-file').setInputFiles({name:'result.jsonl',mimeType:'text/plain',buffer:Buffer.from(purpleOutput.stdout)});
+      await page.locator('#purple-status[data-state="valid"]').waitFor();
+      assert.match(await page.locator('#purple-status').innerText(),/ليست إثباتًا/);
+      await page.locator('#purple-file').setInputFiles({name:'bad.jsonl',mimeType:'text/plain',buffer:Buffer.from('{"event":"control_test"}')});
+      await page.locator('#purple-status[data-state="invalid"]').waitFor();
+      await page.locator('#purple-category').selectOption('web');
+      assert.equal(await page.locator('#purple-list button').count(),1);
+      await page.locator('#purple-list button').click();
+      await page.locator('#purple-title').filter({hasText:'ضوابط SQL'}).waitFor();
+      assert.equal(await page.locator('#purple-status').innerText(),'لم يتم فحص ملف بعد.');
+      assert.equal(new URL(await page.locator('#purple-case').getAttribute('href')).searchParams.get('case'),'INC-1101');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Lab Engine fits viewport');
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(external,[]);
+      console.log('PASS Purple Team Lab Engine '+viewport.width+'px: filtering, local evidence validation, safe links and lab switching');
+    }finally{await ctx.close();}
+  }
   report.interactiveOnboardingVerified=true;
   console.log('PASS BLACKBOX first-visit mission simulation: VM network, allowlisted terminal, synthetic Nmap report, evidence, fresh replay, mobile 320/390/1440');
   const lifecycle = await promisify(execFile)(process.execPath, [resolve(root, 'scripts/test-training-plan-lifecycle.mjs')], {
