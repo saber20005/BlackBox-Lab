@@ -11,6 +11,8 @@ def main():
         db.executescript("CREATE TABLE products(name TEXT); CREATE TABLE customers(marker TEXT);")
         db.executemany("INSERT INTO products VALUES (?)",[("Notebook",),("Analyst's handbook",)])
         db.execute("INSERT INTO customers VALUES (?)",("synthetic-only",))
+        # Finish fixture setup before enforcing the read-only authorizer.
+        db.commit()
         # Simulate least privilege for the catalog's read-only database role.
         def authorize(action, table, _column, _database, _trigger):
             if action == sqlite3.SQLITE_SELECT or (action == sqlite3.SQLITE_READ and table == "products"):
