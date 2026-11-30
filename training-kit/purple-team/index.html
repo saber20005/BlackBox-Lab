@@ -33,6 +33,15 @@
 <section class="purple-challenges" aria-labelledby="purple-challenge-title"><h3 id="purple-challenge-title">04 · التحديات العملية — Challenge Engine</h3><p>أجب من مخرجات برنامجك، دون خيارات جاهزة. استخدم التلميحات عند الحاجة. نتائج التحديات تدريبية مؤقتة ولا تُمنح عنها XP.</p><p id="purple-challenge-progress" role="status"></p><div id="purple-challenge-list"></div><button id="purple-challenge-reset" type="button">إعادة التحديات</button></section>
 <h3>05 · التحقيق في CyberTrace</h3><p>نزّل سجل الحادثة الاصطناعي المستقل. ليس هذا السجل ناتج تنفيذ برنامجك المحلي. قارن الأدلة، واكتب الاستنتاج والاحتواء والإصلاح وحدود الاستنتاج.</p>
 <div class="purple-actions"><a id="purple-evidence" download>تنزيل أدلة الحادثة</a><a id="purple-case" target="_blank" rel="noopener noreferrer">فتح التحقيق الدفاعي ←</a></div>
+<section class="purple-challenges" id="purple-verified" aria-labelledby="purple-verified-title">
+<h3 id="purple-verified-title">06 · التقييم الخادمي — Verified Assessment</h3>
+<p>اختبار معرفة مستقل عن التحديات المحلية. تحفظ النتيجة الموثقة في حساب BLACKBOX فقط؛ لا تُنسب إلى حساب CyberTrace مستقل، ولا تمنح XP أو شهادة.</p>
+<label for="purple-verified-role">نوع التقييم</label><select id="purple-verified-role"><option value="practical">التطبيق العملي</option><option value="defensive">تحليل الأدلة الدفاعية</option></select>
+<p id="purple-verified-status" role="status" aria-live="polite">جارٍ التحقق من إتاحة التقييم.</p>
+<div class="purple-actions"><button id="purple-verified-start" type="button" disabled>بدء اختبار مستقل</button><button id="purple-verified-cancel" type="button" hidden>إلغاء الاختبار</button><a href="../../?view=account">إدارة حساب BLACKBOX</a></div>
+<div id="purple-verified-content"></div>
+<p class="note">المدة القصوى 15 دقيقة، وتسليم واحد لكل جلسة. لا ترسل بيانات أو أسرارًا حقيقية. التقييم المعرفي ليس إثباتًا لتنفيذ مختبر.</p>
+</section>
 <p class="note">تطابق الملف لا يثبت أن المستخدم نفّذ المختبر. جميع النتائج محلية وغير موثّقة خادميًا؛ لا تتغير نقاط XP أو بيانات الحساب.</p>
 </section></main>
 <script type="module" src="../../assets/modules/training/purple-team-page.js"></script>
