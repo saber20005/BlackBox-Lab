@@ -120,11 +120,26 @@ test('complete journeys offer review and each card has a single proposed action 
   assert.equal((html.match(/<details class="suite-card"/g) || []).length, 4);
   assert.equal((html.match(/<li class="suite-step"/g) || []).length, 16);
   assert.doesNotMatch(html, /owner-A|uid=|email=|token=|session=|score=/);
+  const expectedDownloads = new Set([
+    '/training-kit/purple-team/pt-001-control-lab.py',
+    '/training-kit/purple-team/pt-001-incident.txt'
+  ]);
+  const seenDownloads = new Set();
   for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
-    const url = new URL(href.replaceAll('&amp;', '&'));
+    const url = new URL(href.replaceAll('&amp;', '&'), 'https://blackboxlab.dev/');
     assert(['https://blackboxlab.dev', 'https://www.cybertracelab.dev'].includes(url.origin));
-    assert.deepEqual([...url.searchParams.keys()], url.hostname === 'blackboxlab.dev' ? ['view', 'track'] : ['case']);
+    assert.equal(url.username + url.password + url.hash, '');
+    if (expectedDownloads.has(url.pathname)) {
+      assert.equal(url.origin, 'https://blackboxlab.dev');
+      assert.equal(url.search, '');
+      assert.equal(href, '.' + url.pathname);
+      seenDownloads.add(url.pathname);
+    } else {
+      assert.equal(url.pathname, '/');
+      assert.deepEqual([...url.searchParams.keys()], url.hostname === 'blackboxlab.dev' ? ['view', 'track'] : ['case']);
+    }
   }
+  assert.deepEqual(seenDownloads, expectedDownloads);
 });
 
 test('invalid practical values and unavailable tracks cannot masquerade as completed steps', () => {
