@@ -1,5 +1,6 @@
 import {PURPLE_LABS,getPurpleLab,filterPurpleLabs,purpleCaseURL} from "./purple-team-catalog.js";
 import {inspectPurpleEvidence,MAX_EVIDENCE_BYTES} from "./purple-team-engine.js";
+import {challengesFor,newChallengeState,revealChallengeHint,challengeHints,submitChallenge,challengeExplanation} from "./purple-team-challenges.js";
 const el=id=>document.getElementById(id);
 const labels={web:"الويب",identity:"الهوية",beginner:"مبتدئ",intermediate:"متوسط"};
 const requested=new URLSearchParams(location.search).getAll("lab");
@@ -18,8 +19,36 @@ function renderList(){
  });
  el("purple-list").replaceChildren(...nodes);
 }
+let challengeGeneration=0;
+function renderChallenges(){
+ const epoch=++challengeGeneration;
+ const questions=challengesFor(current.id,"practical");
+ const states=new Map(questions.map(q=>[q.id,newChallengeState()]));
+ const updateProgress=()=>{el("purple-challenge-progress").textContent="الإجابات الصحيحة: "+[...states.values()].filter(s=>s.solved).length+" / "+questions.length+" · مراجعة محلية";};
+ const cards=questions.map((q,index)=>{
+  const form=document.createElement("form");form.className="purple-challenge-card";
+  const label=document.createElement("label");label.htmlFor="answer-"+q.id;label.textContent=(index+1)+". "+q.prompt;
+  const input=document.createElement("input");input.type="text";input.id=label.htmlFor;input.maxLength=160;input.autocomplete="off";input.spellcheck=false;input.dir="auto";
+  const submit=document.createElement("button");submit.type="submit";submit.textContent="تحقق من الإجابة";
+  const hint=document.createElement("button");hint.type="button";hint.textContent="تلميح تدريجي";
+  const hints=document.createElement("ul");
+  const result=document.createElement("p");result.setAttribute("role","status");result.setAttribute("aria-live","polite");
+  const update=()=>{
+   const state=states.get(q.id);
+   input.disabled=submit.disabled=state.solved;hint.disabled=state.solved||state.hints>=2;
+   hints.replaceChildren(...challengeHints(q.id,state).map(value=>{const li=document.createElement("li");li.textContent=value;return li;}));
+   result.textContent=state.feedback==="correct"?"صحيح — "+challengeExplanation(q.id,state):state.feedback==="incorrect"?"غير صحيح؛ راجع الأدلة وحاول مجددًا.":state.feedback==="invalid"?"أدخل إجابة صالحة.":"";
+   if(state.attempts)result.textContent+=" · المحاولات: "+state.attempts;
+   updateProgress();
+  };
+  form.addEventListener("submit",event=>{event.preventDefault();if(epoch!==challengeGeneration)return;states.set(q.id,submitChallenge(q.id,states.get(q.id),input.value));update();});
+  hint.addEventListener("click",()=>{if(epoch!==challengeGeneration)return;states.set(q.id,revealChallengeHint(q.id,states.get(q.id)));update();});
+  const actions=document.createElement("div");actions.className="purple-actions";actions.append(submit,hint);form.append(label,input,actions,hints,result);return form;
+ });
+ el("purple-challenge-list").replaceChildren(...cards);updateProgress();
+}
 function renderLab(){
- reset();el("purple-meta").textContent=current.id+" · "+labels[current.category]+" · "+labels[current.difficulty];
+ reset();renderChallenges();el("purple-meta").textContent=current.id+" · "+labels[current.category]+" · "+labels[current.difficulty];
  el("purple-title").textContent=current.title;
  el("purple-objectives").replaceChildren(...current.objectives.map(value=>{const li=document.createElement("li");li.textContent=value;return li;}));
  el("purple-script").href="./"+current.script;el("purple-script").download=current.script;
@@ -37,5 +66,6 @@ el("purple-file").addEventListener("change",async()=>{
  catch{if(attempt===generation)status("تعذّرت قراءة الملف.","invalid");}
 });
 el("purple-clear").addEventListener("click",reset);
+el("purple-challenge-reset").addEventListener("click",renderChallenges);
 for(const id of ["purple-search","purple-category","purple-difficulty"])el(id).addEventListener(id==="purple-search"?"input":"change",renderList);
 renderLab();renderList();
