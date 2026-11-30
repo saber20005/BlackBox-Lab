@@ -512,4 +512,32 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     await assertFails(getDocs(collection(owner, 'blackboxUsers/alice/identityLinks')));
   });
 
+  test('Purple assessment rubrics, sessions and quotas are server-only; receipts are owner read-only',async()=>{
+    const uid='purple-owner',id='PT-001-practical';
+    const paths=['purpleAssessmentCatalog/'+id,'purpleAssessmentRubrics/'+id,'purpleAssessmentSessions/test-session','purpleAssessmentQuotas/'+uid];
+    const result='blackboxUsers/'+uid+'/verifiedPurpleAssessments/'+id;
+    await environment.withSecurityRulesDisabled(async context=>{
+      const db=context.firestore();
+      for(const path of paths)await setDoc(doc(db,path),{fixture:true});
+      await setDoc(doc(db,result),{assessmentId:id,bestScore:20,maxScore:30});
+    });
+    const owner=environment.authenticatedContext(uid).firestore();
+    const other=environment.authenticatedContext('purple-other').firestore();
+    const guest=environment.unauthenticatedContext().firestore();
+    for(const db of [owner,other,guest]){
+      for(const path of paths){
+        await assertFails(getDoc(doc(db,path)));
+        await assertFails(setDoc(doc(db,path),{fixture:false}));
+        await assertFails(deleteDoc(doc(db,path)));
+      }
+      await assertFails(setDoc(doc(db,result),{assessmentId:id,bestScore:30}));
+      await assertFails(updateDoc(doc(db,result),{bestScore:30}));
+      await assertFails(deleteDoc(doc(db,result)));
+      await assertFails(getDocs(collection(db,'blackboxUsers/'+uid+'/verifiedPurpleAssessments')));
+    }
+    assert.equal((await assertSucceeds(getDoc(doc(owner,result)))).data().bestScore,20);
+    for(const db of [other,guest])await assertFails(getDoc(doc(db,result)));
+    await assertFails(getDoc(doc(owner,'blackboxUsers/'+uid+'/verifiedPurpleAssessments/unknown')));
+  });
+
 }
