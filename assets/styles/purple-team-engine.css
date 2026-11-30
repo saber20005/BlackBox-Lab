@@ -11,3 +11,5 @@
 #purple-status[data-state=valid]{border-inline-start:3px solid #22c55e;padding-inline-start:.75rem}
 #purple-status[data-state=invalid]{border-inline-start:3px solid #f59e0b;padding-inline-start:.75rem}
 .purple-engine :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+
+.purple-challenges{margin:1.5rem 0}.purple-challenge-card{display:grid;gap:.65rem;margin:1rem 0;padding:1rem;border:1px solid currentColor;border-radius:.7rem;min-width:0}.purple-challenge-card input{width:100%;min-width:0;box-sizing:border-box}.purple-challenge-card button{min-height:44px;white-space:normal}.purple-challenge-card ul:empty,.purple-challenge-card p:empty{display:none}
