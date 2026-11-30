@@ -1,11 +1,13 @@
 import {PURPLE_LABS,getPurpleLab,filterPurpleLabs,purpleCaseURL} from "./purple-team-catalog.js";
 import {inspectPurpleEvidence,MAX_EVIDENCE_BYTES} from "./purple-team-engine.js";
 import {challengesFor,newChallengeState,revealChallengeHint,challengeHints,submitChallenge,challengeExplanation} from "./purple-team-challenges.js";
+import {mountPurpleAssessment} from "./purple-assessment-ui.js";
 const el=id=>document.getElementById(id);
 const labels={web:"الويب",identity:"الهوية",beginner:"مبتدئ",intermediate:"متوسط"};
 const requested=new URLSearchParams(location.search).getAll("lab");
 let current=(requested.length===1&&getPurpleLab(requested[0]))||PURPLE_LABS[0];
 let generation=0;
+const verified=mountPurpleAssessment(()=>current.id);
 function status(message,state=""){el("purple-status").textContent=message;el("purple-status").dataset.state=state;}
 function reset(){generation++;el("purple-file").value="";status("لم يتم فحص ملف بعد.");}
 function renderList(){
@@ -48,7 +50,7 @@ function renderChallenges(){
  el("purple-challenge-list").replaceChildren(...cards);updateProgress();
 }
 function renderLab(){
- reset();renderChallenges();el("purple-meta").textContent=current.id+" · "+labels[current.category]+" · "+labels[current.difficulty];
+ reset();verified.reset();renderChallenges();el("purple-meta").textContent=current.id+" · "+labels[current.category]+" · "+labels[current.difficulty];
  el("purple-title").textContent=current.title;
  el("purple-objectives").replaceChildren(...current.objectives.map(value=>{const li=document.createElement("li");li.textContent=value;return li;}));
  el("purple-script").href="./"+current.script;el("purple-script").download=current.script;
