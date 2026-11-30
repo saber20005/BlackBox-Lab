@@ -937,6 +937,18 @@ try {
       await page.locator('#purple-file').setInputFiles({name:'result.jsonl',mimeType:'text/plain',buffer:Buffer.from(purpleOutput.stdout)});
       await page.locator('#purple-status[data-state="valid"]').waitFor();
       assert.match(await page.locator('#purple-status').innerText(),/ليست إثباتًا/);
+      const question=page.locator('.purple-challenge-card').first();
+      assert.equal(await page.locator('.purple-challenge-card').count(),3);
+      await question.locator('input').fill('9');
+      await question.getByRole('button',{name:'تحقق من الإجابة'}).click();
+      assert.match(await question.locator('[role=status]').innerText(),/غير صحيح/);
+      await question.getByRole('button',{name:'تلميح تدريجي'}).click();
+      assert.equal(await question.locator('li').count(),1);
+      await question.locator('input').fill('٢');
+      await question.getByRole('button',{name:'تحقق من الإجابة'}).click();
+      assert.match(await page.locator('#purple-challenge-progress').innerText(),/1 \/ 3/);
+      assert.equal(await question.locator('input').isDisabled(),true);
+
       await page.locator('#purple-file').setInputFiles({name:'bad.jsonl',mimeType:'text/plain',buffer:Buffer.from('{"event":"control_test"}')});
       await page.locator('#purple-status[data-state="invalid"]').waitFor();
       await page.locator('#purple-category').selectOption('web');
@@ -944,6 +956,7 @@ try {
       await page.locator('#purple-list button').click();
       await page.locator('#purple-title').filter({hasText:'ضوابط SQL'}).waitFor();
       assert.equal(await page.locator('#purple-status').innerText(),'لم يتم فحص ملف بعد.');
+      assert.match(await page.locator('#purple-challenge-progress').innerText(),/0 \/ 3/);
       assert.equal(new URL(await page.locator('#purple-case').getAttribute('href')).searchParams.get('case'),'INC-1101');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Lab Engine fits viewport');
       assert.deepEqual(errors,[]);
