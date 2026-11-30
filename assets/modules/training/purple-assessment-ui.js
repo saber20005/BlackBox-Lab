@@ -36,7 +36,9 @@ export function mountPurpleAssessment(getLabId,{configured=purpleConfigured(),co
    try{
     const result=await connection.submit(session,responses);
     if(epoch!==revision)return;
-    reset('نتيجة أكدها الخادم: '+result.score+' / 30 · أفضل نتيجة: '+result.bestScore+' / 30. لا XP ولا شهادة.');
+    session=null;busy=false;body.replaceChildren();role.disabled=false;start.disabled=false;cancel.hidden=true;
+    // Keep the owner observer alive while a confirmed result is visible.
+    say('نتيجة أكدها الخادم: '+result.score+' / 30 · أفضل نتيجة: '+result.bestScore+' / 30. لا XP ولا شهادة.');
    }catch(error){if(epoch===revision)reset(failure(error));}
   });
   body.replaceChildren(scenario,form);cancel.hidden=false;
@@ -45,6 +47,7 @@ export function mountPurpleAssessment(getLabId,{configured=purpleConfigured(),co
  start.addEventListener('click',async()=>{
   if(!configured||busy||session)return;
   const id=getLabId()+'-'+role.value,epoch=++revision;
+  connection?.close();connection=null;
   busy=true;start.disabled=true;role.disabled=true;cancel.hidden=false;say('جارٍ التحقق من حساب BLACKBOX وبدء الجلسة…');
   try{
    const next=await connect();
