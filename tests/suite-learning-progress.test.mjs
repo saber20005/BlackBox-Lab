@@ -129,7 +129,11 @@ test('complete journeys offer review and each card has a single proposed action 
     const url = new URL(href.replaceAll('&amp;', '&'), 'https://blackboxlab.dev/');
     assert(['https://blackboxlab.dev', 'https://www.cybertracelab.dev'].includes(url.origin));
     assert.equal(url.username + url.password + url.hash, '');
-    if (expectedDownloads.has(url.pathname)) {
+    if (url.pathname === '/training-kit/purple-team/index.html') {
+      assert.equal(url.origin, 'https://blackboxlab.dev');
+      assert.equal(url.search, '');
+      assert.equal(href, '.' + url.pathname);
+    } else if (expectedDownloads.has(url.pathname)) {
       assert.equal(url.origin, 'https://blackboxlab.dev');
       assert.equal(url.search, '');
       assert.equal(href, '.' + url.pathname);
