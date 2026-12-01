@@ -19,13 +19,20 @@ if(!process.env.FIRESTORE_EMULATOR_HOST){
  before(async()=>{
   app=initializeApp({projectId:'demo-blackbox-account-tests'},'purple-real-emulator');
   db=getFirestore(app);
-  await db.doc('purpleAssessmentCatalog/'+id).set(catalog);
-  await db.doc('purpleAssessmentRubrics/'+id).set(rubric);
  });
+ // The shared rules suite clears the emulator between tests. Seed inside each
+ // test after its hooks, rather than before the entire combined test run.
+ async function seedAssessment(){
+  const batch=db.batch();
+  batch.set(db.doc('purpleAssessmentCatalog/'+id),catalog);
+  batch.set(db.doc('purpleAssessmentRubrics/'+id),rubric);
+  await batch.commit();
+ }
  after(async()=>{if(app)await deleteApp(app);});
  const begin=uid=>beginPurpleAssessment(db,FieldValue,{uid,assessmentId:id});
  const submit=(uid,s,n,now=Date.now)=>submitPurpleAssessment(db,FieldValue,{uid,assessmentId:id,sessionId:s.sessionId,responses:responses(n)},now);
  test('actual Firestore transactions reject replay and concurrent distinct sessions never double credit',async()=>{
+  await seedAssessment();
   const uid='purple-real-'+Date.now();
   const a=await begin(uid),b=await begin(uid),c=await begin(uid);
   assert(!JSON.stringify(a).includes('"answers"'));
@@ -42,6 +49,7 @@ if(!process.env.FIRESTORE_EMULATOR_HOST){
   await assert.rejects(submit(uid,d,3,()=>d.expiresAtMs+PURPLE_TTL_MS),/invalid-session/);
  });
  test('parallel starts respect global account quota across concurrent sessions',async()=>{
+  await seedAssessment();
   const uid='purple-quota-'+Date.now();
   const results=await Promise.allSettled(Array.from({length:8},()=>begin(uid)));
   let count=results.filter(x=>x.status==='fulfilled').length;
