@@ -378,8 +378,10 @@ export const submitVerifiedPurpleAssessment=onCall({region:REGION,enforceAppChec
 
  
 // Aggregate-only account statistics; no user records are returned.
+// One handler per runtime instance preserves the bounded cache and quota.
+const adminMetricsHandler = createAdminMetricsHandler({
+  getAuth, HttpsError, enabled: () => process.env.ADMIN_AUTH_METRICS_ENABLED === 'true',
+});
 export const getAdminAuthMetrics = onCall({
   region: REGION, enforceAppCheck: true, maxInstances: 2, timeoutSeconds: 60,
-}, createAdminMetricsHandler({
-  getAuth, HttpsError, enabled: () => process.env.ADMIN_AUTH_METRICS_ENABLED === 'true',
-}));
+}, async request => adminMetricsHandler(request));
