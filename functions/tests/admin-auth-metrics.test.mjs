@@ -21,3 +21,22 @@ test('rejects duplicate records, malformed pages, cycles and incomplete scans',a
  await assert.rejects(readAuthAccountMetrics(async()=>({users:[],pageToken:'same'}),{now}),/invalid-pagination/);
  await assert.rejects(readAuthAccountMetrics(async()=>({users:[],pageToken:'next'}),{now,maxPages:1}),/scan-limit/);
 });
+
+test('rolling boundaries and future timestamps do not inflate counts',async()=>{
+ const iso=offset=>new Date(now+offset).toISOString();
+ const day=86400000;
+ const records=[
+  user('a',iso(1),iso(1),['google.com','google.com']),
+  user('b',iso(-day),iso(-7*day)),
+  user('c',iso(-day),iso(-7*day+1)),
+  user('d',iso(-day),iso(-30*day)),
+  user('e',iso(-day),iso(-30*day+1))
+ ];
+ const result=await readAuthAccountMetrics(async()=>({users:records}),{now});
+ assert.equal(result.totalAccounts,5);
+ assert.equal(result.accountsCreatedToday,0);
+ assert.equal(result.accountsLastSignedInToday,0);
+ assert.equal(result.accountsLastSignedIn7d,1);
+ assert.equal(result.accountsLastSignedIn30d,3);
+ assert.equal(result.googleLinkedAccounts,1);
+});

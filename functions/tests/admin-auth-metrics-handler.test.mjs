@@ -81,3 +81,32 @@ test('revocation equality during an in-flight scan denies the response',async()=
  f.auth.listUsers=async()=>{f.user.tokensValidAfterTime=new Date(instant).toISOString();return {users:[]};};
  await assert.rejects(f.handler(r),code('permission-denied'));
 });
+
+test('sliding rate limit cannot be bypassed by a fixed window boundary',async()=>{
+ const f=fixture();
+ await f.handler(f.request);
+ f.advance(59900);
+ for(let i=0;i<11;i++)await f.handler(f.request);
+ f.advance(101);
+ await f.handler(f.request);
+ await assert.rejects(f.handler(f.request),code('resource-exhausted'));
+ f.advance(60000);
+ assert.equal((await f.handler(f.request)).status,'ready');
+});
+test('cache expires at Amman midnight even inside the 60-second TTL',async()=>{
+ const f=fixture();
+ f.advance(Date.parse('2026-11-28T20:59:50Z')-instant);
+ const first=await f.handler(f.request);
+ f.advance(15000);
+ const second=await f.handler(f.request);
+ assert.notEqual(first.metrics.asOf,second.metrics.asOf);
+ assert.equal(f.stats().scans,2);
+});
+test('scan crossing midnight does not return yesterday metrics as today',async()=>{
+ const f=fixture();
+ f.advance(Date.parse('2026-11-28T20:59:50Z')-instant);
+ f.auth.listUsers=async()=>{f.advance(15000);return {users:[]};};
+ await assert.rejects(f.handler(f.request),code('unavailable'));
+ f.auth.listUsers=async()=>({users:[]});
+ assert.equal((await f.handler(f.request)).status,'ready');
+});
