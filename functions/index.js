@@ -18,6 +18,8 @@ import { beginDefenseFinalExam, submitDefenseFinalExam, submitDefensePortfolio,
 import { startVerifiedSocSession, submitVerifiedSocSession } from './soc-verified-service.js';
 import { requireVerifiedSocId } from './soc-verified-core.js';
 
+import { requirePurpleAssessment, beginPurpleAssessment, submitPurpleAssessment } from './purple-assessment-service.js';
+
 initializeApp();
 const db = getFirestore();
 const REGION = 'us-central1';
@@ -347,6 +349,31 @@ export const issueGroupCertificate = onCall({
     }
     throw new HttpsError('unavailable','Certificate issuance could not be completed.');
   }
+});
+
+// New assessment pilot: independently reviewed fixtures, no client-provided
+// scores or identities. Explicit backend release gate; no credential issuance.
+const purpleEnabled=()=>{
+ if(process.env.PURPLE_VERIFIED_ENABLED!=='true')
+  throw new HttpsError('failed-precondition','Verified Purple Team assessment is not enabled.');
+};
+export const beginVerifiedPurpleAssessment=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);purpleEnabled();
+ if(!strictRequest(request.data,['assessmentId']))throw new HttpsError('invalid-argument','Invalid assessment request.');
+ let assessmentId;
+ try{assessmentId=requirePurpleAssessment(request.data.assessmentId);}
+ catch{throw new HttpsError('invalid-argument','Unsupported assessment.');}
+ try{return await beginPurpleAssessment(db,FieldValue,{uid,assessmentId});}
+ catch(error){
+  if(error?.message==='purple-quota-exceeded')throw new HttpsError('resource-exhausted','Hourly assessment limit reached.');
+  throw new HttpsError('failed-precondition','Reviewed assessment is unavailable.');
+ }
+});
+export const submitVerifiedPurpleAssessment=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);purpleEnabled();
+ if(!strictRequest(request.data,['assessmentId','sessionId','responses']))throw new HttpsError('invalid-argument','Invalid submission fields.');
+ try{return await submitPurpleAssessment(db,FieldValue,{...request.data,uid});}
+ catch{throw new HttpsError('failed-precondition','Session invalid, expired, used or assessment unavailable.');}
 });
 
  

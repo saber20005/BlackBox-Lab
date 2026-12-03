@@ -1,0 +1,17 @@
+# Verified Purple Team assessment — backend foundation
+
+This pilot extends the existing BLACKBOX Firebase Functions trust boundary for both products. All four assessment IDs (PT-001-practical, PT-001-defensive, PT-002-practical, PT-002-defensive) are supported by one service. No client is connected in this PR. The current public Challenge Engine remains free, temporary local practice. Do not provision its public questions as a verified assessment.
+
+## Trust and data
+- Auth UID comes only from the callable context; App Check enforced; requests accept only assessmentId to start, or assessmentId/sessionId/responses to submit. No supplied UID, XP or grade.
+- Private Firestore collections purpleAssessmentCatalog, purpleAssessmentRubrics, purpleAssessmentSessions and purpleAssessmentQuotas are denied to browser clients. Use an administrator-controlled provisioning process. No production answer keys belong in GitHub or Vercel.
+- Each catalog has schemaVersion:1, assessmentId, version, enabled, reviewed, scenario (30–6000 characters), tasks (exactly three {id,prompt} rows). Each matching private rubric has schemaVersion:1, assessmentId, version, enabled, reviewed, answers (map of task IDs to 1–5 accepted text values). Both must be independently reviewed, enabled and use unseen synthetic fixtures. A private fingerprint pins the exact bundle for each session.
+- Sessions expire after 15 minutes. A shared account quota permits five starts in an hour, across both missions and roles. Submission is single-use, with all reads, receipt write and session consumption in one Firestore transaction. Each question is worth ten points. Only a higher best score creates a positive earnedVerifiedPoints delta. Derive any future ranking from the four canonical owner receipts, never add returned deltas to client XP. The receipt version is pinned; version changes after a result require an explicit reviewed migration policy.
+- Owner can get a known receipt; no client writes or list. Receipts do not contain raw answers. A server-graded text assessment is knowledge evidence, not proof a lab was executed. credentialEligible is always false. No existing receipt, membership, XP, certificates, or grading endpoint changed.
+
+## Release steps (not done here)
+1. Review unit tests, rules emulator, actual callable emulator and concurrent real Firestore transaction behavior. Define session/quota retention and per-project spend monitoring before enabling.
+2. Back up and compare live BLACKBOX Firestore rules; merge only new paths. Provision reviewed private exam fixtures using trusted Admin SDK with least privilege. Do not put keys in any public repository.
+3. Deploy only the new callable functions to black-box-lab with PURPLE_VERIFIED_ENABLED unset/false. Confirm authenticated App Check calls, missing config fail-closed, and owner isolation in staging. Keep existing grading.enabled and certificate issuance gate unchanged.
+4. Add authenticated BLACKBOX client and CyberTrace client using the existing verified dual-account linking architecture; verify the actual current BLACKBOX identity, CyberTrace identity and consent before any cross-site credited assessment. Never assume matching emails or UIDs prove linkage.
+5. Enable the backend flag only after security review, private fixture review, staging and end-to-end acceptance. No public leaderboard or credential until verified evidence policies are complete. Existing CyberTrace sync PR #99 is independent.

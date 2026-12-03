@@ -21,3 +21,7 @@ Release gates: run CI, verify guest and non-admin denial, revoke/remove admin ro
 
 - Cache is invalidated at Asia/Amman midnight; a scan spanning midnight returns unavailable and must be retried. Scans exceeding 20 pages fail closed, never returning partial totals. Monitor capacity before approaching 20,000 accounts; do not increase permissions or scan limits automatically.
 - Browser lifecycle: offline and pagehide invalidate outstanding reads, visibility/pageshow/online resume with fresh token checks, and stale responses must not render. The UI deliberately clears sensitive values while verifying; keep this protection even if the loading transition is later refined.
+
+## Automated release evidence
+- Full repository quality gates now also run on pushes to this feature branch. The real Chromium admin page smoke test uses synthetic SDK modules and blocks all third-party requests. It verifies guest/non-admin/admin rendering, desktop/mobile sizing, permission denial, account switch races, disabled source and page lifecycle. It does not verify live Firebase or a physical device.
+- The existing Functions/Auth emulator suite now also rejects anonymous, forged-token and missing-App-Check admin metrics requests. The emulator does not establish real App Check signatures, live IAM, or production revocation. Keep the feature disabled until those independent checks are recorded.
