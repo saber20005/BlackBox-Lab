@@ -63,3 +63,21 @@ test('scan failure returns generic error and does not poison subsequent requests
  await assert.rejects(f.handler(f.request),e=>e.code==='unavailable'&&!e.message.includes('private@example.test'));
  f.auth.listUsers=original;assert.equal((await f.handler(f.request)).status,'ready');
 });
+
+test('revocation boundary fails closed for the same second; later real sign-in succeeds',async()=>{
+ const f=fixture(),r=f.request;
+ assert.equal((await f.handler(r)).status,'ready');
+ for(const offset of [0,500]){
+   f.user.tokensValidAfterTime=new Date(instant+offset).toISOString();
+   await assert.rejects(f.handler(r),code('permission-denied'));
+ }
+ f.advance(1000);
+ const fresh={...r,auth:{...r.auth,token:{...r.auth.token,auth_time:Math.floor((instant+1000)/1000)}}};
+ assert.equal((await f.handler(fresh)).status,'ready');
+ assert.equal(f.stats().scans,1);
+});
+test('revocation equality during an in-flight scan denies the response',async()=>{
+ const f=fixture(),r=f.request;
+ f.auth.listUsers=async()=>{f.user.tokensValidAfterTime=new Date(instant).toISOString();return {users:[]};};
+ await assert.rejects(f.handler(r),code('permission-denied'));
+});

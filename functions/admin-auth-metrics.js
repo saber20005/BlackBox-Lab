@@ -51,9 +51,11 @@ export function createAdminMetricsHandler({getAuth, HttpsError, enabled, now = D
     try { user = await auth.getUser(uid); }
     catch { fail('permission-denied', 'Admin verification failed.'); }
     const validAfter = Date.parse(user?.tokensValidAfterTime ?? '');
+    // auth_time has second precision: equality cannot prove sign-in followed revocation.
+    // Fail closed for this admin-only endpoint; a later real sign-in is required.
     if (!user || user.disabled || user.customClaims?.admin !== true ||
         !Number.isFinite(validAfter) || !Number.isInteger(token.auth_time) ||
-        token.auth_time < Math.floor(validAfter / 1000)) {
+        token.auth_time <= Math.floor(validAfter / 1000)) {
       fail('permission-denied', 'Current admin session required.');
     }
   }
