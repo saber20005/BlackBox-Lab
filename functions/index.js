@@ -1,3 +1,4 @@
+import { createAdminMetricsHandler } from './admin-auth-metrics.js';
 import { allocateGradingSession } from './session-store.js';
 import { submitVerifiedGrading } from './grading-submission.js';
 import { initializeApp } from 'firebase-admin/app';
@@ -374,3 +375,13 @@ export const submitVerifiedPurpleAssessment=onCall({region:REGION,enforceAppChec
  try{return await submitPurpleAssessment(db,FieldValue,{...request.data,uid});}
  catch{throw new HttpsError('failed-precondition','Session invalid, expired, used or assessment unavailable.');}
 });
+
+ 
+// Aggregate-only account statistics; no user records are returned.
+// One handler per runtime instance preserves the bounded cache and quota.
+const adminMetricsHandler = createAdminMetricsHandler({
+  getAuth, HttpsError, enabled: () => process.env.ADMIN_AUTH_METRICS_ENABLED === 'true',
+});
+export const getAdminAuthMetrics = onCall({
+  region: REGION, enforceAppCheck: true, maxInstances: 2, timeoutSeconds: 60,
+}, async request => adminMetricsHandler(request));

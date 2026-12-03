@@ -2,7 +2,7 @@ name: BLACKBOX quality gates
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/admin-auth-metrics-foundation]
   pull_request:
     branches: [main]
 
@@ -51,6 +51,7 @@ jobs:
           BLACKBOX_PLAYWRIGHT_MODULE: /tmp/blackbox-playwright/node_modules/playwright/index.mjs
           BLACKBOX_BROWSER_ARTIFACTS: /tmp/blackbox-browser-artifacts
         run: |
+          node scripts/test-admin-metrics-browser.mjs
           node scripts/test-guest-browser.mjs
           node scripts/test-loading-browser.mjs
           node scripts/test-app-navigation-browser.mjs
