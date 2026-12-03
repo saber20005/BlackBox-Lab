@@ -11,7 +11,7 @@ if (typeof document !== "undefined") {
     const output = document.querySelector("#starter-feedback");
     form.addEventListener("submit", event => {
       event.preventDefault();
-      const result = reviewEvidence([...form.querySelectorAll('input[name="evidence"]:checked')].map(input => input.value), form.elements.conclusion.value);
+      const result = reviewEvidence([...form.querySelectorAll('input[name="evidence"]:checked')].map(input => input.value), form.querySelector("#starter-conclusion").value);
       output.hidden = false;
       if (!result.ready) {
         output.textContent = "حدّد قرينة واحدة على الأقل واكتب استنتاجًا من 20 حرفًا أو أكثر، ثم اطلب المراجعة.";
@@ -25,6 +25,7 @@ if (typeof document !== "undefined") {
       ];
       output.textContent = notes.join("\n");
     });
+    form.querySelector('button[type="submit"]').disabled = false;
     form.addEventListener("reset", () => { output.hidden = true; output.textContent = ""; });
     form.addEventListener("input", () => { output.hidden = true; output.textContent = ""; });
   }
