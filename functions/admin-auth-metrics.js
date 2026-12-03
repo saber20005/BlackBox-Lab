@@ -40,3 +40,50 @@ export async function readAuthAccountMetrics(listUsers, {now = Date.now(), maxPa
   }
   throw new Error('account-scan-limit-exceeded');
 }
+
+/** Callable handler; the platform validates Firebase ID and App Check tokens. */
+export function createAdminMetricsHandler({getAuth, HttpsError, enabled, now = Date.now}) {
+  let cache, pending, windowStart = -Infinity;
+  const attempts = new Map();
+  const fail = (code, message) => { throw new HttpsError(code, message); };
+  async function assertCurrent(auth, uid, token) {
+    let user;
+    try { user = await auth.getUser(uid); }
+    catch { fail('permission-denied', 'Admin verification failed.'); }
+    const validAfter = Date.parse(user?.tokensValidAfterTime ?? '');
+    if (!user || user.disabled || user.customClaims?.admin !== true ||
+        !Number.isFinite(validAfter) || !Number.isInteger(token.auth_time) ||
+        token.auth_time < Math.floor(validAfter / 1000)) {
+      fail('permission-denied', 'Current admin session required.');
+    }
+  }
+  return async request => {
+    const uid = request.auth?.uid, token = request.auth?.token;
+    if (!uid || !request.app) fail('unauthenticated', 'Valid Auth and App Check required.');
+    if (token?.admin !== true) fail('permission-denied', 'Admin required.');
+    if (!request.data || typeof request.data !== 'object' || Array.isArray(request.data) ||
+        Object.keys(request.data).length !== 0) fail('invalid-argument', 'No arguments accepted.');
+    // Best-effort per-instance quota, not a distributed abuse prevention control.
+    const time = now();
+    if (time - windowStart >= 60000) { attempts.clear(); windowStart = time; }
+    if ((!attempts.has(uid) && attempts.size >= 128) || (attempts.get(uid) ?? 0) >= 12) {
+      fail('resource-exhausted', 'Admin metrics rate limit reached.');
+    }
+    attempts.set(uid, (attempts.get(uid) ?? 0) + 1);
+    const auth = getAuth();
+    await assertCurrent(auth, uid, token);
+    if (!enabled()) return {status:'data_source_not_configured',metrics:null};
+    if (cache && now() < cache.expires) return {status:'ready',metrics:cache.metrics};
+    let metrics;
+    try {
+      pending ??= readAuthAccountMetrics((size, cursor) => auth.listUsers(size, cursor), {now:now()})
+        .then(value => { cache = {metrics:value, expires:now()+60000}; return value; })
+        .finally(() => { pending = undefined; });
+      metrics = await pending;
+    } catch { fail('unavailable', 'Account statistics unavailable.'); }
+    // A scan can outlive a grant. Check again before releasing its result.
+    await assertCurrent(auth, uid, token);
+    if (!enabled()) return {status:'data_source_not_configured',metrics:null};
+    return {status:'ready',metrics};
+  };
+}
