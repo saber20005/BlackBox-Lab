@@ -27,6 +27,16 @@ export function parsePurpleResult(data,id){
  throw Error('invalid-result-response');
  return {...data};
 }
+// Only the canonical best-score receipt is available, not a per-attempt history.
+export function parsePurpleReceipt(data,id){
+ if(!ids.includes(id)||!exact(data,['schemaVersion','source','assessmentId','bestScore','maxScore','rubricVersion','firstVerifiedAt','updatedAt'])||
+ data.schemaVersion!==1||data.source!=='server-grading'||data.assessmentId!==id||data.maxScore!==30||!score(data.bestScore)||
+ !Number.isSafeInteger(data.rubricVersion)||data.rubricVersion<1||data.rubricVersion>1000000||
+ typeof data.firstVerifiedAt?.toMillis!=='function'||typeof data.updatedAt?.toMillis!=='function')throw Error('invalid-receipt');
+ const first=data.firstVerifiedAt.toMillis(),updated=data.updatedAt.toMillis();
+ if(!Number.isFinite(first)||!Number.isFinite(updated)||first<0||updated<first)throw Error('invalid-receipt');
+ return {assessmentId:id,bestScore:data.bestScore,maxScore:30};
+}
 export async function connectPurpleAssessment(config=accountConfig){
  if(!purpleConfigured(config))throw Error('disabled');
  const [appSDK,authSDK]=await Promise.all([
@@ -60,6 +70,16 @@ export async function connectPurpleAssessment(config=accountConfig){
  return {
   watchInvalidated(fn){listeners.add(fn);if(closed)fn();return()=>listeners.delete(fn);},
   close(){closed=true;revision++;unsubscribe();listeners.clear();},
+  async receipt(id){
+   if(!ids.includes(id))throw Error('invalid-assessment');
+   const stamp=revision;check(stamp);
+   const fs=await import('https://www.gstatic.com/firebasejs/'+SDK+'/firebase-firestore.js');
+   check(stamp);
+   const db=fs.getFirestore(app);
+   const snap=await fs.getDocFromServer(fs.doc(db,'blackboxUsers',uid,'verifiedPurpleAssessments',id));
+   check(stamp);
+   return snap.exists()?parsePurpleReceipt(snap.data(),id):null;
+  },
   async begin(id){if(!ids.includes(id))throw Error('invalid-assessment');return parsePurpleSession(await invoke('beginVerifiedPurpleAssessment',{assessmentId:id}),id);},
   async submit(session,responses){
    const id=session?.challenge?.assessmentId;

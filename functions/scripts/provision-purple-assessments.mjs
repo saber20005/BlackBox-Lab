@@ -2,17 +2,18 @@
 // assessment files or credentials inside the public repository.
 import {readFile,realpath} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
-import {relative,isAbsolute} from 'node:path';
+import {relative,isAbsolute,sep} from 'node:path';
 import {purpleAssessmentBundle,PURPLE_ASSESSMENTS} from '../purple-assessment-service.js';
 
 const [file,mode='--validate-only',...extra]=process.argv.slice(2);
-if(!file||extra.length||!['--validate-only','--apply-reviewed'].includes(mode))
+if(!file||!isAbsolute(file)||extra.length||!['--validate-only','--apply-reviewed'].includes(mode))
  throw Error('Usage: node functions/scripts/provision-purple-assessments.mjs /private/file.json [--validate-only|--apply-reviewed]');
 const path=await realpath(file),root=await realpath(fileURLToPath(new URL('../../',import.meta.url)));
 const rel=relative(root,path);
-if(!rel.startsWith('..')&&!isAbsolute(rel))throw Error('Private assessment file must be outside the repository.');
+if(!(rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel)))throw Error('Private assessment file must be outside the repository.');
 const bytes=await readFile(path);if(bytes.length>100000)throw Error('File exceeds size limit.');
-const data=JSON.parse(bytes.toString('utf8'));
+let data;
+try{data=JSON.parse(bytes.toString('utf8'));}catch{throw Error('Invalid private assessment JSON.');}
 if(!Array.isArray(data)||data.length!==PURPLE_ASSESSMENTS.length)throw Error('Exactly four assessment pairs required.');
 const byId=new Map();
 for(const pair of data){
