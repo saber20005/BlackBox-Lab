@@ -26,3 +26,18 @@ test("current server-side admin grant required even for cached or disabled metri
  assert.equal((await handler(request)).status,"ready");assert.equal(db.reads,1);
  grant=false;await assert.rejects(handler(request),{code:"permission-denied"});assert.equal(db.reads,1);
 });
+
+test("lifecycle counts classify records, expiry boundaries and scheduled cancellations without exposing personal data",async()=>{
+ const day=86400000;
+ const active=(days,extra={})=>({...valid,expiresAt:new Date(now+days*day).toISOString(),...extra});
+ const records=[active(7,{cancelAtPeriodEnd:true}),active(30),active(31),active(0),active(-1),active(367),
+  {...valid,status:"expired"},{...valid,status:"canceled"},{...valid,status:"past_due"},{...valid,status:"refunded"},{...valid,status:"trialing"},
+  {...valid,status:"unknown"},{...valid,source:"client"},{...valid,expiresAt:"invalid"}];
+ const result=await readBusinessSnapshot(fixture(records),now);
+ assert.deepEqual(result.membershipLifecycle,{active:3,expired:3,canceled:1,pastDue:1,refunded:1,trialing:1,unknown:4,expiresWithin7Days:1,expiresWithin30Days:2,scheduledCancellation:1});
+ assert.equal(result.memberships.activeEntitlements,0);
+ assert.equal(result.memberships.validBillingRecords,3);
+ assert(!/private-user|secret-payment/.test(JSON.stringify(result)));
+ const empty=await readBusinessSnapshot(fixture([]),now);
+ assert(Object.values(empty.membershipLifecycle).every(n=>n===0));
+});
