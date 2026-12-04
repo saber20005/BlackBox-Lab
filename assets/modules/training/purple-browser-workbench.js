@@ -56,34 +56,69 @@ function button(doc,text,action) {
   const el=node(doc,"button",text);
   el.type="button";el.addEventListener("click",action);return el;
 }
-export function mountPurpleBrowserLab(container,id) {
-  const doc=container.ownerDocument, panel=node(doc,"section",undefined,"purple-browser-panel");
-  let model=createBrowserControlModel(id),events=[];
-  const notice=node(doc,"p","محاكاة تعليمية محلية داخل المتصفح، وليست تنفيذًا فعليًا لـ Python أو SQLite أو اختبارًا لخدمة إنتاجية. لا تمنح نقاطًا أو شهادات.");
-  const output=node(doc,"pre","نفّذ أحد الاختبارات لعرض النتائج.");output.dir="ltr";output.tabIndex=0;
-  const state=node(doc,"p","لم تُنفّذ تجربة بعد.");state.setAttribute("role","status");
-  const actions=node(doc,"div",undefined,"purple-actions");
-  const log=(value)=>{
-    events.push({lab:id,source:"browser-simulation",...value});
-    if(events.length>50)events.shift();
-    output.textContent=events.map(row=>JSON.stringify(row)).join("\n");
-    state.textContent="عدد الأحداث المعروضة: "+events.length+" · محاكاة غير موثقة";
-  };
-  panel.append(notice);
-  if(id==="PT-001"){
-    const form=node(doc,"form"),label=node(doc,"label","اسم المنتج (مطابقة حرفية)");
-    const input=node(doc,"input");input.type="text";input.maxLength=160;input.dir="auto";input.placeholder="Notebook";label.append(input);
-    const submit=node(doc,"button","اختبار البحث");submit.type="submit";
-    form.append(label,submit);form.addEventListener("submit",event=>{event.preventDefault();log(model.search(input.value));});
-    panel.append(form,node(doc,"p","جرّب Notebook، واسم Analyst's handbook، ثم Missing product لتطابق مراجع الأسئلة التدريبية."));
-    actions.append(button(doc,"اختبار قراءة جدول العملاء",()=>log(model.readCustomers())));
-  } else {
-    panel.append(node(doc,"p","افحص الجلسات قبل إبطال جلسات الموظف وبعده، وقارن الجلسة غير المتأثرة."));
-    for(const session of ["old-employee","new-employee","other-user"])actions.append(button(doc,"فحص "+session,()=>log(model.checkSession(session))));
-    actions.append(button(doc,"إبطال جلسات الموظف",()=>log(model.revoke())));
-  }
-  actions.append(button(doc,"إعادة المحاكاة",()=>{model=createBrowserControlModel(id);events=[];output.textContent="نفّذ أحد الاختبارات لعرض النتائج.";state.textContent="أُعيدت المحاكاة إلى حالتها الابتدائية.";}));
-  panel.append(actions,state,output);container.replaceChildren(panel);
+export function mountPurpleBrowserLab(container,id,room,onChange=()=>{}) {
+ const doc=container.ownerDocument,panel=node(doc,"section",undefined,"purple-browser-panel");
+ const notice=node(doc,"p","بيئة تدريب محلية معزولة داخل المتصفح. الأوامر تعمل على نموذج اصطناعي فقط؛ لا توجد آلة افتراضية أو اتصال بأهداف حقيقية.");
+ const controls=node(doc,"div",undefined,"purple-actions purple-room-controls");
+ const state=node(doc,"p","");state.setAttribute("role","status");
+ const launch=button(doc,"تشغيل بيئة التدريب",()=>{room.start();feedback.textContent="";render();});
+ const stop=button(doc,"إيقاف البيئة",()=>{room.stop();feedback.textContent="تم إيقاف البيئة؛ بقيت النتائج للمراجعة.";render();});
+ const reset=button(doc,"إعادة تشغيل البيئة",()=>{if(!doc.defaultView.confirm("ستُمسح نتائج المحاكاة وأهدافها العملية. هل تريد البدء من جديد؟"))return;room.start();feedback.textContent="";render();});
+ controls.append(launch,stop,reset);
+ const split=node(doc,"div",undefined,"purple-room-grid");
+ const tasks=node(doc,"section",undefined,"purple-room-tasks");
+ const progress=node(doc,"progress");progress.setAttribute("aria-label","الأهداف العملية");
+ const taskList=node(doc,"ol");
+ const counter=node(doc,"p");counter.setAttribute("role","status");
+ tasks.append(node(doc,"h4","الأهداف العملية"),counter,progress,taskList);
+ const work=node(doc,"section",undefined,"purple-room-console");
+ const target=node(doc,"p",undefined,"purple-target-state");target.setAttribute("role","status");
+ const output=node(doc,"pre","شغّل بيئة التدريب لعرض المخرجات.");output.dir="ltr";output.tabIndex=0;
+ const feedback=node(doc,"p");feedback.setAttribute("role","status");feedback.className="purple-room-feedback";
+ const consoleForm=node(doc,"form");consoleForm.className="purple-command-form";
+ const cmdLabel=node(doc,"label","طرفية أوامر التدريب"),cmd=node(doc,"input");cmd.type="text";cmd.maxLength=200;cmd.autocomplete="off";cmd.spellcheck=false;cmd.dir="ltr";cmd.placeholder="help";cmdLabel.append(cmd);
+ const enter=node(doc,"button","تنفيذ الأمر");enter.type="submit";consoleForm.append(cmdLabel,enter);
+ const actions=node(doc,"div",undefined,"purple-actions purple-room-shortcuts");
+ const help=node(doc,"details");help.className="purple-guide";help.append(node(doc,"summary","الأوامر المتاحة"),node(doc,"p",id==="PT-001"?"search Notebook | search Missing product | read customers":"check old-employee | check new-employee | check other-user | revoke employee"));
+ const guide=node(doc,"p",id==="PT-001"?"جرّب Notebook، واسم Analyst's handbook، ثم Missing product لتطابق مراجع الأسئلة التدريبية.":"افحص الجلسة القديمة أولًا، ثم أبطل الجلسات وأعد الفحص. إذا أبطلتها قبل تسجيل الحالة الأولية، أعد تشغيل البيئة.");
+ guide.className="purple-guide";
+ function run(value){
+  if(value.trim()==="help"){help.open=true;feedback.textContent=id==="PT-001"?"الأوامر: search <اسم المنتج> أو read customers":"الأوامر: check old-employee / new-employee / other-user أو revoke employee";return;}
+  const result=room.execute(value);
+  feedback.textContent=result.error||("تم تنفيذ الإجراء: "+(result.row.event==="revocation"?"إبطال الجلسات":result.row.event==="access_check"?"فحص الجلسة":result.row.event==="search"?"بحث المنتجات":"فحص صلاحيات القراءة"));
+  if(!result.error)render();
+ }
+ consoleForm.addEventListener("submit",event=>{event.preventDefault();run(cmd.value);cmd.value="";});
+ let searchForm=null;
+ if(id==="PT-001"){
+  searchForm=node(doc,"form");const label=node(doc,"label","اسم المنتج (مطابقة حرفية)");const input=node(doc,"input");input.type="text";input.maxLength=160;input.dir="auto";input.placeholder="Notebook";label.append(input);
+  const submit=node(doc,"button","اختبار البحث");submit.type="submit";searchForm.append(label,submit);searchForm.addEventListener("submit",event=>{event.preventDefault();run("search "+input.value);});
+  actions.append(button(doc,"اختبار قراءة جدول العملاء",()=>run("read customers")));
+ }else{
+  for(const session of ["old-employee","new-employee","other-user"])actions.append(button(doc,"فحص "+session,()=>run("check "+session)));
+  actions.append(button(doc,"إبطال جلسات الموظف",()=>run("revoke employee")));
+ }
+ actions.classList.add("purple-guide");
+ function render(){
+  const s=room.snapshot();
+  state.textContent=s.active?"● البيئة قيد التشغيل — محاكاة محلية":"○ البيئة متوقفة";
+  launch.disabled=s.active;stop.disabled=!s.active;reset.disabled=!s.active;
+  launch.textContent=s.events.length?"تشغيل جلسة جديدة (مسح النتائج)":"تشغيل بيئة التدريب";
+  cmd.disabled=enter.disabled=!s.active;
+  for(const control of actions.querySelectorAll("button"))control.disabled=!s.active;
+  if(searchForm)for(const control of searchForm.querySelectorAll("input,button"))control.disabled=!s.active;
+  progress.max=s.total;progress.value=s.completed;
+  counter.textContent=s.completed+" / "+s.total+" أهداف منفذة";
+  taskList.replaceChildren(...s.tasks.map(t=>{const item=node(doc,"li",(t.done?"✓ ":"○ ")+t.label);item.dataset.done=String(t.done);return item;}));
+  target.textContent=id==="PT-002"?(s.revoked?"حالة الهدف: جلستا الموظف مبطلتان · جلسة المستخدم الآخر فعالة":"حالة الهدف: الجلسات الثلاث فعالة عند بدء المحاكاة"):"حالة الهدف: نموذج متجر · البحث متاح · جدول العملاء محمي";
+  if(!s.active&&!s.events.length)target.textContent="الهدف غير مشغّل";
+  output.textContent=s.events.length?s.events.map(row=>JSON.stringify(row)).join("\n"):s.active?"البيئة جاهزة. نفّذ أول أمر.":"شغّل بيئة التدريب لعرض المخرجات.";
+  output.scrollTop=output.scrollHeight;
+  onChange(s);
+ }
+ work.append(node(doc,"h4","مساحة العمل"),target,guide,consoleForm,help);
+ if(searchForm){searchForm.classList.add("purple-guide");work.append(searchForm);}
+ work.append(actions,feedback,output);split.append(tasks,work);panel.append(notice,controls,state,split);container.replaceChildren(panel);render();
 }
 export function mountPurpleIncident(container,lab,signal) {
   const doc=container.ownerDocument,panel=node(doc,"section",undefined,"purple-incident-panel");
