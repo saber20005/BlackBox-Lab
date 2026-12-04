@@ -1,0 +1,39 @@
+# Single-user local pilot only. Never deploy this as a public shell service.
+x-sandbox: &sandbox
+  build:
+    context: .
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  pids_limit: 64
+  mem_limit: 128m
+  cpus: 0.5
+  tmpfs:
+    - /tmp:size=16m,noexec,nosuid,nodev,mode=1777
+  networks: [lab]
+  restart: "no"
+  logging:
+    driver: json-file
+    options:
+      max-size: "1m"
+      max-file: "2"
+services:
+  target:
+    <<: *sandbox
+    command: ["python", "-B", "/lab/target.py"]
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/status', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+  attackbox:
+    <<: *sandbox
+    command: ["sleep", "infinity"]
+    depends_on:
+      target:
+        condition: service_healthy
+networks:
+  lab:
+    internal: true
