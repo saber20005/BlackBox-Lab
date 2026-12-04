@@ -1,3 +1,4 @@
+import { requireBlackBoxAdmin, buildBlackBoxTrainingOverview } from "./admin-operations.js";
 import {createBusinessMetricsHandler} from "./admin-business-metrics.js";
 import {createPremiumSocAssessment} from "./suite-premium-assessment.js";
 import {readPremiumSoc} from "./suite-premium-content.js";
@@ -424,3 +425,24 @@ export const submitSuitePremiumSoc=onCall({region:REGION,enforceAppCheck:true,ma
 
 const businessMetricsHandler=createBusinessMetricsHandler({db,getAuth,HttpsError,enabled:()=>process.env.ADMIN_BUSINESS_METRICS_ENABLED==="true"});
 export const getAdminBusinessMetrics=onCall({region:REGION,enforceAppCheck:true,maxInstances:2,timeoutSeconds:30},async request=>businessMetricsHandler(request));
+
+// Private, read-only admin operations pilot. It has no user-list, score-aggregation,
+// write, billing or certificate features. App Check is mandatory and roles are
+// independently verified against Firebase Admin (including revoked sessions).
+export const getAdminTrainingOverview = onCall({
+  region: REGION, enforceAppCheck: true, maxInstances: 5,
+}, async request => {
+  const uid = authUid(request);
+  if (request.data != null &&
+      (typeof request.data !== 'object' || Array.isArray(request.data) ||
+       Object.keys(request.data).length !== 0)) {
+    throw new HttpsError('invalid-argument', 'This operation accepts no parameters.');
+  }
+  try {
+    await requireBlackBoxAdmin(request, async () => getAuth(), uid);
+  } catch {
+    throw new HttpsError('permission-denied', 'Administrator access denied.');
+  }
+  if (process.env.ADMIN_TRAINING_OVERVIEW_ENABLED !== 'true') return {status:'data_source_not_configured',metrics:null};
+  return buildBlackBoxTrainingOverview();
+});
