@@ -24,3 +24,9 @@
 .evidence-workbench [hidden] { display: none; }
 @media (max-width: 1000px) { .evidence-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); } .evidence-controls label:first-child { grid-column: 1 / -1; } .evidence-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .evidence-controls { grid-template-columns: minmax(0, 1fr); } .evidence-fields { grid-template-columns: minmax(0, 1fr); } .evidence-event { padding: 12px; } .evidence-actions { align-items: stretch; flex-direction: column; } .evidence-actions button { width: 100%; } }
+
+.evidence-original { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.evidence-original summary { cursor: pointer; color: var(--text); }
+.evidence-raw { text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 8px; font: .8rem/1.6 ui-monospace, monospace; }
+.evidence-controls input, .evidence-controls select, .evidence-fields dd { color: var(--text, #eaf1ff); }
+@media (max-width: 480px) { .evidence-workbench { padding: 12px; margin: 12px 0; } .evidence-controls { gap: 8px; } .evidence-controls input, .evidence-controls select { min-height: 44px; } .evidence-fields { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; } }

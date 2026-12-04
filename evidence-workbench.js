@@ -115,7 +115,7 @@ async function readBoundedResponse(response) {
   return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 }
 
-let cachedRows;
+let cachedRows, cachedSource;
 
 /** Mount only within the current owner/stage; call the disposer before replacing it. */
 export function mountEvidenceWorkbench(container, { viewState = createEvidenceViewState(), onAppend = () => false } = {}) {
@@ -131,8 +131,12 @@ export function mountEvidenceWorkbench(container, { viewState = createEvidenceVi
   section.setAttribute('aria-label', 'قارئ سجلات التدريب');
   const title = element('h2', 'حلّل السجلات داخل المتصفح');
   const intro = element('p', 'اقرأ ملف التدريب الاصطناعي، وابحث عن الأحداث، ثم حدّد القرائن التي تدعم استنتاجك. يمكنك إضافة النص المحدد إلى نتائج هذه المرحلة وكتابة تفسيرك بجانبه.', 'evidence-intro');
-  const source = element('a', 'فتح الملف الأصلي auth-events.csv ↗');
-  source.href = SOURCE_URL.href; source.target = '_blank'; source.rel = 'noopener';
+  const original = element('details', undefined, 'evidence-original');
+  const originalTitle = element('summary', 'عرض الملف الأصلي داخل الموقع');
+  const raw = element('pre', 'جارٍ تحميل الملف…', 'evidence-raw'); raw.dir = 'ltr'; raw.tabIndex = 0;
+  const source = element('a', 'تنزيل نسخة CSV (اختياري)');
+  source.href = SOURCE_URL.href; source.download = SOURCE_NAME;
+  original.append(originalTitle, raw, source);
   const controls = element('div', undefined, 'evidence-controls');
   const searchLabel = element('label', 'ابحث في حقول السجل');
   const search = element('input');
@@ -160,7 +164,7 @@ export function mountEvidenceWorkbench(container, { viewState = createEvidenceVi
   const selected = element('span', 'لم تُحدّد قرائن بعد.', 'evidence-selected'); selected.dataset.evidenceSelected = '';
   const feedback = element('p', '', 'evidence-feedback'); feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite'); feedback.dataset.evidenceFeedback = '';
   actions.append(append, clear, selected);
-  section.append(title, intro, source, controls, status, retry, list, actions, feedback);
+  section.append(title, intro, controls, status, retry, list, actions, feedback, original);
   container.replaceChildren(section);
 
   function updateSelected() {
@@ -214,16 +218,17 @@ export function mountEvidenceWorkbench(container, { viewState = createEvidenceVi
     search.disabled = true; Object.values(selectors).forEach(select => { select.disabled = true; });
     append.disabled = true; clear.disabled = true;
     try {
-      const loaded = cachedRows || parseAuthEventsCSV(await readBoundedResponse(await fetch(SOURCE_URL, { signal: controller.signal, credentials: 'omit' })));
+      const originalText = cachedSource ?? await readBoundedResponse(await fetch(SOURCE_URL, { signal: controller.signal, credentials: 'omit' }));
+      const loaded = cachedRows || parseAuthEventsCSV(originalText);
       if (disposed || generation !== request) return;
-      cachedRows = loaded; rows = loaded;
+      cachedSource = originalText; cachedRows = loaded; rows = loaded; raw.textContent = originalText;
       const allowed = new Set(rows.map(row => row.line));
       for (const line of viewState.selected) if (!allowed.has(line)) viewState.selected.delete(line);
       configureFilters(); renderRows();
     } catch (error) {
       if (disposed || generation !== request || error?.name === 'AbortError') return;
       status.textContent = 'تعذّر تحميل سجلات التدريب. يمكنك إعادة المحاولة أو تنزيل الحزمة وقراءتها محليًا.';
-      retry.hidden = false;
+      retry.hidden = false; raw.textContent = 'تعذّر تحميل الملف. أعد المحاولة.';
     } finally {
       if (!disposed && generation === request) section.setAttribute('aria-busy', 'false');
     }
