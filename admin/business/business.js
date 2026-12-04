@@ -12,6 +12,8 @@ function cards(id,values){
 function render(m){
  const member=m?.memberships,cloud=m?.cloudControl;
  cards("membership-grid",[["سجلات العضوية",number(member?.records)],["سجلات فوترة صالحة",number(member?.validBillingRecords)],["غير فعالة أو غير صالحة",number(member?.inactiveOrInvalid)],["صلاحيات Pro الفعالة",number(member?.activeEntitlements)],["حالة البيع",m?.release==="not-for-sale"?"غير متاح للبيع":m?.release==="live"?"مفعّل":"غير متاح"]]);
+ const lifecycle=m?.membershipLifecycle;
+ cards("lifecycle-grid",[["سجل نشط وصالح",number(lifecycle?.active)],["منتهي",number(lifecycle?.expired)],["ملغى",number(lifecycle?.canceled)],["متأخر في الدفع",number(lifecycle?.pastDue)],["مسترد",number(lifecycle?.refunded)],["تجريبي",number(lifecycle?.trialing)],["غير معروف أو غير صالح",number(lifecycle?.unknown)],["ينتهي خلال 7 أيام",number(lifecycle?.expiresWithin7Days)],["ينتهي خلال 30 يومًا",number(lifecycle?.expiresWithin30Days)],["إلغاء مجدول عند الانتهاء",number(lifecycle?.scheduledCancellation)]]);
  cards("cloud-grid",[["محجوزة",number(cloud?.reserved)],["قيد التجهيز",number(cloud?.provisioning)],["جاهزة في طبقة التحكم",number(cloud?.ready)],["قيد الإزالة",number(cloud?.closing)],["منتهية بانتظار التنظيف",number(cloud?.expired)],["سعة التجربة",number(cloud?.capacity)],["تشغيل Linux الفعلي","غير موثّق"]]);
  cards("billing-grid",[["الإيرادات","غير متاح"],["ساعات التشغيل الفعلية","غير متاح"],["مصدر الفوترة",m?.billingStatus==="not-configured"?"غير مهيأ":"غير متاح"]]);
  const t=Date.parse(m?.asOf);el("business-asof").textContent=Number.isFinite(t)?"آخر قراءة: "+new Date(t).toLocaleString("ar-JO",{timeZone:"Asia/Amman"}):"";
