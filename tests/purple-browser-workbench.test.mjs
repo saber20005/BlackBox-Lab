@@ -6,7 +6,7 @@ test("browser SQL model treats input literally and denies customer reads",()=>{
  const lab=createBrowserControlModel("PT-001");
  assert.equal(lab.search("Notebook").rows,1);
  assert.equal(lab.search("Analyst's handbook").rows,1);
- assert.equal(lab.search("Missing product").rows,0);
+ assert.deepEqual(lab.search("Missing product"),{event:"search",request_id:"local-003",parameterized:true,table:"products",rows:0});
  assert.equal(lab.search("' OR 1=1").rows,0);
  assert.equal(lab.readCustomers().outcome,"denied");
  assert.throws(()=>lab.revoke());

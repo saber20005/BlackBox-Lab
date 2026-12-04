@@ -9,11 +9,12 @@ export function createBrowserControlModel(id) {
   return {
     search(term) {
       if (id !== "PT-001" || typeof term !== "string" || term.length > 160) throw new Error("Invalid search");
-      return {event:"search",parameterized:true,table:"products",rows:products.filter(name=>name===term).length};
+      const request_id = term === "Notebook" ? "local-001" : term === "Analyst's handbook" ? "local-002" : term === "Missing product" ? "local-003" : "browser-custom";
+      return {event:"search",request_id,parameterized:true,table:"products",rows:products.filter(name=>name===term).length};
     },
     readCustomers() {
       if (id !== "PT-001") throw new Error("Invalid control");
-      return {event:"access_control",table:"customers",outcome:"denied"};
+      return {event:"access_control",request_id:"local-004",table:"customers",outcome:"denied"};
     },
     checkSession(session) {
       if (id !== "PT-002" || !sessions.has(session)) throw new Error("Invalid session");
@@ -74,7 +75,7 @@ export function mountPurpleBrowserLab(container,id) {
     const input=node(doc,"input");input.type="text";input.maxLength=160;input.dir="auto";input.placeholder="Notebook";label.append(input);
     const submit=node(doc,"button","اختبار البحث");submit.type="submit";
     form.append(label,submit);form.addEventListener("submit",event=>{event.preventDefault();log(model.search(input.value));});
-    panel.append(form,node(doc,"p","جرّب Notebook، واسم Analyst's handbook، ثم اسم منتج غير موجود."));
+    panel.append(form,node(doc,"p","جرّب Notebook، واسم Analyst's handbook، ثم Missing product لتطابق مراجع الأسئلة التدريبية."));
     actions.append(button(doc,"اختبار قراءة جدول العملاء",()=>log(model.readCustomers())));
   } else {
     panel.append(node(doc,"p","افحص الجلسات قبل إبطال جلسات الموظف وبعده، وقارن الجلسة غير المتأثرة."));
