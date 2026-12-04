@@ -2,7 +2,7 @@ name: BLACKBOX quality gates
 
 on:
   push:
-    branches: [main, feat/admin-auth-metrics-foundation]
+    branches: [main, feat/admin-auth-metrics-foundation, feat/suite-network-packet-simulator]
   pull_request:
     branches: [main]
 
