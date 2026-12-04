@@ -228,6 +228,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Purple Team private assessment fixtures and session/quota state.
+    match /purpleAssessmentCatalog/{assessmentId} { allow read, write: if false; }
+    match /purpleAssessmentRubrics/{assessmentId} { allow read, write: if false; }
+    match /purpleAssessmentSessions/{sessionId} { allow read, write: if false; }
+    match /purpleAssessmentQuotas/{uid} { allow read, write: if false; }
+    match /blackboxUsers/{uid}/verifiedPurpleAssessments/{assessmentId} {
+      allow get: if isOwner(uid) && assessmentId in ['PT-001-practical','PT-001-defensive','PT-002-practical','PT-002-defensive'];
+      allow list, create, update, delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

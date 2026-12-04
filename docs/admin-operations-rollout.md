@@ -16,3 +16,6 @@ The initial response contains only reviewed **published training-content** stati
 `node --test functions/tests/admin-operations.test.mjs`, then the full GitHub quality and callable emulator suites. On an eventual preview, use a dedicated test administrator and verify authenticated admin, non-admin, disabled, revoked and logout paths. A separate frontend admin UI may be built only after this secure backend can be deployed and manually verified.
 
 This change never adds an admin role to a user, never enables any certificate, never publishes to Firebase or Vercel, and deliberately does not consume personal user data.
+
+## Current release gate
+The callable additionally requires `ADMIN_TRAINING_OVERVIEW_ENABLED=true` after independently verifying current admin access. Default remains disabled. This rebase preserves current premium, Purple Team, cloud and commercial administration endpoints. No Firebase deployment or flag activation.

@@ -1,4 +1,11 @@
 import { tracks, errors } from './data.js';
+import { appIcon, mountAppNavigation } from './assets/modules/navigation/app-navigation.js';
+import { readBbPreferences, saveBbPreferences, applyBbPreferences, normalizeBbPreferences, applyBbPreset, BB_UI_DEFAULTS } from './assets/modules/preferences/ui-preferences.js';
+import { renderBbStudio } from './assets/modules/preferences/ui-studio.js';
+import { createTrainingReportHtml } from './assets/modules/reports/training-report.js';
+import { shouldStartBbTour, finishBbTour, hasTrainingHistory } from './assets/modules/onboarding/first-visit.js';
+import { BB_TOUR_STEPS, renderBbWelcome } from './assets/modules/onboarding/welcome-page.js';
+import { createBbMission, bbConfigureAdapter, bbToggleSnapshot, bbSelectScenario, bbSimulateCommand, bbCaptureEvidence, bbSubmitFinding } from './assets/modules/onboarding/mission-simulator.js';
 import { parseRoute, routeURL, routeMetadata, primaryView } from './routes.js';
 import { trackEvent, trackPageView } from './analytics.js';
 import { createAccountSync } from './account-sync.js';
@@ -7,9 +14,11 @@ import { accountConfig } from './account-config.js';
 import { gradingAvailable, startVerifiedGrading, submitVerifiedAnswer } from './verified-grading-client.js';
 import { linkedSkillsPage } from './linked-skills-ui.js';
 import { trainingPlanPage, trainingPlanSummary } from './training-plan-ui.js';
-import { getRelatedCaseIds } from './training-plan.js';
+import {suiteJourneysPage} from './assets/modules/training/suite-learning-pathways-ui.js';
+import { buildTrainingPlan, getRelatedCaseIds } from './training-plan.js';
 import { CASE_META } from './cybertrace-catalog.js';
 import { appendDocumentationTemplate, hasMeaningfulDocumentation } from './assets/modules/training/documentation-templates.js';
+import { renderWebGoatSetup } from './assets/modules/training/webgoat-setup.js';
 import {
   loadProgress, saveProgress, createInitialState, createBackup, parseBackup,
   MAX_BACKUP_BYTES, MAX_TEXT_LENGTH,
@@ -17,8 +26,14 @@ import {
 
 let storage;
 try { storage = window.localStorage; } catch { storage = undefined; }
+let displayPreferences = applyBbPreferences(readBbPreferences(storage));
 const loaded = loadProgress(storage);
 let state = loaded.state;
+// Only a completely new, plain-home guest visit starts the welcome automatically.
+// Existing accounts with locally recorded work and all deep links remain untouched.
+let autoStartWelcome = shouldStartBbTour(window.location.href, parseRoute(window.location.href), state, storage);
+let welcomeStep = 0;
+let welcomeMission = createBbMission();
 let saveState = { ok: loaded.ok, message: loaded.message };
 let accountStatus = { phase: 'guest', user: null, configured: false, pending: false, syncing: false, conflict: false, message: '', error: null };
 let accountController;
@@ -48,14 +63,17 @@ let hintController;
 let hintScope = null;
 let hintViewState;
 let renderedContentScope;
-const nativePanels = ['[data-training-hints-disclosure]', '[data-training-resources]', '[data-environment-settings]'];
+const nativePanels = ['#homeTrackGroup-0', '#homeTrackGroup-1', '[data-training-hints-disclosure]', '[data-training-resources]', '[data-environment-settings]', '[data-webgoat-os="windows"]', '[data-webgoat-os="kali"]'];
 let pendingImport = null;
 let importRequest = 0;
 let importMessage = '';
 let importError = false;
 let routeNotice = '';
-const titles = { home: 'تدريبي', tracks: 'المسارات', progress: 'تقدّمي', account: 'حسابي', plan: 'خطة جلستك', skills: 'المهارات المترابطة', exercise: 'التمرين الحالي', journal: 'سجل المختبر', backups: 'النسخ والتقارير', troubleshoot: 'حلول الأعطال' };
+const titles = { home: 'تدريبي', welcome: 'الجولة التعريفية', tracks: 'المسارات', journeys: 'المسارات المشتركة', progress: 'تقدّمي', account: 'حسابي', settings: 'الإعدادات', plan: 'خطة جلستك', skills: 'المهارات المترابطة', exercise: 'التمرين الحالي', journal: 'سجل المختبر', backups: 'النسخ والتقارير', troubleshoot: 'حلول الأعطال' };
 const content = document.getElementById('content');
+let appNavigation;
+let renderedNavigationURL;
+const navigationPositions = new Map();
 const stageKey = (trackId, index) => `${trackId}-${index}`;
 const trackById = id => tracks.find(track => track.id === id);
 const isDone = (id, index) => Boolean(state.completed[stageKey(id, index)]);
@@ -72,6 +90,8 @@ const percentage = (value, total) => total ? Math.round(value / total * 100) : 0
 function resetSkillOwner(uid) {
   if (uid === skillOwnerUid) return false;
   skillOwnerUid = uid;
+  navigationPositions.clear();
+  appNavigation?.close(false);
   gradingSession = null;
   gradingMessage = '';
   skillState = { enabled: accountConfig.linkedSkillsEnabled === true, phase: uid ? 'loading' : 'guest', receipts: {}, fromCache: false, error: null, message: '' };
@@ -79,10 +99,10 @@ function resetSkillOwner(uid) {
 }
 function repaintLinkedSkills() {
   // Receipt updates must never replace a textarea while a draft is being edited.
-  if (['home', 'progress', 'skills', 'plan'].includes(currentView)) render();
+  if (['home', 'progress', 'skills', 'plan', 'journeys'].includes(currentView)) render();
 }
 function planOptions() {
-  return { focus: planFocus, budget: planBudget, linked: { userUid: accountStatus.user?.uid, ownerUid: skillOwnerUid, accountPhase: accountStatus.phase, state: skillState } };
+  return { focus: planFocus, budget: planBudget, starterTrack: hasTrainingHistory(state) ? null : 'logs', linked: { userUid: accountStatus.user?.uid, ownerUid: skillOwnerUid, accountPhase: accountStatus.phase, state: skillState } };
 }
 function planPage() {
   return `${hero('جهّز جلسة تناسب وقتك', 'اختر المهارة والوقت التقريبي، ثم ابدأ بخطوة عملية متاحة من تقدّمك الحالي.')} ${trainingPlanPage(state, planOptions())}`;
@@ -164,11 +184,33 @@ function closeWorkspaceTools() {
   const tools = document.getElementById('workspace-tools');
   if (tools) tools.open = false;
 }
+function rememberNavigationPosition() {
+  if (!renderedNavigationURL) return;
+  const active = document.activeElement;
+  const button = active?.closest?.('[data-open],[data-track],[data-view],[data-nav]');
+  const focus = active?.id ? { id: active.id } : button ? Object.fromEntries(['data-open','data-stage','data-track','data-view','data-nav'].filter(key => button.hasAttribute(key)).map(key => [key, button.getAttribute(key)])) : null;
+  navigationPositions.set(renderedNavigationURL, { top: window.scrollY, focus });
+}
+function restoreNavigationPosition() {
+  const saved = navigationPositions.get(window.location.href);
+  if (!saved) return;
+  let target;
+  if (saved.focus?.id) target = document.getElementById(saved.focus.id);
+  else if (saved.focus) {
+    const selector = Object.entries(saved.focus).map(([key,value]) => `[${key}="${CSS.escape(value)}"]`).join('');
+    if (selector) target = content.querySelector(selector) || document.querySelector(selector);
+  }
+  target?.focus({ preventScroll: true });
+  window.scrollTo({ top: saved.top, behavior: 'instant' });
+}
 function applyLocation() {
+  rememberNavigationPosition();
+  appNavigation?.close(false);
   closeWorkspaceTools();
   flushDraft();
   const route = parseRoute(window.location.href, currentTrack);
-  currentView = route.view;
+  currentView = autoStartWelcome && route.view === 'home' ? 'welcome' : route.view;
+  autoStartWelcome = false;
   currentTrack = route.trackId;
   currentStage = route.stageIndex;
   routeNotice = route.invalid ? 'الرابط غير مكتمل أو غير صالح. يمكنك اختيار مسار متاح من هنا.' : '';
@@ -183,18 +225,54 @@ function applyLocation() {
   if (currentView === 'tracks') trackEvent('track_open', { track_id: currentTrack });
   syncRoute(true);
   render(true);
+  renderedNavigationURL = window.location.href;
+  restoreNavigationPosition();
 }
 function navigate(view, focus = true) {
+  rememberNavigationPosition();
+  appNavigation?.close(false);
   closeWorkspaceTools();
   flushDraft();
   routeNotice = '';
   currentView = titles[view] ? view : 'home';
+  if (currentView === 'welcome') {
+    welcomeStep = 0;
+    welcomeMission = createBbMission();
+    document.dispatchEvent(new Event('blackbox:stop-tour'));
+  }
   if (currentView === 'tracks') trackEvent('track_open', { track_id: currentTrack });
   syncRoute();
   render(focus);
 }
+function leaveWelcome(destination = 'home') {
+  // This writes only a separate device-local discovery marker, never training progress.
+  finishBbTour();
+  document.dispatchEvent(new Event('blackbox:welcome-completed'));
+  // Replace rather than retain the one-time tour in browser history. Back should
+  // never reopen onboarding after the visitor has finished or skipped it.
+  if (destination === 'home') {
+    closeWorkspaceTools();
+    routeNotice = '';
+    currentView = 'home';
+    syncRoute(true);
+    render(true);
+    return;
+  }
+  window.history.replaceState(null, '', routeURL({ view: 'home' }, window.location.href));
+  if (destination === 'lab') {
+    window.location.assign('./?intro=1#local-lab-setup');
+    return;
+  }
+  if (destination === 'logs') {
+    openStage('logs', 0);
+    return;
+  }
+  navigate(['tracks', 'progress', 'settings', 'backups', 'account', 'journeys'].includes(destination) ? destination : 'home');
+}
 function openTrack(trackId) {
   if (!trackById(trackId)) return;
+  rememberNavigationPosition();
+  appNavigation?.close(false);
   closeWorkspaceTools();
   flushDraft();
   currentTrack = trackId;
@@ -203,9 +281,14 @@ function openTrack(trackId) {
   syncRoute();
   trackEvent('track_open', { track_id: trackId });
   render();
-  document.getElementById('selectedTrack')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const detail = document.getElementById('selectedTrack');
+  detail?.setAttribute('tabindex', '-1');
+  detail?.focus({ preventScroll: true });
+  detail?.scrollIntoView({ behavior: displayPreferences.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
 }
 function openStage(trackId, index) {
+  rememberNavigationPosition();
+  appNavigation?.close(false);
   closeWorkspaceTools();
   flushDraft();
   const track = trackById(trackId);
@@ -221,6 +304,12 @@ function openStage(trackId, index) {
   render(true);
 }
 function resumeActivity() {
+  // A new learner can start on a phone without first installing a local lab.
+  // Existing history and explicit training links keep their current resume path.
+  if (!hasTrainingHistory(state)) {
+    const first = buildTrainingPlan(state, planOptions()).tasks[0];
+    if (first) return { trackId: first.trackId, index: first.stageIndex };
+  }
   const last = state.lastActivity;
   if (last && trackById(last.trackId)?.stages[last.stageIndex] && stageOpen(last.trackId, last.stageIndex) && !isDone(last.trackId, last.stageIndex)) return { trackId: last.trackId, index: last.stageIndex };
   const preferred = trackById(last?.trackId || currentTrack);
@@ -266,12 +355,18 @@ function home() {
   const stage = track.stages[next.index];
   const allDone = completedCount() === allStages;
   const hasProgress = Boolean(state.lastActivity || completedCount() || checkedCount() || documentedCount());
-  return `<div class="training-home" data-training-home>${hero('تدريبي', 'خطوة واحدة واضحة، ثم تابع من حيث توقفت.')}<section class="resume-card" aria-labelledby="resumeTitle"><div><h2 id="resumeTitle">${allDone ? 'حان وقت مراجعة ما أنجزته' : hasProgress ? 'واصل تدريبك' : 'ابدأ أول تدريب'}</h2><p>${esc(track.name)} · ${esc(stage.name)}</p><div class="resume-meta">${state.lastActivity ? `آخر نشاط: ${esc(dateLabel(state.lastActivity.at))}` : 'افتح المرحلة واقرأ المطلوب، ثم دوّن ما تتوصل إليه.'}</div></div><button type="button" class="primary resume-button" data-open="${track.id}" data-stage="${next.index}">${allDone ? 'مراجعة التدريب' : hasProgress ? 'متابعة التدريب' : 'ابدأ التدريب'} ←</button></section>${compactProgress()}${trainingPlanSummary(state, planOptions())}</div>`;
+  const categories = [
+    { name: 'التحليل الدفاعي', description: 'تدريب على الأدلة والسجلات داخل المتصفح', items: tracks.filter(item => item.trainingKit === 'defense-v1'), icon: 'progress' },
+    { name: 'اختبار الاختراق', description: 'تدريب عملي داخل مختبرك المحلي', items: tracks.filter(item => item.trainingKit !== 'defense-v1'), icon: 'tracks' }
+  ];
+  const discovery = `<section class="home-track-discovery" aria-labelledby="homeDiscoveryTitle"><div class="section-head"><h2 id="homeDiscoveryTitle">استكشف مجالات التدريب</h2><button type="button" class="link-btn" data-nav="tracks">كل المسارات ←</button></div><div class="home-track-groups">${categories.map((group, index) => `<details class="home-track-group" id="homeTrackGroup-${index}"><summary><span class="home-track-group-icon">${appIcon(group.icon)}</span><span class="home-track-group-copy"><strong>${esc(group.name)}</strong><small>${esc(group.description)}</small><small>${group.items.filter(item => trackDone(item) === item.stages.length).length} / ${group.items.length} مسارات مكتملة</small></span><span class="home-track-chevron" aria-hidden="true">⌄</span></summary><div class="home-track-list">${group.items.map(item => `<button type="button" id="home-track-${esc(item.id)}" data-track="${esc(item.id)}"><span>${esc(item.name)}</span><small>${trackDone(item)}/${item.stages.length}</small>${appIcon('arrow')}</button>`).join('')}</div></details>`).join('')}</div></section>`;
+  const trainingMode = track.trainingKit === 'defense-v1' ? 'ابدأ داخل المتصفح دون تثبيت برامج.' : 'تدريب عملي في مختبرك المحلي.';
+  return `<div class="training-home" data-training-home>${hero('تدريبي', 'خطوة واحدة واضحة، ثم تابع من حيث توقفت.')}<button type="button" class="app-search-launcher" data-app-search-open aria-haspopup="dialog" aria-controls="bb-app-search">${appIcon('search')}<span><strong>ماذا تريد أن تتعلّم؟</strong><small>ابحث عن مهارة، مسار، أو مرحلة</small></span>${appIcon('arrow')}</button><section class="resume-card" aria-labelledby="resumeTitle"><span class="resume-illustration" aria-hidden="true">${appIcon("tracks")}</span><div><h2 id="resumeTitle">${allDone ? 'حان وقت مراجعة ما أنجزته' : hasProgress ? 'واصل تدريبك' : 'ابدأ أول تدريب'}</h2><p>${esc(track.name)} · ${esc(stage.name)}</p><small class="resume-mode">${esc(trainingMode)}</small><div class="resume-meta">${state.lastActivity ? `آخر نشاط: ${esc(dateLabel(state.lastActivity.at))}` : 'افتح المرحلة واقرأ المطلوب، ثم دوّن ما تتوصل إليه.'}</div></div><button type="button" class="primary resume-button" data-open="${track.id}" data-stage="${next.index}">${allDone ? 'مراجعة التدريب' : hasProgress ? 'متابعة التدريب' : 'ابدأ التدريب'} ←</button></section>${discovery}${compactProgress()}${trainingPlanSummary(state, planOptions())}</div>`;
 }
 function sectionNavigation() {
   const group = primaryView(currentView);
-  const items = group === 'progress' ? [['progress', 'نظرة عامة'], ['plan', 'خطة جلسة'], ['journal', 'سجلي'], ...(skillState.enabled ? [['skills', 'تحقيقات CyberTrace']] : [])] : group === 'account' ? [['account', 'الحساب'], ['backups', 'النسخ والتقارير'], ['troubleshoot', 'مساعدة المختبر']] : [];
-  return items.length ? `<nav class="context-nav" aria-label="${group === 'progress' ? 'أقسام تقدّمي' : 'أقسام حسابي'}">${items.map(([view, label]) => `<button type="button" class="${view === currentView ? 'active' : ''}" data-nav="${view}" ${view === currentView ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>` : '';
+  const items = group === 'tracks' ? [['tracks','مسارات BLACKBOX'],['journeys','المسارات المشتركة']] : group === 'progress' ? [['progress', 'نظرة عامة'], ['plan', 'خطة جلسة'], ['journal', 'سجلي'], ...(skillState.enabled ? [['skills', 'تحقيقات CyberTrace']] : [])] : group === 'account' ? [['account', 'الحساب'], ['backups', 'النسخ والتقارير'], ['troubleshoot', 'مساعدة المختبر']] : [];
+  return items.length ? `<nav class="context-nav" aria-label="${group === 'tracks' ? 'أقسام المسارات' : group === 'progress' ? 'أقسام تقدّمي' : 'أقسام حسابي'}">${items.map(([view, label]) => `<button type="button" class="${view === currentView ? 'active' : ''}" data-nav="${view}" ${view === currentView ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>` : '';
 }
 function progressPage() {
   return `${hero('تقدّمي', 'راجع تدريبك العملي، ثم اختر ما تريد توثيقه أو مشاركته.')} ${compactProgress()}<section class="section progress-tools" aria-label="أدوات متابعة التدريب"><a class="card destination-card" href="./mission-mode.html"><h2>المهام والمهارات</h2><p>اعرض المراحل التي أكّدتها ضمن مهام مترابطة وبصمة مهارات التدريب.</p><span>افتح مهامي ←</span></a><a class="card destination-card" href="./certificates.html"><h2>شهاداتي</h2><p>راجع المسارات المكتملة وأصدر إفادة إتمام تدريب غير موثقة قابلة للطباعة.</p><span>مركز الشهادات ←</span></a><a class="card destination-card" href="./portfolio.html"><h2>ملف أعمالي</h2><p>اختر المراحل التي تريد عرضها، وراجع محتواها قبل الطباعة أو حفظ PDF.</p><span>جهّز ملف الأعمال ←</span></a></section><section class="card section"><div class="section-head"><h2>آخر نشاط</h2><button type="button" class="link-btn" data-nav="journal">افتح سجلي ←</button></div>${recentActivity()}</section>`;
@@ -280,8 +375,9 @@ function accountSummary() {
   return accountStatus.message || (accountStatus.user ? 'راجع حالة الحفظ والمزامنة، وأدر تسجيل الدخول من نافذة الحساب.' : 'يمكنك التدريب كضيف، أو تسجيل الدخول لحفظ تقدمك في حسابك.');
 }
 function accountPage() {
-  return `${hero('حسابي', 'الحساب والحفظ ومساعدة التدريب في مكان واحد.')}<section class="card account-overview"><h2>${accountStatus.user ? 'حساب التدريب' : 'مساحتك متاحة كضيف'}</h2><p data-workspace-account-state role="status">${esc(accountSummary())}</p><button type="button" class="primary" data-open-account>${accountStatus.user ? 'إدارة حسابي' : 'تسجيل الدخول أو إنشاء حساب'}</button></section><details class="card section optional-panel" data-environment-settings><summary>إعداد بيئة التدريب المحلية</summary><p class="context-note">سجّل ما تحققت منه في مختبرك. التدريب على السجلات داخل المتصفح متاح دون آلة افتراضية.</p>${statusControls()}<a class="link-btn" id="localSetupGuideLink" href="./?intro=1#local-lab-setup">دليل تجهيز VirtualBox ←</a></details><section class="card section resource-links"><h2>أدلة التدريب</h2><a href="./training-guide.html">استخدام ملفات التدريب ←</a><a href="./labs.html">دليل المختبرات المحلية ←</a><a href="${esc(partnerURL())}" data-partner="account">CyberTrace للتحقيقات التفاعلية ←</a></section>`;
+  return `${hero('حسابي', 'الحساب والحفظ ومساعدة التدريب في مكان واحد.')}<section class="card account-overview"><h2>${accountStatus.user ? 'حساب التدريب' : 'مساحتك متاحة كضيف'}</h2><p data-workspace-account-state role="status">${esc(accountSummary())}</p><button type="button" class="primary" data-open-account>${accountStatus.user ? 'إدارة حسابي' : 'تسجيل الدخول أو إنشاء حساب'}</button></section><details class="card section optional-panel" data-environment-settings><summary>إعداد بيئة التدريب المحلية</summary><p class="context-note">سجّل ما تحققت منه في مختبرك. التدريب على السجلات داخل المتصفح متاح دون آلة افتراضية.</p>${statusControls()}<a class="link-btn" id="localSetupGuideLink" href="./?intro=1#local-lab-setup">دليل تجهيز VirtualBox ←</a></details><section class="card section bb-settings-link"><h2>تفضيلات الاستخدام</h2><p>مظهر ليلي أو فاتح، نص أكبر، تقليل الحركة، ومستوى التدريب الاختياري.</p><button type="button" class="secondary" data-nav="settings">فتح مركز الإعدادات ←</button></section><section class="card section resource-links"><h2>أدلة التدريب</h2><a href="./training-guide.html">استخدام ملفات التدريب ←</a><a href="./labs.html">دليل المختبرات المحلية ←</a><a href="${esc(partnerURL())}" data-partner="account">CyberTrace للتحقيقات التفاعلية ←</a></section>`;
 }
+function settingsPage() { return renderBbStudio(displayPreferences); }
 function recentActivity() {
   const recent = [...state.logs].reverse().slice(0, 3);
   return recent.length ? `<ol class="activity-list">${recent.map(item => `<li><span>${esc(item.msg)}</span><time datetime="${esc(item.at)}">${esc(dateLabel(item.at))}</time></li>`).join('')}</ol>` : '<p class="muted">ستظهر هنا المراحل التي تؤكّد إنجازها والتغييرات التي تسجّلها.</p>';
@@ -318,9 +414,9 @@ function exercisePage() {
   const done = isDone(track.id, currentStage);
   const browserEvidence = track.id === 'logs';
   const commands = stage.commands.map(([label, command]) => `<div class="field command-field"><span class="command-label">${esc(label)}</span><div class="cmd"><button type="button" class="copy" data-copy="${esc(command)}" aria-label="نسخ: ${esc(label)}">نسخ</button><code>${esc(command)}</code></div></div>`).join('');
-  return `<div class="exercise-breadcrumb"><button type="button" class="link-btn" data-nav="tracks">المسارات</button><span aria-hidden="true">/</span><span>${esc(track.name)}</span><span aria-hidden="true">/</span><span>المرحلة ${currentStage + 1} من ${track.stages.length}</span></div>
+  return `<div class="exercise-breadcrumb"><button type="button" class="link-btn" data-nav="tracks" data-return-track>العودة إلى المسارات</button><span aria-hidden="true">/</span><span>${esc(track.name)}</span><span aria-hidden="true">/</span><span>المرحلة ${currentStage + 1} من ${track.stages.length}</span></div>
   <section class="track-head exercise-heading"><div><h1 tabindex="-1">${esc(stage.name)}</h1><p>${esc(stage.goal)}</p></div><div class="track-actions"><span class="badge ${done ? 'done' : 'current'}">${done ? 'مكتملة' : 'قيد التدريب'}</span><button type="button" class="link-btn" data-share-stage="${track.id}" data-stage-index="${currentStage}">نسخ رابط المرحلة</button></div></section>
-  <section class="card task-brief" data-task-brief aria-labelledby="taskGuideTitle"><span class="workflow-step">١ · افهم المطلوب</span><h2 id="taskGuideTitle">مهمتك في هذه المرحلة</h2><p class="stage-guide">${esc(stage.guide)}</p><details class="optional-panel hints-disclosure" data-training-hints-disclosure><summary>تحتاج إلى تلميح؟</summary><div data-training-hints><p role="status">جارٍ تحميل التلميحات…</p></div></details></section>
+  <section class="card task-brief" data-task-brief aria-labelledby="taskGuideTitle"><span class="workflow-step">١ · افهم المطلوب</span><h2 id="taskGuideTitle">مهمتك في هذه المرحلة</h2><p class="stage-guide">${esc(stage.guide)}</p>${renderWebGoatSetup(track.id, currentStage)}<details class="optional-panel hints-disclosure" data-training-hints-disclosure><summary>تحتاج إلى تلميح؟</summary><div data-training-hints><p role="status">جارٍ تحميل التلميحات…</p></div></details></section>
   ${browserEvidence ? '<section class="card section evidence-step" aria-label="أدلة المرحلة"><span class="workflow-step">٢ · اقرأ الأدلة</span><div data-evidence-workbench><p role="status">جارٍ تحميل قارئ السجلات…</p></div></section>' : ''}
   <details class="card section optional-panel training-resources" data-training-resources><summary>${browserEvidence ? 'أدوات التحليل على جهازك (اختياري)' : '٢ · افتح ملفات وأوامر التدريب'}</summary>${trainingKitResources(track)}<h2 class="box-title">${browserEvidence ? 'أوامر التحليل المحلي' : 'أوامر وعناوين التمرين'}</h2>${commands}<p class="context-note">${browserEvidence ? 'يمكنك إنجاز قراءة السجلات من القارئ أعلاه. هذه الأدوات لمن يريد التحليل محليًا باستخدام Python 3.' : 'نفّذ الأوامر وتحقق من النتائج داخل بيئتك المصرح بها، ثم وثّق ما لاحظته أدناه.'}</p></details>
   <div class="exercise section"><section class="card exercise-main" aria-labelledby="stageAnswerTitle"><span class="workflow-step">٣ · اكتب استنتاجك</span><div class="section-head notes-heading"><h2 id="stageAnswerTitle">دوّن ما توصلت إليه</h2><span class="badge">حفظ تلقائي</span></div>
@@ -341,7 +437,7 @@ function journalEntries() {
 }
 function journalPage() {
   const entries = journalEntries();
-  return `${hero('من خطوات متفرّقة إلى معرفة موثّقة', 'نتائجك وملاحظاتك محفوظة هنا، بالتاريخ الفعلي عند توفره. عدّل أي مرحلة أو اجمع عملك في تقرير.')}<div class="section-head"><h2>${entries.length} مراحل في سجلك</h2><button type="button" class="secondary" data-report>تنزيل تقرير Markdown</button></div>${entries.length ? `<section class="journal-grid">${entries.map(({ track, index, key, at }) => `<article class="card journal-entry"><div class="section-head"><span class="eyebrow">${esc(track.name)}</span><span class="badge ${isDone(track.id, index) ? 'done' : 'current'}">${isDone(track.id, index) ? 'مكتملة' : 'مسودة'}</span></div><h3>${esc(track.stages[index].name)}</h3><time datetime="${esc(at || '')}">${esc(dateLabel(at))}</time>${state.results[key] ? `<div class="journal-text"><strong>النتائج</strong><p>${esc(state.results[key])}</p></div>` : ''}${state.notes[key] ? `<div class="journal-text"><strong>الملاحظات</strong><p>${esc(state.notes[key])}</p></div>` : ''}<button type="button" class="link-btn" data-open="${track.id}" data-stage="${index}" ${stageOpen(track.id, index) ? '' : 'disabled'}>فتح المرحلة ←</button></article>`).join('')}</section>` : '<section class="card empty"><div class="empty-mark" aria-hidden="true">▧</div><h2>ابدأ أول صفحة في سجلّك</h2><p>اكتب نتيجة أو ملاحظة داخل أي تمرين، وستُحفظ تلقائيًا هنا.</p><button type="button" class="primary" data-nav="tracks">اختيار تمرين</button></section>'}`;
+  return `${hero('من خطوات متفرّقة إلى معرفة موثّقة', 'نتائجك وملاحظاتك محفوظة هنا، بالتاريخ الفعلي عند توفره. عدّل أي مرحلة أو اجمع عملك في تقرير.')}<div class="section-head journal-report-head"><h2>${entries.length} مراحل في سجلك</h2><div class="report-actions"><button type="button" class="primary" data-report>تنزيل التقرير المنسق HTML</button><button type="button" class="secondary" data-report-markdown>تنزيل Markdown</button></div></div>${entries.length ? `<section class="journal-grid">${entries.map(({ track, index, key, at }) => `<article class="card journal-entry"><div class="section-head"><span class="eyebrow">${esc(track.name)}</span><span class="badge ${isDone(track.id, index) ? 'done' : 'current'}">${isDone(track.id, index) ? 'مكتملة' : 'مسودة'}</span></div><h3>${esc(track.stages[index].name)}</h3><time datetime="${esc(at || '')}">${esc(dateLabel(at))}</time>${state.results[key] ? `<div class="journal-text"><strong>النتائج</strong><p>${esc(state.results[key])}</p></div>` : ''}${state.notes[key] ? `<div class="journal-text"><strong>الملاحظات</strong><p>${esc(state.notes[key])}</p></div>` : ''}<button type="button" class="link-btn" data-open="${track.id}" data-stage="${index}" ${stageOpen(track.id, index) ? '' : 'disabled'}>فتح المرحلة ←</button></article>`).join('')}</section>` : '<section class="card empty"><div class="empty-mark" aria-hidden="true">▧</div><h2>ابدأ أول صفحة في سجلّك</h2><p>اكتب نتيجة أو ملاحظة داخل أي تمرين، وستُحفظ تلقائيًا هنا.</p><button type="button" class="primary" data-nav="tracks">اختيار تمرين</button></section>'}`;
 }
 function backupsPage() {
   const description = accountStatus.user ? 'نزّل نسخة من التقدّم المعروض في حسابك أو تقريرًا للقراءة والمشاركة. راجع حالة المزامنة قبل الانتقال إلى جهاز آخر.' : 'نزّل نسخة قابلة للاستعادة أو تقريرًا للقراءة والمشاركة. بيانات الضيف محلية؛ النسخة الاحتياطية تساعدك على نقلها إلى متصفح آخر.';
@@ -350,7 +446,7 @@ function backupsPage() {
   const resetLabel = accountStatus.user ? 'إعادة ضبط تقدّم الحساب' : 'مسح البيانات المحلية';
   const candidate = pendingImport;
   const importStats = candidate ? { completed: Object.keys(candidate.completed).length, documented: documentedCount(candidate) } : null;
-  return `${hero('احتفظ بعملك، أينما تتدرّب', description)}<div class="grid backup-grid"><section class="card backup-card"><span class="feature-symbol" aria-hidden="true">↓</span><h2>نسخة احتياطية كاملة</h2><p>ملف JSON يحتوي على الخطوات والملاحظات والنتائج والتقدّم وآخر نشاط وحالات بيئتك.</p><dl class="backup-summary"><div><dt>مراحل مكتملة</dt><dd>${completedCount()} / ${allStages}</dd></div><div><dt>مراحل موثّقة</dt><dd>${documentedCount()}</dd></div><div><dt>آخر حفظ</dt><dd>${esc(dateLabel(state.updatedAt))}</dd></div></dl><button type="button" class="primary" data-backup>تنزيل نسخة JSON</button></section><section class="card backup-card"><span class="feature-symbol" aria-hidden="true">↑</span><h2>استعادة نسخة محفوظة</h2><p>اختر نسخة BLACKBOX بصيغة JSON. تُفحص البيانات أولًا، ثم تؤكّد الاستعادة قبل استبدال تقدّمك الحالي.</p><label class="file-label" for="importFile">اختر ملف النسخة الاحتياطية</label><input id="importFile" class="file-input" type="file" accept=".json,application/json" aria-describedby="importHint importStatus"><small id="importHint" class="muted">حتى ${Math.round(MAX_BACKUP_BYTES / 1024 / 1024)} MB · تقبل النسخ القديمة من هذا المختبر أيضًا</small><p id="importStatus" class="import-status ${importError ? 'error' : ''}" role="${importError ? 'alert' : 'status'}">${esc(importMessage)}</p>${candidate ? `<div class="import-preview"><strong>النسخة جاهزة للاستعادة</strong><p>${importStats.completed} مراحل مكتملة · ${importStats.documented} مراحل موثّقة</p><p>ستستبدل هذه النسخة البيانات الحالية. ننصح بتنزيل نسختك الحالية قبل المتابعة.</p><div class="button-row"><button type="button" class="primary" id="confirmImport">استعادة هذه النسخة</button><button type="button" class="secondary" id="cancelImport">إلغاء</button></div></div>` : ''}</section></div><section class="card report-card section"><div><span class="eyebrow">TRAINING REPORT</span><h2>تقرير يروي ما أنجزته</h2><p>ملف Markdown مرتب حسب المسار، ويشمل المراحل وحالتها وبنود التحقّق ونتائجك وملاحظاتك وتواريخ الإنجاز.</p></div><div class="report-actions"><button type="button" class="secondary" data-report>تنزيل تقرير Markdown</button><a class="secondary" href="./portfolio.html" data-portfolio-open>ملف أعمال مختار وحفظ PDF ←</a></div></section><section class="card reset-card section"><div><h2>${resetTitle}</h2><p>${resetDescription}</p></div><button type="button" class="secondary danger" id="resetProgress">${resetLabel}</button></section>`;
+  return `${hero('احتفظ بعملك، أينما تتدرّب', description)}<div class="grid backup-grid"><section class="card backup-card"><span class="feature-symbol" aria-hidden="true">↓</span><h2>نسخة احتياطية كاملة</h2><p>ملف JSON يحتوي على الخطوات والملاحظات والنتائج والتقدّم وآخر نشاط وحالات بيئتك.</p><dl class="backup-summary"><div><dt>مراحل مكتملة</dt><dd>${completedCount()} / ${allStages}</dd></div><div><dt>مراحل موثّقة</dt><dd>${documentedCount()}</dd></div><div><dt>آخر حفظ</dt><dd>${esc(dateLabel(state.updatedAt))}</dd></div></dl><button type="button" class="primary" data-backup>تنزيل نسخة JSON</button></section><section class="card backup-card"><span class="feature-symbol" aria-hidden="true">↑</span><h2>استعادة نسخة محفوظة</h2><p>اختر نسخة BLACKBOX بصيغة JSON. تُفحص البيانات أولًا، ثم تؤكّد الاستعادة قبل استبدال تقدّمك الحالي.</p><label class="file-label" for="importFile">اختر ملف النسخة الاحتياطية</label><input id="importFile" class="file-input" type="file" accept=".json,application/json" aria-describedby="importHint importStatus"><small id="importHint" class="muted">حتى ${Math.round(MAX_BACKUP_BYTES / 1024 / 1024)} MB · تقبل النسخ القديمة من هذا المختبر أيضًا</small><p id="importStatus" class="import-status ${importError ? 'error' : ''}" role="${importError ? 'alert' : 'status'}">${esc(importMessage)}</p>${candidate ? `<div class="import-preview"><strong>النسخة جاهزة للاستعادة</strong><p>${importStats.completed} مراحل مكتملة · ${importStats.documented} مراحل موثّقة</p><p>ستستبدل هذه النسخة البيانات الحالية. ننصح بتنزيل نسختك الحالية قبل المتابعة.</p><div class="button-row"><button type="button" class="primary" id="confirmImport">استعادة هذه النسخة</button><button type="button" class="secondary" id="cancelImport">إلغاء</button></div></div>` : ''}</section></div><section class="card report-card section"><div><span class="eyebrow">TRAINING REPORT</span><h2>تقرير يروي ما أنجزته</h2><p>تقرير عربي منسّق يفتح على الهاتف دون رموز Markdown، ويعرض المراحل وقوائم التحقق والنتائج والملاحظات، مع خيار الطباعة أو الحفظ PDF. ويمكنك تنزيل النص الخام اختياريًا.</p></div><div class="report-actions"><button type="button" class="primary" data-report>تنزيل التقرير المنسق HTML</button><button type="button" class="secondary" data-report-markdown>تنزيل Markdown</button><a class="secondary" href="./portfolio.html" data-portfolio-open>ملف أعمال مختار وحفظ PDF ←</a></div></section><section class="card reset-card section"><div><h2>${resetTitle}</h2><p>${resetDescription}</p></div><button type="button" class="secondary danger" id="resetProgress">${resetLabel}</button></section>`;
 }
 function troublePage() {
   const query = errorQuery.trim().toLocaleLowerCase('ar');
@@ -358,9 +454,13 @@ function troublePage() {
   return `${hero('حلّ العائق، وواصل التدريب', 'إرشادات عملية للأعطال الشائعة في بيئتك المحلية وأدوات المختبر.')}<div class="section-head"><h2>دليل حلول الأعطال</h2><div class="field"><label for="errorSearch">ابحث عن المشكلة</label><input type="search" class="search" id="errorSearch" placeholder="مثل WebGoat أو عنوان IP…" value="${esc(errorQuery)}"></div></div><div class="error-grid">${list.map(([title, description]) => `<article class="error-card"><h3>${esc(title)}</h3><p>${esc(description)}</p></article>`).join('') || '<div class="card empty"><h2>لم نجد نتيجة مطابقة</h2><p>جرّب اسم الأداة أو وصفًا أقصر للمشكلة.</p></div>'}</div>`;
 }
 function render(focus = false) {
+  document.body.classList.toggle('bb-welcome-active', currentView === 'welcome');
   const nextScope = JSON.stringify([currentView, currentTrack, currentStage, accountStatus.user?.uid ?? null]);
   const sameScope = nextScope === renderedContentScope;
   const openPanels = sameScope ? nativePanels.filter(selector => content.querySelector(selector)?.open) : [];
+  const expandedJourneys = sameScope && currentView === 'journeys'
+    ? new Set([...content.querySelectorAll('details.suite-card[open]')].map(node => node.dataset.journey))
+    : null;
   const focused = document.activeElement;
   const focusedPanel = sameScope ? nativePanels.find(selector => content.querySelector(selector)?.contains(focused)) : null;
   const panelFocus = focusedPanel ? focused.id ? { id: focused.id } : focused.tagName === 'SUMMARY' ? { selector: focusedPanel + ' > summary' } : null : null;
@@ -370,11 +470,6 @@ function render(focus = false) {
   evidenceDisposer = undefined;
   const evidenceRun = ++viewGeneration;
   updateMetadata();
-  document.querySelectorAll('#bb-quick-dock [data-bb-dock-view]').forEach(button => {
-    const selected = button.dataset.bbDockView === (currentView === 'exercise' ? 'tracks' : currentView);
-    if (selected) button.setAttribute('aria-current', 'page');
-    else button.removeAttribute('aria-current');
-  });
   document.querySelectorAll('#nav [data-view]').forEach(button => {
     const active = button.dataset.view === primaryView(currentView);
     button.classList.toggle('active', active);
@@ -384,9 +479,16 @@ function render(focus = false) {
   const count = completedCount();
   document.getElementById('sideProgress').textContent = `${count} / ${allStages}`;
   document.getElementById('sideProgressBar').value = count;
-  const pages = { home, progress: progressPage, account: accountPage, tracks: tracksPage, plan: planPage, skills: skillsPage, exercise: exercisePage, journal: journalPage, backups: backupsPage, troubleshoot: troublePage };
+  const pages = { journeys:()=>suiteJourneysPage(state, tracks, planOptions()), welcome:()=>renderBbWelcome(welcomeStep,welcomeMission), home, progress: progressPage, account: accountPage, settings: settingsPage, tracks: tracksPage, plan: planPage, skills: skillsPage, exercise: exercisePage, journal: journalPage, backups: backupsPage, troubleshoot: troublePage };
+  if (!sameScope) { content.classList.remove('bb-screen-enter'); void content.offsetWidth; }
   content.innerHTML = `${routeNotice ? `<div class="route-notice" role="status">${esc(routeNotice)}</div>` : ''}${sectionNavigation()}${pages[currentView]()}`;
+  if (expandedJourneys) content.querySelectorAll('details.suite-card').forEach(panel => {
+    panel.open = expandedJourneys.has(panel.dataset.journey);
+  });
   renderedContentScope = nextScope;
+  renderedNavigationURL = window.location.href;
+  document.documentElement.dataset.bbView = currentView;
+  if (!sameScope && currentView !== 'welcome') content.classList.add('bb-screen-enter');
   // A same-owner account refresh must not close a guide while it is being used.
   // Route, stage and account changes deliberately start with folded panels.
   for (const selector of openPanels) {
@@ -535,9 +637,20 @@ function reportMarkdown() {
 }
 function exportReport() {
   flushDraft();
+  try {
+    const html = createTrainingReportHtml(state, tracks);
+    download(html, 'text/html;charset=utf-8', `blackbox-report-${new Date().toISOString().slice(0, 10)}.html`);
+    trackEvent('report_export', { format: 'html' });
+    toast('تم تنزيل تقرير HTML. افتحه في المتصفح للطباعة أو حفظ PDF.');
+  } catch (error) {
+    toast(error?.message || 'تعذّر تجهيز التقرير المنسق');
+  }
+}
+function exportReportMarkdown() {
+  flushDraft();
   download(reportMarkdown(), 'text/markdown;charset=utf-8', `blackbox-report-${new Date().toISOString().slice(0, 10)}.md`);
   trackEvent('report_export', { format: 'markdown' });
-  toast('جهّزنا تقرير التدريب للتنزيل');
+  toast('تم تنزيل تقرير Markdown النصي');
 }
 async function readImport(file) {
   const requestId = ++importRequest;
@@ -589,6 +702,94 @@ function refreshSearch(id, value, position) {
   if (typeof position === 'number' && input.type !== 'search') input.setSelectionRange(position, position);
 }
 function bind() {
+  // All welcome interactions are simulations, without stage/user/account mutations.
+  if (currentView === 'welcome') {
+    const changeWelcomeStep = next => {
+      welcomeStep = Math.max(0, Math.min(BB_TOUR_STEPS.length - 1, next));
+      render(true);
+      content.querySelector('#bb-tour-main-title')?.focus({ preventScroll: true });
+    };
+    content.querySelector('[data-bb-tour-skip]')?.addEventListener('click', () => leaveWelcome('home'));
+    content.querySelector('[data-bb-tour-prev]')?.addEventListener('click', () => changeWelcomeStep(welcomeStep - 1));
+    content.querySelector('[data-bb-tour-next]')?.addEventListener('click', () => changeWelcomeStep(welcomeStep + 1));
+    content.querySelectorAll('[data-bb-tour-step]').forEach(button => button.addEventListener('click', () => {
+      changeWelcomeStep(Number(button.dataset.bbTourStep));
+    }));
+    // Mission state exists in RAM only; these are display updates, never Firebase or XP writes.
+    const refreshMission = selector => {
+      render(false);
+      if (selector) content.querySelector(selector)?.focus({ preventScroll: true });
+    };
+    content.querySelectorAll('[data-bb-mission-adapter]').forEach(button => button.addEventListener('click', () => {
+      const adapter = button.dataset.bbMissionAdapter;
+      welcomeMission = bbConfigureAdapter(welcomeMission, adapter);
+      refreshMission('[data-bb-mission-adapter="' + adapter + '"]');
+    }));
+    content.querySelector('[data-bb-mission-snapshot]')?.addEventListener('change', event => {
+      welcomeMission = bbToggleSnapshot(welcomeMission, event.currentTarget.checked);
+      refreshMission('[data-bb-mission-snapshot]');
+    });
+    content.querySelectorAll('[data-bb-mission-scenario]').forEach(button => button.addEventListener('click', () => {
+      const scenario = button.dataset.bbMissionScenario;
+      welcomeMission = bbSelectScenario(welcomeMission, scenario);
+      refreshMission('[data-bb-mission-scenario="' + scenario + '"]');
+    }));
+    content.querySelectorAll('[data-bb-mission-fill]').forEach(button => button.addEventListener('click', () => {
+      const input = content.querySelector('#bb-mission-command');
+      if (input) { input.value = button.dataset.bbMissionFill; input.focus({ preventScroll: true }); }
+    }));
+    content.querySelector('[data-bb-mission-terminal]')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const command = event.currentTarget.elements.namedItem('command')?.value ?? '';
+      welcomeMission = bbSimulateCommand(welcomeMission, command);
+      refreshMission('#bb-mission-command');
+      const output = content.querySelector('[data-bb-mission-console]');
+      if (output) output.scrollTop = output.scrollHeight;
+    });
+    content.querySelectorAll('[data-bb-mission-capture]').forEach(button => button.addEventListener('click', () => {
+      const port = button.dataset.bbMissionCapture;
+      welcomeMission = bbCaptureEvidence(welcomeMission, port);
+      refreshMission('[data-bb-mission-capture="' + port + '"]');
+    }));
+    content.querySelector('[data-bb-mission-report]')?.addEventListener('submit', event => {
+      event.preventDefault();
+      const finding = event.currentTarget.elements.namedItem('finding')?.value ?? '';
+      welcomeMission = bbSubmitFinding(welcomeMission, finding);
+      refreshMission('#bb-mission-finding');
+    });
+    content.querySelectorAll('[data-bb-tour-go]').forEach(button => button.addEventListener('click', () => {
+      leaveWelcome(button.dataset.bbTourGo);
+    }));
+  }
+  // Presentation-only studio, scoped to the current page and preference allowlist.
+  function updateStudio(next, message, focusSelector) {
+    displayPreferences=applyBbPreferences(next);
+    const stored=saveBbPreferences(displayPreferences,storage);
+    render(false);
+    const status=content.querySelector('[data-bb-ui-feedback]');
+    if(status) status.textContent=stored?message:'التغيير يعمل الآن، لكن المتصفح رفض حفظه.';
+    if(focusSelector) content.querySelector(focusSelector)?.focus({preventScroll:true});
+  }
+  content.querySelectorAll('[data-bb-choice-key]').forEach(button=>button.addEventListener('click',()=>{
+    const key=button.dataset.bbChoiceKey;
+    const value=button.dataset.bbChoiceValue;
+    if(!Object.hasOwn(displayPreferences,key)) return;
+    const next=normalizeBbPreferences({...displayPreferences,[key]:value});
+    if(next[key]!==value) return;
+    updateStudio(next,'تم تطبيق التغيير وحفظه محليًا.','[data-bb-choice-key="'+key+'"][data-bb-choice-value="'+value+'"]');
+  }));
+  content.querySelectorAll('[data-bb-preset]').forEach(button=>button.addEventListener('click',()=>{
+    const id=button.dataset.bbPreset;
+    updateStudio(applyBbPreset(displayPreferences,id),'تم تطبيق نمط العمل.','[data-bb-preset="'+id+'"]');
+  }));
+  content.querySelectorAll('[data-bb-ui-key]').forEach(select=>select.addEventListener('change',()=>{
+    const key=select.dataset.bbUiKey;
+    if(!Object.hasOwn(displayPreferences,key)) return;
+    updateStudio(normalizeBbPreferences({...displayPreferences,[key]:select.value}),'تم تحديث المستوى الاختياري.','[data-bb-ui-key="'+key+'"]');
+  }));
+  content.querySelector('[data-bb-ui-reset]')?.addEventListener('click',()=>{
+    updateStudio(BB_UI_DEFAULTS,'استُعيدت إعدادات BLACKBOX الأصلية.','[data-bb-ui-reset]');
+  });
   const gradingForm = document.getElementById('verifiedGradingForm');
   const startButton = document.getElementById('startVerifiedGrading');
   if (gradingForm && startButton) {
@@ -626,7 +827,7 @@ function bind() {
     };
   }
   document.querySelectorAll('[data-view]').forEach(button => button.onclick = () => navigate(button.dataset.view));
-  document.querySelectorAll('[data-nav]').forEach(button => button.onclick = () => navigate(button.dataset.nav));
+  document.querySelectorAll('[data-nav]').forEach(button => button.onclick = () => { navigate(button.dataset.nav); if (button.hasAttribute('data-return-track')) restoreNavigationPosition(); });
   document.querySelectorAll('[data-open-account]').forEach(button => button.onclick = () => accountUI.open());
   document.querySelectorAll('[data-retry-skills]').forEach(button => button.onclick = async () => {
     button.disabled = true;
@@ -708,6 +909,7 @@ function bind() {
   document.getElementById('errorSearch')?.addEventListener('input', event => { errorQuery = event.target.value; refreshSearch('errorSearch'); });
   document.querySelectorAll('[data-backup]').forEach(button => button.onclick = exportBackup);
   document.querySelectorAll('[data-report]').forEach(button => button.onclick = exportReport);
+  document.querySelectorAll('[data-report-markdown]').forEach(button => button.onclick = exportReportMarkdown);
   document.getElementById('importFile')?.addEventListener('change', event => readImport(event.target.files?.[0]));
   document.getElementById('confirmImport')?.addEventListener('click', confirmImport);
   document.getElementById('cancelImport')?.addEventListener('click', () => { importRequest += 1; pendingImport = null; importMessage = 'أُلغيت الاستعادة. بياناتك الحالية محفوظة.'; importError = false; render(); });
@@ -729,26 +931,7 @@ function bind() {
 }
 
 document.getElementById('quickBackup').addEventListener('click', exportBackup);
-// Keyboard/touch-friendly native disclosure; only existing navigation targets.
-const quickDock = document.getElementById('bb-quick-dock');
-quickDock?.addEventListener('click', event => {
-  const button = event.target.closest('[data-bb-dock-view]');
-  if (!button || !quickDock.contains(button)) return;
-  quickDock.open = false;
-  navigate(button.dataset.bbDockView);
-});
-// Do not leave the open dock covering training content on mobile.
-document.addEventListener('pointerdown', event => {
-  if (quickDock?.open && !quickDock.contains(event.target)) quickDock.open = false;
-});
-document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !quickDock?.open) return;
-  quickDock.open = false;
-  quickDock.querySelector('summary')?.focus();
-});
-window.addEventListener('scroll', () => {
-  if (quickDock?.open) quickDock.open = false;
-}, { passive: true });
+document.getElementById('bb-replay-tour')?.addEventListener('click', () => navigate('welcome'));
 document.querySelector('.brand').addEventListener('click', event => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
@@ -828,6 +1011,9 @@ accountController = createAccountSync({
     if (previous !== JSON.stringify(skillState)) repaintLinkedSkills();
   },
 });
+document.querySelectorAll('[data-app-icon]').forEach(node => { node.innerHTML = appIcon(node.dataset.appIcon); });
+appNavigation = mountAppNavigation({ tracks, navigate, openTrack, openStage, canOpenStage: stageOpen, beforeOpen: () => { closeWorkspaceTools(); flushDraft(); document.dispatchEvent(new Event('blackbox:stop-tour')); } });
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual';
 applyLocation();
 document.documentElement.dataset.bbAppReady = 'true';
 document.dispatchEvent(new Event('blackbox:screen-ready'));

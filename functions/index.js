@@ -1,3 +1,8 @@
+import { requireBlackBoxAdmin, buildBlackBoxTrainingOverview } from "./admin-operations.js";
+import {createBusinessMetricsHandler} from "./admin-business-metrics.js";
+import {createPremiumSocAssessment} from "./suite-premium-assessment.js";
+import {readPremiumSoc} from "./suite-premium-content.js";
+import { createAdminMetricsHandler } from './admin-auth-metrics.js';
 import { allocateGradingSession } from './session-store.js';
 import { submitVerifiedGrading } from './grading-submission.js';
 import { initializeApp } from 'firebase-admin/app';
@@ -8,7 +13,6 @@ import { issueVerifiedGroupCertificate } from './certificate-issuance-service.js
 import { requireCaseId } from './grading-core.js';
 import { membershipForClient } from './suite-membership.js';
 import { getAuth } from 'firebase-admin/auth';
-import { requireBlackBoxAdmin, buildBlackBoxTrainingOverview } from './admin-operations.js';
 import { getApps, initializeApp as initializeSecondaryApp } from 'firebase-admin/app';
 import { linkCyberTraceIdentity, currentCyberTraceLink, unlinkCyberTraceIdentity } from './cybertrace-identity-service.js';
 import { requireLabStageKey, beginLabStageAssessment, submitLabStageAssessment } from './lab-stage-assessment.js';
@@ -17,6 +21,8 @@ import { beginDefenseFinalExam, submitDefenseFinalExam, submitDefensePortfolio,
 } from './defense-final-service.js';
 import { startVerifiedSocSession, submitVerifiedSocSession } from './soc-verified-service.js';
 import { requireVerifiedSocId } from './soc-verified-core.js';
+
+import { requirePurpleAssessment, beginPurpleAssessment, submitPurpleAssessment } from './purple-assessment-service.js';
 
 initializeApp();
 const db = getFirestore();
@@ -349,6 +355,77 @@ export const issueGroupCertificate = onCall({
   }
 });
 
+// New assessment pilot: independently reviewed fixtures, no client-provided
+// scores or identities. Explicit backend release gate; no credential issuance.
+const purpleEnabled=()=>{
+ if(process.env.PURPLE_VERIFIED_ENABLED!=='true')
+  throw new HttpsError('failed-precondition','Verified Purple Team assessment is not enabled.');
+};
+export const beginVerifiedPurpleAssessment=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);purpleEnabled();
+ if(!strictRequest(request.data,['assessmentId']))throw new HttpsError('invalid-argument','Invalid assessment request.');
+ let assessmentId;
+ try{assessmentId=requirePurpleAssessment(request.data.assessmentId);}
+ catch{throw new HttpsError('invalid-argument','Unsupported assessment.');}
+ try{return await beginPurpleAssessment(db,FieldValue,{uid,assessmentId});}
+ catch(error){
+  if(error?.message==='purple-quota-exceeded')throw new HttpsError('resource-exhausted','Hourly assessment limit reached.');
+  throw new HttpsError('failed-precondition','Reviewed assessment is unavailable.');
+ }
+});
+export const submitVerifiedPurpleAssessment=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);purpleEnabled();
+ if(!strictRequest(request.data,['assessmentId','sessionId','responses']))throw new HttpsError('invalid-argument','Invalid submission fields.');
+ try{return await submitPurpleAssessment(db,FieldValue,{...request.data,uid});}
+ catch{throw new HttpsError('failed-precondition','Session invalid, expired, used or assessment unavailable.');}
+});
+
+ 
+// Aggregate-only account statistics; no user records are returned.
+// One handler per runtime instance preserves the bounded cache and quota.
+const adminMetricsHandler = createAdminMetricsHandler({
+  getAuth, HttpsError, enabled: () => process.env.ADMIN_AUTH_METRICS_ENABLED === 'true',
+});
+export const getAdminAuthMetrics = onCall({
+  region: REGION, enforceAppCheck: true, maxInstances: 2, timeoutSeconds: 60,
+}, async request => adminMetricsHandler(request));
+
+// Read-only premium pilot. Hard not-for-sale gate denies access.
+export const getSuitePremiumSoc = onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,["scenarioId"]))throw new HttpsError("invalid-argument","Invalid premium request.");
+ try{return await readPremiumSoc(db,uid,request.data.scenarioId);}
+ catch(error){
+  if(error?.message==="invalid-premium-request")throw new HttpsError("invalid-argument","Unsupported scenario.");
+  if(error?.message==="premium-access-denied")throw new HttpsError("permission-denied","Premium content is not available.");
+  throw new HttpsError("unavailable","Premium scenario unavailable.");
+ }
+});
+
+// Same BLACKBOX account entitlement on every operation. No client override.
+const premiumAssessment=createPremiumSocAssessment(db);
+const premiumError=error=>{
+ if(["invalid-premium-request","invalid-premium-submission","invalid-premium-answer"].includes(error?.message))return new HttpsError("invalid-argument","Invalid premium assessment request.");
+ if(error?.message==="premium-access-denied")return new HttpsError("permission-denied","Premium access unavailable.");
+ if(error?.message==="premium-quota")return new HttpsError("resource-exhausted","Hourly limit reached.");
+ return new HttpsError("failed-precondition","Premium assessment unavailable or expired.");
+};
+export const beginSuitePremiumSoc=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,["scenarioId"]))throw new HttpsError("invalid-argument","Unexpected request fields.");
+ try{return await premiumAssessment.begin(uid,request.data.scenarioId);}
+ catch(error){throw premiumError(error);}
+});
+export const submitSuitePremiumSoc=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,["scenarioId","sessionId","responses"]))throw new HttpsError("invalid-argument","Unexpected request fields.");
+ try{return await premiumAssessment.submit(uid,request.data.scenarioId,request.data.sessionId,request.data.responses);}
+ catch(error){throw premiumError(error);}
+});
+
+const businessMetricsHandler=createBusinessMetricsHandler({db,getAuth,HttpsError,enabled:()=>process.env.ADMIN_BUSINESS_METRICS_ENABLED==="true"});
+export const getAdminBusinessMetrics=onCall({region:REGION,enforceAppCheck:true,maxInstances:2,timeoutSeconds:30},async request=>businessMetricsHandler(request));
+
 // Private, read-only admin operations pilot. It has no user-list, score-aggregation,
 // write, billing or certificate features. App Check is mandatory and roles are
 // independently verified against Firebase Admin (including revoked sessions).
@@ -366,5 +443,6 @@ export const getAdminTrainingOverview = onCall({
   } catch {
     throw new HttpsError('permission-denied', 'Administrator access denied.');
   }
+  if (process.env.ADMIN_TRAINING_OVERVIEW_ENABLED !== 'true') return {status:'data_source_not_configured',metrics:null};
   return buildBlackBoxTrainingOverview();
 });

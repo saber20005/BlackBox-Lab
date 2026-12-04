@@ -81,6 +81,42 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     await assertFails(setDoc(reference, snapshot(4, progress)));
   });
 
+  test('two devices resume one owner without losing stages; matching email is not authorization',async()=>{
+    const ownerId='suite-two-device-owner';
+    const deviceA=environment.authenticatedContext(ownerId,{email:'shared@example.test'}).firestore();
+    const deviceB=environment.authenticatedContext(ownerId,{email:'shared@example.test'}).firestore();
+    const differentUid=environment.authenticatedContext('suite-other-owner',{email:'shared@example.test'}).firestore();
+    const guest=environment.unauthenticatedContext().firestore();
+    const aRef=doc(deviceA,path(ownerId)),bRef=doc(deviceB,path(ownerId));
+    const first=progressFor(['recon-0']);
+    await assertSucceeds(setDoc(aRef,snapshot(1,first)));
+    const restored=(await assertSucceeds(getDoc(bRef))).data();
+    assert.equal(restored.revision,1);
+    assert.equal(restored.progress.completed['recon-0'],at);
+    assert.equal(restored.progress.notes['recon-0'],first.notes['recon-0']);
+    const second=structuredClone(restored.progress);
+    second.checks['nmap-0']=[0,1,2];
+    second.notes['nmap-0']='ملاحظة الجهاز الثاني';
+    second.results['nmap-0']='نتيجة مختبر الجهاز الثاني';
+    second.completed['nmap-0']=at;
+    second.stageUpdatedAt['nmap-0']=at;
+    second.lastActivity={trackId:'nmap',stageIndex:0,at};
+    await assertSucceeds(setDoc(bRef,snapshot(2,second)));
+    const latest=(await assertSucceeds(getDoc(aRef))).data();
+    assert.equal(latest.revision,2);
+    assert.equal(latest.progress.completed['recon-0'],at);
+    assert.equal(latest.progress.completed['nmap-0'],at);
+    assert.equal(latest.progress.notes['recon-0'],first.notes['recon-0']);
+    assert.equal(latest.progress.notes['nmap-0'],'ملاحظة الجهاز الثاني');
+    await assertFails(getDoc(doc(differentUid,path(ownerId))));
+    await assertFails(setDoc(doc(differentUid,path(ownerId)),snapshot(3,second)));
+    await assertFails(getDoc(doc(guest,path(ownerId))));
+    await assertFails(setDoc(doc(guest,path(ownerId)),snapshot(3,second)));
+    // Old devices cannot silently replay an already applied revision.
+    await assertFails(setDoc(aRef,snapshot(2,second)));
+    assert.equal((await getDoc(aRef)).data().revision,2);
+  });
+
   test('another signed-in user cannot read, overwrite or delete the owner document', async () => {
     const alice = environment.authenticatedContext('alice').firestore();
     await setDoc(doc(alice, path('alice')), snapshot());
@@ -305,6 +341,28 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     assert.equal((await getDoc(doc(alice, receiptPath('alice')))).data().bestScore, 70);
     await assertFails(setDoc(doc(alice, 'blackboxUsers/alice/integrations/cybertrace'), receipt()));
   });
+
+  test('security finding: legacy client-reported score cannot forge verified proof or certificates', async () => {
+    // Only the local Firestore emulator is accessed. This documents the boundary:
+    // user-supplied legacy results are NOT a verified assessment.
+    const alice = environment.authenticatedContext('legacy-auditor').firestore();
+    const caseId = CASE_IDS[0];
+    const legacy = doc(alice, receiptPath('legacy-auditor', caseId));
+    await assertSucceeds(setDoc(legacy, receipt(caseId, 70)));
+    assert.equal((await assertSucceeds(getDoc(legacy))).data().bestScore, 70);
+    await assertFails(setDoc(doc(alice, `blackboxUsers/legacy-auditor/verifiedCybertrace/${caseId}`), {
+      schemaVersion: 1, source: 'server-grading', caseId, bestScore: 70,
+    }));
+    await assertFails(setDoc(doc(alice, 'blackboxUsers/legacy-auditor/certificateAwards/fake'), {
+      schemaVersion: 1, certificateId: 'ffffffffffffffffffffffffffffffff', status: 'active',
+    }));
+    await assertFails(setDoc(doc(alice, 'certificateRegistry/ffffffffffffffffffffffffffffffff'), {
+      issuer: 'blackbox', source: 'user-supplied', status: 'active',
+    }));
+    const stranger = environment.authenticatedContext('different-user').firestore();
+    await assertFails(setDoc(doc(stranger, receiptPath('legacy-auditor', caseId)), receipt(caseId, 70)));
+  });
+
   test('verified results are readable only by their owner and never writable by client SDK', async () => {
     const verifiedPath = uid => `blackboxUsers/${uid}/verifiedCybertrace/${CASE_IDS[0]}`;
     const verified = { schemaVersion: 1, caseId: CASE_IDS[0], bestScore: 70, verification: 'server', evidenceDigest: 'example' };
@@ -429,6 +487,57 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
         certificateId:'ffffffffffffffffffffffffffffffff',status:'active',
       }));
     }
+  });
+
+  test('identity claims and paid memberships reject all client writes including admin claims', async () => {
+    const link = 'blackboxUsers/alice/identityLinks/cybertrace';
+    const privatePaths = ['cybertraceIdentityClaims/test-claim', 'suiteMemberships/alice'];
+    await environment.withSecurityRulesDisabled(async context => {
+      for (const p of [link, ...privatePaths]) await setDoc(doc(context.firestore(), p), { uid: 'alice', active: true });
+    });
+    const owner = environment.authenticatedContext('alice').firestore();
+    await assertSucceeds(getDoc(doc(owner, link)));
+    for (const db of [owner, environment.authenticatedContext('bob').firestore(), environment.authenticatedContext('alice', { admin: true }).firestore(), environment.unauthenticatedContext().firestore()]) {
+      for (const p of [link, ...privatePaths]) {
+        const ref = doc(db, p);
+        await assertFails(setDoc(ref, { uid: 'bob', active: true }));
+        await assertFails(updateDoc(ref, { active: false }));
+        await assertFails(deleteDoc(ref));
+      }
+      for (const p of privatePaths) await assertFails(getDoc(doc(db, p)));
+      await assertFails(setDoc(doc(db, 'suiteMemberships/bob'), { active: true }));
+      await assertFails(setDoc(doc(db, 'cybertraceIdentityClaims/new-claim'), { uid: 'bob' }));
+    }
+    await assertFails(getDoc(doc(environment.authenticatedContext('bob').firestore(), link)));
+    await assertFails(getDocs(collection(owner, 'blackboxUsers/alice/identityLinks')));
+  });
+
+  test('Purple assessment rubrics, sessions and quotas are server-only; receipts are owner read-only',async()=>{
+    const uid='purple-owner',id='PT-001-practical';
+    const paths=['purpleAssessmentCatalog/'+id,'purpleAssessmentRubrics/'+id,'purpleAssessmentSessions/test-session','purpleAssessmentQuotas/'+uid];
+    const result='blackboxUsers/'+uid+'/verifiedPurpleAssessments/'+id;
+    await environment.withSecurityRulesDisabled(async context=>{
+      const db=context.firestore();
+      for(const path of paths)await setDoc(doc(db,path),{fixture:true});
+      await setDoc(doc(db,result),{assessmentId:id,bestScore:20,maxScore:30});
+    });
+    const owner=environment.authenticatedContext(uid).firestore();
+    const other=environment.authenticatedContext('purple-other').firestore();
+    const guest=environment.unauthenticatedContext().firestore();
+    for(const db of [owner,other,guest]){
+      for(const path of paths){
+        await assertFails(getDoc(doc(db,path)));
+        await assertFails(setDoc(doc(db,path),{fixture:false}));
+        await assertFails(deleteDoc(doc(db,path)));
+      }
+      await assertFails(setDoc(doc(db,result),{assessmentId:id,bestScore:30}));
+      await assertFails(updateDoc(doc(db,result),{bestScore:30}));
+      await assertFails(deleteDoc(doc(db,result)));
+      await assertFails(getDocs(collection(db,'blackboxUsers/'+uid+'/verifiedPurpleAssessments')));
+    }
+    assert.equal((await assertSucceeds(getDoc(doc(owner,result)))).data().bestScore,20);
+    for(const db of [other,guest])await assertFails(getDoc(doc(db,result)));
+    await assertFails(getDoc(doc(owner,'blackboxUsers/'+uid+'/verifiedPurpleAssessments/unknown')));
   });
 
 }

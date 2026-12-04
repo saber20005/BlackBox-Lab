@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { tracks } from '../data.js';
+import { STORAGE_KEY } from '../progress.js';
+import { WEBGOAT_RUN_COMMAND } from '../assets/modules/training/webgoat-setup.js';
 
 const { chromium } = await import(process.env.BLACKBOX_PLAYWRIGHT_MODULE || 'playwright');
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -97,11 +99,19 @@ async function assertPrimaryNavigation(page) {
 async function assertCompactHome(page) {
   const home = page.locator('[data-training-home]');
   await home.waitFor({ state: 'visible' });
-  assert.equal(await home.locator(':scope > section:not(.hero)').count(), 3, 'training home presents resume, compact progress and one next-session suggestion');
+  const sections = home.locator(':scope > section:not(.hero)');
+  assert.equal(await sections.count(), 4, 'training home presents resume, discovery, compact progress and one next-session suggestion');
+  assert.equal(await sections.nth(0).evaluate(node => node.classList.contains('resume-card')), true, 'resume action comes first');
+  assert.equal(await sections.nth(1).evaluate(node => node.classList.contains('home-track-discovery')), true, 'discovery follows resume');
+  assert.equal(await sections.nth(3).evaluate(node => node.classList.contains('plan-teaser')), true, 'one next-session suggestion remains last');
+  assert.equal(await home.locator('.home-track-group').count(), 2);
+  assert.equal(await home.locator('.home-track-discovery [data-track]').count(), tracks.length);
+  assert.equal(await home.locator('.home-track-discovery').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, 'discovery fits viewport');
   assert.equal(await home.locator('.path, #defenseIntroTitle, #partnerTitle').count(), 0, 'the complete catalogue and promotional blocks belong outside training home');
   assert.equal(await page.locator('#bb-whats-new-open').isVisible(), false, 'feature announcements stay inside closed tools');
   const resume = await home.locator('.resume-button').boundingBox();
   assert(resume && resume.y >= 0 && resume.y + resume.height <= page.viewportSize().height, 'the main training action is visible without scrolling past announcements');
+  if (page.viewportSize().width <= 700) assert.equal(await home.locator('.resume-button').evaluate(node => {const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,'the persistent phone bar leaves the main training action reachable');
 }
 async function freshPrimaryLinks() {
   for (const view of ['home', 'tracks', 'progress', 'account']) {
@@ -123,6 +133,38 @@ async function freshPrimaryLinks() {
         `fresh ${view} remains in the workspace after both startup scripts settle`);
       await assertPrimaryNavigation(page);
       assert.equal(await page.locator('#nav [aria-current="page"]').getAttribute('data-view'), view);
+      if (view === 'home') {
+        const start = page.locator('[data-training-home] .resume-button');
+        assert.equal(await start.getAttribute('data-open'), 'logs', 'a new learner can begin inside the browser');
+        assert.match(await page.locator('.resume-mode').innerText(), /داخل المتصفح دون تثبيت/);
+        assert((await page.locator('.plan-teaser').innerText()).includes(tracks.find(track => track.id === 'logs').name), 'home and next-session suggestion agree on the browser-first start');
+        const discovery = page.locator('.home-track-discovery');
+        const groups = discovery.locator('details.home-track-group');
+        assert.equal(await groups.count(), 2, 'two training domains replace the rail');
+        assert.equal(await page.locator('.app-track-chip,.app-track-categories').count(), 0, 'no horizontal rail remains');
+        assert.deepEqual(await groups.nth(0).locator('[data-track]').evaluateAll(nodes => nodes.map(node => node.dataset.track)), ['logs', 'integrity', 'headers', 'email']);
+        assert.deepEqual(await groups.nth(1).locator('[data-track]').evaluateAll(nodes => nodes.map(node => node.dataset.track)), ['recon', 'nmap', 'network', 'webgoat', 'proxy', 'metasploit']);
+        assert.equal(await discovery.locator('[data-track]').count(), tracks.length, 'all training tracks remain discoverable');
+        assert.equal(await groups.nth(0).locator('[data-track]').first().isVisible(), false);
+        await groups.nth(0).locator('summary').click();
+        assert.equal(await groups.nth(0).locator('[data-track]').first().isVisible(), true);
+        assert.equal(await discovery.evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, 'expanded discovery fits viewport');
+        await groups.nth(0).locator('[data-track="logs"]').click();
+        await page.locator('#selectedTrack').waitFor();
+        assert.equal(new URL(page.url()).searchParams.get('track'), 'logs', 'category opens the intended track');
+        await navigate(page, '/?view=home');
+        await start.waitFor();
+        await start.click();
+        await page.locator('#stageNotes').waitFor();
+        assert.equal(new URL(page.url()).searchParams.get('track'), 'logs');
+        await navigate(page, '/?track=recon&stage=0');
+        await page.locator('#stageNotes').waitFor();
+        await page.locator('#nav [data-view="home"]').click();
+        assert.equal(await start.getAttribute('data-open'), 'recon', 'an explicit local-lab choice becomes the existing resume activity');
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await start.waitFor();
+        assert.equal(await start.getAttribute('data-open'), 'recon', 'returning learners retain their selected training after reload');
+      }
       assert.deepEqual(errors, []); assert.deepEqual(external, []);
     } finally { await context.close(); }
   }
@@ -176,6 +218,65 @@ async function downloadBytes(page, selector) {
   assert(path, 'download must be materialized locally');
   return readFile(path);
 }
+async function webGoatInstallationGuide() {
+  for (const width of [320, 390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 1000 } });
+    const errors = [], external = [];
+    await context.route('**/*', route => {
+      if (new URL(route.request().url()).origin === origin) return route.continue();
+      external.push(route.request().url()); return route.abort('blockedbyclient');
+    });
+    await context.addInitScript(() => {
+      window.webgoatCopied = [];
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async text => window.webgoatCopied.push(text) } });
+    });
+    const page = await context.newPage(); activePage = page;
+    page.on('pageerror', error => errors.push(error.message));
+    const progress = () => page.evaluate(key => {
+      const value = JSON.parse(localStorage.getItem(key));
+      return { completed: value.completed, checks: value.checks, notes: value.notes, results: value.results };
+    }, STORAGE_KEY);
+    try {
+      await navigate(page, '/?track=webgoat&stage=0');
+      await page.locator('#stageNotes').waitFor();
+      await page.locator('[data-webgoat-setup]').waitFor();
+      const before = await progress();
+      for (const os of ['windows', 'kali']) {
+        const panel = page.locator(`[data-webgoat-os="${os}"]`);
+        assert.equal(await panel.evaluate(node => node.open), false, 'installation choice starts folded');
+        await panel.locator('summary').focus(); await page.keyboard.press('Enter');
+        assert.equal(await panel.evaluate(node => node.open), true, 'keyboard opens the selected installation guide');
+        assert.match(await panel.innerText(), /http:\/\/localhost:8080\/WebGoat\//);
+        assert.match(await panel.innerText(), /http:\/\/localhost:9090\/WebWolf\//);
+        await panel.locator('[data-webgoat-command="run"] [data-copy]').click();
+        assert.equal(await page.evaluate(() => window.webgoatCopied.at(-1)), (os === 'kali' ? 'sudo ' : '') + WEBGOAT_RUN_COMMAND, 'copy preserves the full platform-specific loopback command');
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'long installation commands fit ' + width + 'px');
+      }
+      assert.deepEqual(await progress(), before, 'reading/copying installation steps never checks or completes training');
+      await page.locator('#stageNotes').fill('تعلمت تشغيل الحاوية على الجهاز نفسه؛ توثيق تجريبي محلي.');
+      await page.locator('#saveDraft').click();
+      for (let index = 0; index < 3; index++) await page.locator(`[data-check="webgoat-0"][data-index="${index}"]`).check();
+      await page.locator('#confirmStage').click();
+      assert.equal(await page.locator('[data-webgoat-os="kali"]').evaluate(node => node.open), true, 'same-stage save/completion repaint preserves the open installation guide');
+      if ([390, 1440].includes(width)) {
+        await mkdir(artifactDirectory, { recursive: true });
+        await page.locator('[data-webgoat-setup]').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: resolve(artifactDirectory, `webgoat-installation-${width}.png`), fullPage: true });
+      }
+      await page.locator('[data-open="webgoat"][data-stage="1"]').click();
+      await page.locator('#stageNotes').waitFor();
+      assert.equal(await page.locator('[data-webgoat-setup]').count(), 0, 'setup guide belongs only to the installation stage');
+      await page.locator('[data-return-track]').click();
+      await page.locator('#selectedTrack [data-open="webgoat"][data-stage="0"]').click();
+      assert.equal(await page.locator('[data-webgoat-os="kali"]').evaluate(node => node.open), false, 'a different route starts the guide folded');
+      assert.match(await page.locator('#stageNotes').inputValue(), /توثيق تجريبي/);
+      assert.equal(await page.locator('#confirmStage').isDisabled(), true, 'manual completion survives without migration');
+      assert.deepEqual(errors, []); assert.deepEqual(external, []);
+      console.log(`PASS WebGoat installation ${width}px: Windows/Kali keyboard guide, exact copy, local-only URLs, preserved draft/completion and no requests to local services`);
+    } finally { await context.close(); }
+  }
+  report.webGoatInstallationGuide = true;
+}
 async function previewBackup(page, buffer) {
   await page.locator('#importFile').setInputFiles({ name: 'guest-progress.json', mimeType: 'application/json', buffer });
   await page.locator('#confirmImport').waitFor({ state: 'visible' });
@@ -200,7 +301,7 @@ async function runViewport(viewport) {
   const result = { width: viewport.width, height: viewport.height };
   report.activeViewport = result;
   try {
-    await navigate(page, '/');
+    await navigate(page, '/?intro=1');
     await page.locator('#landing-start-tour').click();
     assert.equal(await page.locator('#bb-tour-overlay').isVisible(), true);
     assert.equal(await page.locator('#bb-whats-new').evaluate(el => el.open), false, 'new-features modal must not open automatically over onboarding');
@@ -235,6 +336,16 @@ async function runViewport(viewport) {
 
     for (const view of ['home', 'tracks', 'progress', 'account', 'plan', 'skills', 'journal', 'backups', 'troubleshoot']) {
       await openView(page, view);
+      if (view === 'tracks') {
+        const pathCard=page.locator('.paths .path').first();
+        await pathCard.waitFor({state:'visible'});
+        const initial=await pathCard.evaluate(el=>({pseudo:getComputedStyle(el,'::before').content,overflow:getComputedStyle(el).overflow,before:getComputedStyle(el,'::before').pointerEvents}));
+        assert.notEqual(initial.pseudo,'none','training path has a lightweight glow layer');
+        assert.equal(initial.before,'none','decorative layer does not block clicks');
+        assert.equal(initial.overflow,'hidden','path glow is clipped inside card edges');
+        await pathCard.focus();
+        assert.equal(await pathCard.evaluate(el=>document.activeElement===el),true,'training card remains keyboard focusable');
+      }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${view} must fit the viewport`);
     }
     result.navigation = true;
@@ -405,6 +516,7 @@ async function runViewport(viewport) {
     await page.locator('[data-training-guide]').click();
     const guide = await openedGuide;
     guide.on('pageerror', error => errors.push(error.message));
+    await guide.waitForURL(new URL('/training-guide.html', origin).href);
     await guide.waitForLoadState('domcontentloaded');
     assert.equal(new URL(guide.url()).pathname, '/training-guide.html', 'the learner link opens a rendered guide instead of raw Markdown');
     await guide.locator('main h1').waitFor({ state: 'visible' });
@@ -484,7 +596,7 @@ async function runViewport(viewport) {
 
 try {
   await Promise.race([
-    (async () => { await freshPrimaryLinks(); await freshDeepLinkAndNavigation(); for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) await runViewport(viewport); })(),
+    (async () => { await freshPrimaryLinks(); await freshDeepLinkAndNavigation(); await webGoatInstallationGuide(); for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) await runViewport(viewport); })(),
     new Promise((_, no) => { deadline = setTimeout(() => no(new Error('Guest browser regression exceeded its three-minute deadline')), 180000); }),
   ]);
   const staticGuideContext = await browser.newContext({ viewport: { width: 320, height: 740 }, javaScriptEnabled: false });
@@ -537,6 +649,447 @@ try {
   report.finalCapstonePhoneSafety = true;
   console.log('PASS final capstone disabled safely at 320px, 390px and desktop without network calls');
 
+  // Inspect the new read-only suite page directly, including 320px phones.
+  for (const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]) {
+    const suiteContext = await browser.newContext({viewport});
+    const suiteErrors=[],suiteExternal=[];
+    await suiteContext.route('**/*', route => {
+      if(new URL(route.request().url()).origin===origin) return route.continue();
+      suiteExternal.push(route.request().url()); return route.abort('blockedbyclient');
+    });
+    const suitePage = await suiteContext.newPage();
+    activePage=suitePage;
+    suitePage.on('pageerror',error=>suiteErrors.push(error.message));
+    try {
+      await navigate(suitePage,'/?view=journeys');
+      await suitePage.locator('.suite-card').first().waitFor({state:'visible'});
+      assert.equal(await suitePage.locator('.suite-card').count(),4,'suite page lists all four pathways');
+      assert.equal(await suitePage.locator('.suite-step').count(),16,'suite page links to sixteen actual steps');
+      const journeyPanels=suitePage.locator('details.suite-card');
+      assert.equal(await journeyPanels.count(),4,'all suite paths are native details');
+      assert.equal(await journeyPanels.first().evaluate(node=>node.open),true);
+      assert.equal(await journeyPanels.nth(1).evaluate(node=>node.open),false);
+      const secondSummary=journeyPanels.nth(1).locator('summary');
+      await secondSummary.focus();
+      await secondSummary.press('Enter');
+      assert.equal(await journeyPanels.nth(1).evaluate(node=>node.open),true,'keyboard opens journey');
+      await secondSummary.press('Enter');
+      assert.equal(await journeyPanels.nth(1).evaluate(node=>node.open),false,'keyboard closes journey');
+      assert.equal(await suitePage.locator('#nav [aria-current="page"]').getAttribute('data-view'),'tracks','suite is part of the training nav');
+      assert.equal(await suitePage.locator('.context-nav [data-nav="journeys"]').getAttribute('aria-current'),'page');
+      assert.equal(await suitePage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'suite steps fit narrow mobile screens');
+      assert.deepEqual(await suitePage.locator('.suite-step a').evaluateAll(links=>links.map(a=>new URL(a.href).origin).filter(x=>!['https://blackboxlab.dev','https://www.cybertracelab.dev'].includes(x))),[],'suite links use only the two known public origins');
+      assert.deepEqual(suiteErrors,[],'suite UI raises no uncaught errors');
+      assert.deepEqual(suiteExternal,[],'suite does not fetch the partner site or transmit user data');
+    } finally {await suiteContext.close();}
+  }
+  report.suiteJourneysMobileSafe=true;
+  console.log('PASS suite learning journeys: four paths and 16 safe links, mobile/desktop fit, zero cross-site requests');
+
+  // Experience Studio V2: controls must really work, persist and fit phones.
+  for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]){
+    const studioContext=await browser.newContext({viewport});
+    const studioErrors=[];
+    await studioContext.route('**/*',route=>{
+      const uri=new URL(route.request().url());
+      return uri.origin===origin?route.continue():route.abort('blockedbyclient');
+    });
+    const page=await studioContext.newPage();
+    activePage=page;
+    page.on('pageerror',error=>studioErrors.push(error.message));
+    try{
+      await navigate(page,'/?view=settings');
+      await page.locator('.bb-studio-preview').waitFor({state:'visible'});
+      assert.equal(await page.locator('.bb-studio-preset').count(),3);
+      assert.equal(await page.locator('.bb-studio-theme').count(),3);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'studio fits '+viewport.width+'px');
+      const original=await page.locator('.bb-studio-preview').evaluate(el=>getComputedStyle(el).backgroundColor);
+      await page.locator('[data-bb-choice-key="theme"][data-bb-choice-value="stealth"]').click();
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbTheme),'stealth');
+      const updated=await page.locator('.bb-studio-preview').evaluate(el=>getComputedStyle(el).backgroundColor);
+      assert.notEqual(updated,original,'preview theme responds to live selection');
+      await page.locator('[data-bb-choice-key="accent"][data-bb-choice-value="violet"]').click();
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbAccent),'violet');
+      await page.locator('[data-bb-preset="reading"]').click();
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbTheme),'light');
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbContrast),'high');
+      await page.locator('[data-bb-ui-key="level"]').selectOption('advanced');
+      await page.locator('[data-bb-preset="focus"]').click();
+      assert.equal(await page.locator('[data-bb-ui-key="level"]').inputValue(),'advanced','presets preserve self-reported level');
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbMotion),'reduce');
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbDensity),'compact');
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'focused studio remains phone-safe');
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.locator('.bb-studio-preview').waitFor({state:'visible'});
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbTheme),'stealth','theme survives reload');
+      assert.equal(await page.locator('[data-bb-ui-key="level"]').inputValue(),'advanced');
+      await page.locator('[data-bb-ui-reset]').click();
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbTheme),'dark');
+      assert.equal(await page.evaluate(()=>document.documentElement.dataset.bbAccent),'brand');
+      assert.deepEqual(studioErrors,[],'no unexpected studio browser exceptions');
+    } finally {await studioContext.close();}
+  }
+  report.experienceStudioMobileSafe=true;
+  console.log('PASS experience studio: live controls, presets, persistence, account-state isolation, 320/390/1440 fit');
+
+  // Download the exact user-facing HTML report, then open it offline at phone sizes.
+  // Markdown remains available separately; do not infer display fidelity from a raw .md viewer.
+  for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]){
+    const reportContext=await browser.newContext({viewport,acceptDownloads:true});
+    const outside=[],pageErrors=[];
+    await reportContext.route('**/*',route=>{
+      const target=new URL(route.request().url());
+      if(target.origin===origin || target.protocol==='about:')return route.continue();
+      outside.push(route.request().url());return route.abort('blockedbyclient');
+    });
+    const appPage=await reportContext.newPage();
+    activePage=appPage;
+    appPage.on('pageerror',error=>pageErrors.push(error.message));
+    try{
+      await navigate(appPage,'/?view=backups');
+      const defaultAction=appPage.locator('[data-report]').first();
+      await defaultAction.waitFor({state:'visible'});
+      assert.match(await defaultAction.innerText(),/HTML/,'the default format is browser-readable');
+      const [htmlFile]=await Promise.all([appPage.waitForEvent('download'),defaultAction.click()]);
+      assert.match(htmlFile.suggestedFilename(),/^blackbox-report-\d{4}-\d{2}-\d{2}\.html$/);
+      const html=await readFile(await htmlFile.path(),'utf8');
+      assert.match(html,/<html lang="ar" dir="rtl">/);
+      assert.match(html,/طباعة أو حفظ PDF/);
+      assert.equal((html.match(/<details class="stage"/g)||[]).length,stageCount,'all original stages exported');
+      assert.match(html,/لم تُسجّل نتائج لهذه المرحلة/);
+      const reportPage=await reportContext.newPage();
+      activePage=reportPage;
+      reportPage.on('pageerror',error=>pageErrors.push(error.message));
+      await reportPage.setContent(html,{waitUntil:'domcontentloaded'});
+      assert.equal(await reportPage.locator('h1').innerText(),'تقرير التدريب');
+      assert.equal(await reportPage.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,
+        'exported report must fit '+viewport.width+'px without horizontal scroll');
+      assert.equal(await reportPage.locator('.stage').count(),stageCount);
+      const initialOpen=await reportPage.locator('.stage[open]').count();
+      await reportPage.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+      assert.equal(await reportPage.locator('.stage[open]').count(),stageCount,'print shows every stage');
+      await reportPage.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+      assert.equal(await reportPage.locator('.stage[open]').count(),initialOpen,'print restores previous section state');
+      await reportPage.evaluate(()=>{window.print=()=>{document.body.dataset.printRequested='yes';};});
+      await reportPage.locator('#printReport').click();
+      assert.equal(await reportPage.locator('body').getAttribute('data-print-requested'),'yes',
+        'Save PDF action invokes browser print rather than a fake export');
+      assert.deepEqual(pageErrors,[],'no application or standalone report errors');
+      assert.deepEqual(outside,[],'the standalone report never fetches external content');
+    }finally{await reportContext.close();}
+  }
+  report.mobileReportExportVerified=true;
+  console.log('PASS standalone RTL report: real HTML download, offline viewing, print all sections, 320/390/1440 fit');
+
+  // First-time BLACKBOX onboarding must work in the REAL static SPA, not only unit markup.
+  for (const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]) {
+    const tourContext=await browser.newContext({viewport});
+    const tourErrors=[],outside=[];
+    await tourContext.route('**/*',route=>{
+      const url=new URL(route.request().url());
+      if(url.origin===origin)return route.continue();
+      outside.push(url.href);return route.abort('blockedbyclient');
+    });
+    const tourPage=await tourContext.newPage();activePage=tourPage;
+    tourPage.on('pageerror',error=>tourErrors.push(error.message));
+    try{
+      await navigate(tourPage,'/');
+      await tourPage.locator('[data-bb-first-visit]').waitFor({state:'visible'});
+      assert.equal(await tourPage.evaluate(()=>new URL(location.href).searchParams.get('view')),'welcome');
+      assert.equal(await tourPage.locator('body.bb-welcome-active').count(),1);
+      assert.equal(await tourPage.locator('#landing-page').isVisible(),false,'old landing is not layered under new guide');
+      assert.equal(await tourPage.locator('.bb-tour-progress button').count(),6);
+      assert.equal(await tourPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'intro fits '+viewport.width+'px');
+      assert.equal(await tourPage.locator('.bb-tour-logo img[src="./favicon.svg"]').count(),1);
+      assert.equal(await tourPage.locator('.bb-tour-console').count(),1,'meaningful lab console per step');
+      assert.equal(await tourPage.locator('.bb-mission-start-grid button[data-bb-tour-step]').count(),2,'first choice guides user into simulation');
+      const title=tourPage.locator('#bb-tour-main-title');
+      await tourPage.locator('[data-bb-tour-next]').click();
+      assert.match(await title.innerText(),/اختر طريقك/);
+      assert.equal(await title.evaluate(el=>document.activeElement===el),true,'step receives keyboard focus');
+      await tourPage.locator('.bb-tour-progress [data-bb-tour-step="2"]').click();
+      assert.match(await title.innerText(),/اضبط شبكة المختبر/);
+      assert.equal(await tourPage.locator('[data-bb-mission-adapter="nat"]').getAttribute('aria-pressed'),'true');
+      await tourPage.locator('[data-bb-mission-adapter="bridged"]').click();
+      assert.match(await tourPage.locator('.bb-mission-feedback').innerText(),/Bridged/);
+      await tourPage.locator('[data-bb-mission-adapter="host-only"]').click();
+      await tourPage.locator('[data-bb-mission-snapshot]').check();
+      assert.match(await tourPage.locator('.bb-mission-readiness').innerText(),/جاهز/);
+      await tourPage.locator('[data-bb-tour-next]').click();
+      assert.match(await title.innerText(),/اكتب الأمر/);
+      const command=tourPage.locator('#bb-mission-command');
+      await command.fill('help');
+      await tourPage.locator('[data-bb-mission-terminal] button[type="submit"]').click();
+      assert.match(await tourPage.locator('[data-bb-mission-console]').innerText(),/AVAILABLE/);
+      await command.fill('ip a');
+      await tourPage.locator('[data-bb-mission-terminal] button[type="submit"]').click();
+      assert.match(await tourPage.locator('[data-bb-mission-console]').innerText(),/192\.168\.56\.20/);
+      await command.fill('curl https://example.com');
+      await tourPage.locator('[data-bb-mission-terminal] button[type="submit"]').click();
+      assert.match(await tourPage.locator('[data-bb-mission-console]').innerText(),/NOT EXECUTED/);
+      // Alternative target changes the synthetic result, never the network.
+      await tourPage.locator('[data-bb-mission-scenario="hardened"]').click();
+      assert.equal(await tourPage.locator('[data-bb-mission-scenario="hardened"]').getAttribute('aria-pressed'),'true');
+      assert.match(await tourPage.locator('.bb-mission-context').innerText(),/HTTPS/);
+      await tourPage.locator('[data-bb-mission-scenario="web"]').click();
+      await command.fill('nmap -sV 192.168.56.10');
+      await tourPage.locator('[data-bb-mission-terminal] button[type="submit"]').click();
+      assert.match(await tourPage.locator('[data-bb-mission-console]').innerText(),/22\/tcp/);
+      assert.match(await tourPage.locator('[data-bb-mission-console]').innerText(),/80\/tcp/);
+      assert.equal(await tourPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'terminal fits mobile width '+viewport.width);
+      await tourPage.locator('[data-bb-tour-next]').click();
+      assert.match(await title.innerText(),/التقط دليل/);
+      await tourPage.locator('[data-bb-mission-capture="22/tcp"]').click();
+      assert.equal(await tourPage.locator('[data-bb-mission-capture="22/tcp"]').isDisabled(),true);
+      await tourPage.locator('#bb-mission-finding').fill('المنفذ 22 يعرّض خدمة SSH، وسأراجع إعدادات الوصول والتفويض في المختبر.');
+      await tourPage.locator('[data-bb-mission-report] button[type="submit"]').click();
+      assert.match(await tourPage.locator('.bb-mission-panel .bb-mission-feedback').innerText(),/اكتمل تقرير المهمة/);
+      await tourPage.locator('[data-bb-tour-next]').click();
+      assert.match(await title.innerText(),/أنجزت/);
+      assert.match(await tourPage.locator('.bb-mission-debrief-score').innerText(),/3 \/ 3/);
+      assert.equal(await tourPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'final score fits mobile width '+viewport.width);
+      await tourPage.locator('[data-bb-tour-go="tracks"]').click();
+      await tourPage.locator('.training-home, #selectedTrack, #content h1').first().waitFor({state:'visible'});
+      assert.equal(await tourPage.evaluate(()=>localStorage.getItem('blackbox.first-visit-tour.v1')),'done');
+      assert.equal(await tourPage.locator('[data-bb-first-visit]').count(),0);
+      // Going Back after finishing cannot reopen the explicitly replayable welcome.
+      await tourPage.goBack({waitUntil:'domcontentloaded'});
+      await tourPage.locator('[data-training-home]').waitFor({state:'visible'});
+      assert.equal(await tourPage.locator('[data-bb-first-visit]').count(),0,'Back must not replay a finished tour');
+      await tourPage.evaluate(()=>history.forward());
+      await tourPage.waitForFunction(()=>new URL(location.href).searchParams.get('view')==='tracks');
+      await navigate(tourPage,'/');
+      await tourPage.locator('[data-training-home]').waitFor({state:'visible'});
+      assert.equal(await tourPage.locator('[data-bb-first-visit]').count(),0,'no auto replay for returning browser');
+      await disclosure(tourPage,'#workspace-tools',true);
+      await tourPage.locator('#bb-replay-tour').click();
+      await tourPage.locator('[data-bb-first-visit]').waitFor({state:'visible'});
+      await tourPage.locator('.bb-tour-progress [data-bb-tour-step="5"]').click();
+      assert.match(await tourPage.locator('.bb-mission-debrief-score').innerText(),/0 \/ 3/,'replay starts clean, no persisted mission attempts');
+      await tourPage.locator('.bb-tour-progress [data-bb-tour-step="0"]').click();
+      assert.equal(await tourPage.locator('#bb-tour-main-title').innerText(),'مهمتك الأولى تبدأ هنا');
+      await tourPage.locator('[data-bb-tour-skip]').click();
+      await tourPage.locator('[data-training-home]').waitFor({state:'visible'});
+      assert.equal(await tourPage.locator('.resume-button').getAttribute('data-open'), 'logs', 'skipping the replay still offers the browser-first route before any training');
+      await navigate(tourPage,'/?view=welcome');
+      await tourPage.locator('[data-bb-first-visit]').waitFor({state:'visible'});
+      await tourPage.locator('[data-bb-tour-skip]').click();
+      await navigate(tourPage,'/?view=account');
+      await tourPage.locator('[data-bb-first-visit]').waitFor({state:'detached'});
+      assert.equal(await tourPage.locator('body.bb-welcome-active').count(),0,'deep linked account is never intercepted');
+      assert.deepEqual(tourErrors,[],'no guest browser exceptions in first visit');
+      assert.deepEqual(outside,[],'no API or third party requests caused by intro');
+    }finally{await tourContext.close();}
+  }
+  // Opt-in Spotlight preview must guide real navigation, including the phone dock.
+  for (const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:900}]) {
+    const spotContext=await browser.newContext({viewport});
+    const spotPage=await spotContext.newPage();
+    const errors=[];
+    spotPage.on('pageerror',error=>errors.push(error.message));
+    try {
+      await spotPage.goto(origin+'/?view=home&spotlight-preview=1',{waitUntil:'load'});
+      await spotPage.locator('.bb-sp-preview:not([hidden]) .bb-sp-panel').waitFor({state:'visible'});
+      assert.match(await spotPage.locator('#bb-sp-title').innerText(),/المسارات/);
+      await spotPage.locator('.bb-sp-lamp').waitFor({state:'visible'});
+      await spotPage.locator('.bb-sp-beam').waitFor({state:'visible'});
+      const torch=await spotPage.locator('.bb-sp-lamp').evaluate(el=>({
+        width:el.getBoundingClientRect().width,head:el.querySelector('.bb-sp-lamp-head')!==null,
+        beam:getComputedStyle(document.querySelector('.bb-sp-beam')).clipPath
+      }));
+      assert.equal(torch.head,true,'real lamp head is rendered');
+      assert.ok(torch.width>18,'physical lamp is visible on screen');
+      assert.match(torch.beam,/polygon/,'directional light cone is visible');
+      await spotPage.locator('#nav [data-view="tracks"]').click();
+      await spotPage.getByText('راجع تقدّمك',{exact:true}).waitFor();
+      await spotPage.locator('#nav [data-view="progress"]').click();
+      await spotPage.locator('#bb-sp-title').filter({hasText:'أدوات ومساعدة'}).waitFor();
+      await spotPage.locator('#workspace-tools > summary').click();
+      await spotPage.getByText('عرفت طريقك داخل BLACKBOX').waitFor({state:'visible'});
+      assert.equal(await spotPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'spotlight fits '+viewport.width+'px');
+      await spotPage.locator('.bb-sp-next').click();
+      assert.equal(await spotPage.locator('.bb-sp-preview:not([hidden])').count(),0,'closing does not reload workspace');
+      await spotPage.locator('.bb-sp-replay').click();
+      await spotPage.locator('.bb-sp-preview:not([hidden])').waitFor();
+      await spotPage.locator('.bb-sp-skip').click();
+      assert.equal(await spotPage.locator('.bb-sp-preview:not([hidden])').count(),0);
+      assert.deepEqual(errors,[],'no spotlight JavaScript errors');
+      console.log('PASS BLACKBOX spotlight '+viewport.width+'px: real navigation, finish, replay, skip');
+    } finally {await spotContext.close();}
+  }
+  // Lab Engine works without accounts, uploads or third-party requests.
+  const purpleOutput=await promisify(execFile)('python3',[resolve(root,'training-kit/purple-team/pt-002-session-lab.py')],{timeout:10000});
+  for(const viewport of [{width:320,height:740},{width:1440,height:900}]){
+    const ctx=await browser.newContext({viewport});
+    const page=await ctx.newPage();
+    const errors=[],external=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await ctx.route('**/*',route=>{
+      if(new URL(route.request().url()).origin===origin)return route.continue();
+      external.push(new URL(route.request().url()).hostname);return route.abort();
+    });
+    try{
+      await page.goto(origin+'/training-kit/purple-team/index.html?lab=PT-002');
+      await page.locator('#purple-title').filter({hasText:'احتواء جلسات الهوية'}).waitFor();
+      assert.equal(await page.locator('#purple-list button').count(),2);
+      assert.equal(await page.locator('#purple-script').getAttribute('download'),'pt-002-session-lab.py');
+      assert.equal(new URL(await page.locator('#purple-case').getAttribute('href')).searchParams.get('case'),'INC-0417');
+      const go=async n=>{await page.locator('[data-purple-step="'+n+'"]').click();assert.equal(await page.locator('[data-purple-panel]:visible').count(),1);assert.equal(await page.locator('[data-purple-panel="'+n+'"]').isVisible(),true);};
+      assert.equal(await page.locator('[data-purple-panel="0"]').isVisible(),true);
+      await go(5);
+      assert.match(await page.locator('#purple-finish-status').innerText(),/غير مكتملة/);
+      await go(0);
+      await page.locator('#purple-next').click();
+      assert.equal(await page.locator('[data-purple-panel="1"]').isVisible(),true);
+      const localTools=page.locator('#purple-local-tools');
+      assert.equal(await localTools.evaluate(el=>el.open),false,'optional local tools remain collapsed by default');
+      await go(2);
+      await page.locator('#purple-mode').selectOption('independent');
+      assert.equal(await page.locator('#purple-execution-guide').isVisible(),false);
+      await page.locator('#purple-mode').selectOption('guided');
+      assert.equal(await page.locator('#purple-execution-guide').isVisible(),true);
+      const browserLab=page.locator('#purple-browser-lab');
+      const command=browserLab.locator('.purple-command-form input');
+      const runCommand=async value=>{await command.fill(value);await browserLab.getByRole('button',{name:'تنفيذ الأمر',exact:true}).click();};
+      assert.equal(await command.isDisabled(),true,'room starts stopped');
+      await browserLab.getByRole('button',{name:'تشغيل بيئة التدريب',exact:true}).click();
+      await runCommand('not-an-allowed-command');
+      assert.match(await browserLab.locator('.purple-room-feedback').innerText(),/غير متاح/);
+      await runCommand('check old-employee');
+      await browserLab.getByRole('button',{name:'إبطال جلسات الموظف',exact:true}).click();
+      await browserLab.getByRole('button',{name:'فحص old-employee',exact:true}).click();
+      await browserLab.getByRole('button',{name:'فحص other-user',exact:true}).click();
+      const simulationRows=(await browserLab.locator('pre').innerText()).split('\n').map(JSON.parse);
+      assert.deepEqual(simulationRows.map(row=>row.allowed??row.revoked),[true,2,false,true]);
+      assert(simulationRows.every(row=>row.source==='browser-simulation'));
+      assert.equal(await browserLab.locator('.purple-room-tasks progress').evaluate(el=>el.value),4);
+      await browserLab.getByRole('button',{name:'إيقاف البيئة',exact:true}).click();
+      assert.equal(await command.isDisabled(),true);
+      await go(3);
+      const incident=page.locator('#purple-incident-view');
+      await incident.locator('.purple-log-lines label').first().waitFor();
+      await incident.locator('input[type=search]').fill('mfa_denied');
+      assert.equal(await incident.locator('.purple-log-lines label').count(),2);
+      await incident.locator('input[type=checkbox]').first().check();
+      assert.match(await incident.locator('textarea').inputValue(),/pt-002-incident\.txt:7.*mfa_denied/);
+      await incident.locator('input[type=search]').fill('download');
+      assert.equal(await incident.locator('.purple-log-lines label').count(),1);
+      assert.match(await incident.locator('textarea').inputValue(),/mfa_denied/,'selection survives search');
+      await go(1);
+      await localTools.locator('summary').click();
+      await page.locator('#purple-source').filter({hasText:'offline session containment'}).waitFor();
+      assert.equal(await page.locator('#purple-file').isVisible(),true);
+      await page.locator('#purple-file').setInputFiles({name:'result.jsonl',mimeType:'text/plain',buffer:Buffer.from(purpleOutput.stdout)});
+      await page.locator('#purple-status[data-state="valid"]').waitFor();
+      assert.match(await page.locator('#purple-status').innerText(),/ليست إثباتًا/);
+      await localTools.locator('summary').click();
+      assert.equal(await page.locator('#purple-status').isVisible(),true,'validation stays visible after closing optional tools');
+      assert.equal(await page.locator('#purple-file').isVisible(),false);
+      await go(4);
+      const question=page.locator('.purple-challenge-card').first();
+      assert.equal(await page.locator('.purple-challenge-card').count(),3);
+      await question.locator('input').fill('9');
+      await question.getByRole('button',{name:'تحقق من الإجابة'}).click();
+      assert.match(await question.locator('[role=status]').innerText(),/غير صحيح/);
+      await question.getByRole('button',{name:'تلميح تدريجي'}).click();
+      assert.equal(await question.locator('li').count(),1);
+      await question.locator('input').fill('٢');
+      await question.getByRole('button',{name:'تحقق من الإجابة'}).click();
+      assert.match(await page.locator('#purple-challenge-progress').innerText(),/1 \/ 3/);
+      assert.equal(await question.locator('input').isDisabled(),true);
+      for(const [index,answer] of [[1,'other-user'],[2,'false']]){
+        const card=page.locator('.purple-challenge-card').nth(index);
+        await card.locator('input').fill(answer);
+        await card.getByRole('button',{name:'تحقق من الإجابة'}).click();
+      }
+      await go(5);
+      assert.match(await page.locator('#purple-finish-status').innerText(),/اكتملت مهمة التدريب المحلية/);
+
+      await go(2);
+      assert.equal((await browserLab.locator('pre').innerText()).split('\n').length,4,'execution survives stage change');
+      await go(4);
+      assert.equal(await question.locator('input').isDisabled(),true,'solved challenge survives stage change');
+      await go(1);
+      await localTools.locator('summary').click();
+      await page.locator('#purple-file').setInputFiles({name:'bad.jsonl',mimeType:'text/plain',buffer:Buffer.from('{"event":"control_test"}')});
+      await page.locator('#purple-status[data-state="invalid"]').waitFor();
+      await page.locator('.purple-filter-options summary').click();
+      await page.locator('#purple-category').selectOption('web');
+      assert.equal(await page.locator('#purple-list button').count(),1);
+      await page.locator('#purple-list button').click();
+      await page.locator('#purple-title').filter({hasText:'ضوابط SQL'}).waitFor();
+      assert.equal(await page.locator('#purple-status').innerText(),'لم يتم فحص ملف بعد.');
+      assert.match(await page.locator('#purple-challenge-progress').innerText(),/0 \/ 3/);
+      assert.equal(new URL(await page.locator('#purple-case').getAttribute('href')).searchParams.get('case'),'INC-1101');
+      assert.equal(await page.locator('[data-purple-panel="0"]').isVisible(),true,'lab switch resets stage');
+      await go(2);
+      assert.equal(await command.isDisabled(),true,'new room must be started separately');
+      await browserLab.getByRole('button',{name:'تشغيل بيئة التدريب',exact:true}).click();
+      await browserLab.locator('input[placeholder="Notebook"]').fill("Analyst's handbook");
+      await browserLab.getByRole('button',{name:'اختبار البحث',exact:true}).click();
+      await browserLab.getByRole('button',{name:'اختبار قراءة جدول العملاء',exact:true}).click();
+      const sqlRows=(await browserLab.locator('pre').innerText()).split('\n').map(JSON.parse);
+      assert.equal(sqlRows[0].rows,1);
+      assert.equal(sqlRows[1].outcome,'denied');
+      await runCommand('search Missing product');
+      assert.equal(await browserLab.locator('.purple-room-tasks progress').evaluate(el=>el.value),3);
+      await go(3);
+      await incident.locator('.purple-log-lines label').first().waitFor();
+      assert.equal(await incident.locator('textarea').inputValue(),'','incident selection resets on lab switch');
+      await incident.locator('input[type=search]').fill('req-7284');
+      assert.equal(await incident.locator('.purple-log-lines label').count(),5);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Lab Engine fits viewport');
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(external,[]);
+      await page.locator('[data-purple-step="5"]').click();
+      assert.equal(await page.locator('#purple-verified-start').isDisabled(),true);
+      assert.equal(await page.locator('#purple-verified-receipt').isDisabled(),true);
+      assert.match(await page.locator('#purple-verified-status').innerText(),/غير مفعّل/);
+      await page.goto(origin+'/training-kit/purple-team/index.html?lab=PT-002&assessment=defensive#purple-verified');
+      assert.equal(await page.locator('#purple-verified-role').inputValue(),'defensive');
+      // Replace just the assessment section to remove the disabled production
+      // controller; exercise the actual UI module with an injected local adapter.
+      await page.evaluate(async()=>{
+        const section=document.querySelector('#purple-verified');section.replaceWith(section.cloneNode(true));
+        const {mountPurpleAssessment}=await import('/assets/modules/training/purple-assessment-ui.js');
+        window.__purpleRequests=[];window.__invalidatePurple=null;window.__purpleFailSubmit=false;
+        mountPurpleAssessment(()=> 'PT-002',{configured:true,connect:async()=>({
+          close(){},watchInvalidated(fn){window.__invalidatePurple=fn;return()=>{};},
+          async begin(id){window.__purpleRequests.push(id);return {sessionId:'fixture-session',expiresAtMs:Date.now()+60000,challenge:{scenario:'Synthetic scenario for browser UI test only.',tasks:['alpha','beta','gamma'].map(id=>({id,prompt:'Fixture question '+id}))}};},
+          async receipt(id){window.__purpleRequests.push(id);return {assessmentId:id,bestScore:30,maxScore:30};},
+          async submit(_session,responses){window.__purpleRequests.push(responses);if(window.__purpleFailSubmit)throw Error('synthetic-network-failure');return {score:20,bestScore:30};}
+        })});
+      });
+      await page.locator('#purple-verified-start').click();
+      await page.locator('#purple-verified-content form').waitFor();
+      assert.equal(await page.locator('#purple-verified-role').isDisabled(),true);
+      for(const input of await page.locator('#purple-verified-content input').all())await input.fill('fixture');
+      await page.locator('#purple-verified-content button[type=submit]').click();
+      await page.locator('#purple-verified-status').filter({hasText:'نتيجة أكدها الخادم'}).waitFor();
+      assert.match(await page.locator('#purple-verified-status').innerText(),/20 \/ 30/);
+      assert.equal(await page.evaluate(()=>window.__purpleRequests[0]),'PT-002-defensive');
+      assert.equal(await page.evaluate(()=>window.__purpleRequests[1].length),3);
+      await page.evaluate(()=>{window.__purpleFailSubmit=true;});
+      await page.locator('#purple-verified-start').click();
+      await page.locator('#purple-verified-content form').waitFor();
+      assert.equal(await page.locator('#purple-verified-receipt').isDisabled(),true);
+      for(const input of await page.locator('#purple-verified-content input').all())await input.fill('fixture');
+      await page.locator('#purple-verified-content button[type=submit]').click();
+      await page.locator('#purple-verified-status').filter({hasText:'تعذّر تأكيد الطلب'}).waitFor();
+      await page.locator('#purple-verified-receipt').click();
+      await page.locator('#purple-verified-status').filter({hasText:'أفضل نتيجة محفوظة: 30 / 30'}).waitFor();
+      assert.match(await page.locator('#purple-verified-status').innerText(),/لا تؤكد نتيجة آخر محاولة/);
+      await page.evaluate(()=>window.__invalidatePurple());
+      assert.doesNotMatch(await page.locator('#purple-verified-status').innerText(),/30 \/ 30/);
+      assert.match(await page.locator('#purple-verified-status').innerText(),/تغيّر حساب/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(external,[]);
+      console.log('PASS Purple Team Lab Engine '+viewport.width+'px: filtering, local evidence validation, safe links and lab switching');
+    }finally{await ctx.close();}
+  }
+  report.interactiveOnboardingVerified=true;
+  console.log('PASS BLACKBOX first-visit mission simulation: VM network, allowlisted terminal, synthetic Nmap report, evidence, fresh replay, mobile 320/390/1440');
   const lifecycle = await promisify(execFile)(process.execPath, [resolve(root, 'scripts/test-training-plan-lifecycle.mjs')], {
     env: { ...process.env, BLACKBOX_TEST_URL: origin + '/?view=plan' }, timeout: 60000,
   });
