@@ -86,3 +86,21 @@ html[data-bb-density="compact"] .suite-card { padding: 1.25rem; }
 .suite-membership-check:disabled { cursor:not-allowed; color:var(--muted); background:var(--panel2); border-color:var(--line); }
 #personal-membership .suite-membership-check + p { margin: 1rem 0 0; }
 @media print { #personal-membership { display:none; } }
+
+.suite-network{padding:clamp(1rem,3vw,2rem);border:1px solid var(--line);background:var(--panel);border-radius:var(--radius)}
+.suite-network [hidden],.suite-network[hidden]{display:none!important}
+.suite-network button,.suite-network input:not([type=checkbox]),.suite-network select{min-height:44px;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;font:inherit;background:var(--panel2);color:var(--text);overflow-wrap:anywhere}
+.suite-network button{cursor:pointer}
+.suite-network input:focus-visible,.suite-network select:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.net-controls{display:flex;gap:8px;flex-wrap:wrap;margin-block:10px}
+.net-controls input{flex:1 1 180px}
+.net-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.net-grid>div{min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px}
+.net-row{display:grid;gap:4px;padding-block:8px;border-bottom:1px solid var(--line)}
+.net-row label{display:flex;gap:8px;align-items:center;min-height:44px}
+.net-row button{text-align:left;font-size:.8rem}
+.net-row input[type=checkbox]{width:20px;height:20px}
+#net-detail{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
+#net-selected{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:740px){.net-grid{grid-template-columns:1fr}}
+@media print{.suite-network{display:none!important}}
