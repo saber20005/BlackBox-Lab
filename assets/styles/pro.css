@@ -58,3 +58,11 @@ html[data-bb-density="compact"] .suite-card { padding: 1.25rem; }
   main { width: 100%; padding: 0; }
   .suite-card { background: transparent; break-inside: avoid; }
 }
+
+#personal-membership { margin-bottom: 1.5rem; }
+#personal-membership[hidden] { display: none; }
+#personal-status { padding: .75rem; border-inline-start: 3px solid var(--blue); background: var(--panel2); border-radius: .375rem; overflow-wrap: anywhere; }
+.suite-membership-check { font: inherit; font-weight: 600; padding: .6rem 1rem; min-height: 44px; max-width:100%; color:var(--on-accent); background:var(--green); border:1px solid var(--green); border-radius:.5rem; cursor:pointer; overflow-wrap:anywhere; }
+.suite-membership-check:disabled { cursor:not-allowed; color:var(--muted); background:var(--panel2); border-color:var(--line); }
+#personal-membership .suite-membership-check + p { margin: 1rem 0 0; }
+@media print { #personal-membership { display:none; } }
