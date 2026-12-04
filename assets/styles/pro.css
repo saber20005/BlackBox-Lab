@@ -58,3 +58,49 @@ html[data-bb-density="compact"] .suite-card { padding: 1.25rem; }
   main { width: 100%; padding: 0; }
   .suite-card { background: transparent; break-inside: avoid; }
 }
+
+/* Comparison and local rehearsal: no commerce activation. */
+.suite-premium { border-color: var(--blue); box-shadow: var(--shadow); }
+.suite-comparison { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.suite-compare-row { display: grid; grid-template-columns: minmax(0,1.5fr) repeat(2,minmax(0,1fr)); gap: .5rem; padding: .8rem; border-bottom: 1px solid var(--line); align-items: start; font-size: .9rem; }
+.suite-compare-row > * { min-width: 0; overflow-wrap: anywhere; }
+.suite-compare-row:last-child { border-bottom: 0; }
+.suite-compare-head { background: var(--panel2); color: var(--blue); }
+.suite-demo { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: clamp(1rem,3vw,2rem); }
+.suite-demo [hidden], .suite-demo[hidden] { display: none !important; }
+.suite-demo h3 { color: var(--text); font-size: 1.125rem; }
+.suite-demo fieldset { min-inline-size: 0; border: 1px solid var(--line); border-radius: .5rem; margin-block: 1rem; }
+.suite-demo label { display: inline-flex; gap: .5rem; align-items: center; min-height: 44px; margin-inline-end: 1rem; cursor: pointer; }
+.suite-demo button { max-width: 100%; min-height: 44px; padding: .6rem 1rem; margin: .25rem 0; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: .5rem; font: inherit; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.suite-demo button[data-demo-action="review"], .suite-demo button[data-demo-action="confirm"] { background: var(--green); color: var(--on-accent); border-color: var(--green); font-weight: 650; }
+.suite-trust details { border-bottom: 1px solid var(--line); padding-block: .65rem; }
+.suite-trust summary { cursor: pointer; min-height: 44px; padding-block: .5rem; color: var(--text); }
+.suite-trust summary:focus-visible, .suite-demo input:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+@media (max-width: 420px) { .suite-compare-row { padding: .6rem .4rem; gap: .35rem; font-size: .8rem; } }
+@media print { .suite-demo { display: none !important; } }
+
+#personal-membership { margin-bottom: 1.5rem; }
+#personal-membership[hidden] { display: none; }
+#personal-status { padding: .75rem; border-inline-start: 3px solid var(--blue); background: var(--panel2); border-radius: .375rem; overflow-wrap: anywhere; }
+.suite-membership-check { font: inherit; font-weight: 600; padding: .6rem 1rem; min-height: 44px; max-width:100%; color:var(--on-accent); background:var(--green); border:1px solid var(--green); border-radius:.5rem; cursor:pointer; overflow-wrap:anywhere; }
+.suite-membership-check:disabled { cursor:not-allowed; color:var(--muted); background:var(--panel2); border-color:var(--line); }
+#personal-membership .suite-membership-check + p { margin: 1rem 0 0; }
+@media print { #personal-membership { display:none; } }
+
+.suite-network{padding:clamp(1rem,3vw,2rem);border:1px solid var(--line);background:var(--panel);border-radius:var(--radius)}
+.suite-network [hidden],.suite-network[hidden]{display:none!important}
+.suite-network button,.suite-network input:not([type=checkbox]),.suite-network select{min-height:44px;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:.6rem .8rem;font:inherit;background:var(--panel2);color:var(--text);overflow-wrap:anywhere}
+.suite-network button{cursor:pointer}
+.suite-network input:focus-visible,.suite-network select:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.net-controls{display:flex;gap:8px;flex-wrap:wrap;margin-block:10px}
+.net-controls input{flex:1 1 180px}
+.net-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.net-grid>div{min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px}
+.net-row{display:grid;gap:4px;padding-block:8px;border-bottom:1px solid var(--line)}
+.net-row label{display:flex;gap:8px;align-items:center;min-height:44px}
+.net-row button{text-align:left;font-size:.8rem}
+.net-row input[type=checkbox]{width:20px;height:20px}
+#net-detail{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
+#net-selected{display:flex;flex-wrap:wrap;gap:5px}
+@media(max-width:740px){.net-grid{grid-template-columns:1fr}}
+@media print{.suite-network{display:none!important}}

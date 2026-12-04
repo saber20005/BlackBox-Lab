@@ -26,6 +26,14 @@
       <h1 id="suite-title">CyberTrace <span>×</span> BLACKBOX <strong>Pro</strong></h1>
       <p class="suite-lede">تبدأ بالتحقيق في الحادثة داخل CyberTrace، ثم تنتقل إلى التدريب العملي والتوثيق في BLACKBOX. هذه رؤيتنا لاشتراك واحد يخدم التجربتين.</p>
     </section>
+    <section id="personal-membership" class="suite-card" aria-labelledby="personal-title" hidden>
+      <span class="suite-tag">حسابك الحالي · قراءة فقط</span>
+      <h2 id="personal-title">عضويتي الموحدة</h2>
+      <p>تحقق من صلاحية عضوية حساب BLACKBOX الحالي مباشرةً من الخادم. لا يتم إنشاء اشتراك أو تغيير بيانات حسابك.</p>
+      <p id="personal-status" role="status" aria-live="polite">اضغط للتحقق من عضويتك.</p>
+      <button id="personal-check" class="suite-membership-check" type="button" disabled>التحقق من حالة عضويتي</button>
+      <p><a href="./?view=home">العودة إلى BLACKBOX لتسجيل الدخول</a> · <a href="https://cybertracelab.dev/?view=pro" rel="noopener">عضويتي على CyberTrace</a></p>
+    </section>
     <section class="suite-plans" aria-label="مقارنة الخطة الحالية والتصور المستقبلي">
       <article class="suite-card">
         <span class="suite-tag">مُتاح الآن</span><h2>Free</h2>
@@ -47,6 +55,68 @@
         <button class="suite-subscribe-disabled" type="button" disabled aria-describedby="suite-pro-sales-status">الاشتراك Pro — قريبًا</button>
       </article>
     </section>
+    <section class="suite-trust" aria-labelledby="comparison-title">
+      <h2 id="comparison-title">ما الذي تحصل عليه في كل باقة؟</h2>
+      <div class="suite-comparison" role="group" aria-label="مقارنة الباقات">
+        <div class="suite-compare-row suite-compare-head"><strong>الميزة</strong><strong>Free</strong><strong>Pro (مخطط)</strong></div>
+        <div class="suite-compare-row"><span>المسارات والتحقيقات الحالية</span><span>متاح</span><span>متاح</span></div>
+        <div class="suite-compare-row"><span>مناوبات SOC الثلاث الحالية</span><span>متاح</span><span>متاح</span></div>
+        <div class="suite-compare-row"><span>مناوبات حصرية إضافية</span><span>—</span><span>قيد التطوير</span></div>
+        <div class="suite-compare-row"><span>تقارير موسعة وتقييم خادمي حصري</span><span>—</span><span>قيد التطوير</span></div>
+        <div class="suite-compare-row"><span>مختبر سحابي حقيقي</span><span>غير متاح</span><span>خدمة منفصلة مخططة</span></div>
+      </div>
+    </section>
+    <section id="suite-demo" class="suite-trust suite-demo" aria-labelledby="demo-title" hidden>
+      <span class="suite-tag">محاكاة محلية فقط</span>
+      <h2 id="demo-title">جرّب رحلة الاشتراك قبل الإطلاق</h2>
+      <p>هذه تجربة واجهة افتراضية لا تنشئ اشتراكًا، لا تطلب بيانات حساب أو بطاقة، ولا تحفظ أي اختيار أو تمنح صلاحية Pro. الأسعار والفترات النهائية لم تُعتمد.</p>
+      <div data-demo-step="choose">
+        <h3 tabindex="-1">1. اختر فترة افتراضية</h3>
+        <fieldset><legend>الفترة للتجربة فقط</legend>
+          <label><input type="radio" name="demo-period" id="demo-period-monthly" value="monthly" checked> شهري</label>
+          <label><input type="radio" name="demo-period" value="annual"> سنوي</label>
+        </fieldset>
+        <button type="button" data-demo-action="review">مراجعة المحاكاة</button>
+      </div>
+      <div data-demo-step="review" hidden>
+        <h3 tabindex="-1">2. مراجعة الاشتراك الافتراضي</h3>
+        <p>الباقة: Suite Pro · الفترة: <strong id="demo-period-label"></strong></p>
+        <p>السعر غير محدد. لا توجد عملية دفع أو طلب شراء.</p>
+        <button type="button" data-demo-action="confirm">محاكاة التأكيد دون دفع</button>
+        <button type="button" data-demo-action="back">العودة</button>
+      </div>
+      <div data-demo-step="manage" hidden>
+        <h3 tabindex="-1">3. معاينة إدارة الاشتراك</h3>
+        <p>الفترة: <strong id="demo-manage-period"></strong></p>
+        <p role="status">حالة المحاكاة: <strong id="demo-renewal"></strong> · لا عضوية حقيقية</p>
+        <button type="button" id="demo-cancel" data-demo-action="toggle-cancel">محاكاة إلغاء التجديد</button>
+        <button type="button" data-demo-action="reset">إنهاء المحاكاة وإعادة البدء</button>
+      </div>
+    </section>
+    <noscript><p>محاكاة الاشتراك تحتاج JavaScript. تبقى الباقات معلوماتية ولا يوجد شراء.</p></noscript>
+    <section class="suite-trust" aria-labelledby="faq-title">
+      <h2 id="faq-title">أسئلة قبل الاشتراك</h2>
+      <details><summary>هل أحتاج اشتراكين؟</summary><p>المخطط هو عضوية Suite Pro واحدة للموقعين باستخدام هوية BLACKBOX مع ربط حساب CyberTrace بشكل موثوق.</p></details>
+      <details><summary>هل يتأثر تقدمي الحالي؟</summary><p>التدريب المجاني الحالي والتقدم والمزامنة تبقى منفصلة عن تجربة الشراء.</p></details>
+      <details><summary>هل يمكنني الدفع الآن؟</summary><p>لا. لا توجد باقة للبيع، ولا سياسة سعر أو تجديد أو استرداد معتمدة حتى الآن.</p></details>
+    </section>
+    <section class="suite-trust suite-network" id="network-simulator" aria-labelledby="network-title" hidden>
+      <span class="suite-tag">معاينة مجانية · حزم اصطناعية</span>
+      <h2 id="network-title">Network Packet Simulator</h2>
+      <p>حلّل الالتقاط الوهمي: تتبع اتصال sync-check.example، اختر حزم سلسلة الحادث السبع، ثم اختبر قاعدة احتواء تمنع الاتصال المشبوه دون تعطيل الحركة السليمة. لا يوجد التقاط حقيقي أو اتصال خارجي.</p>
+      <button type="button" id="net-start">تشغيل مختبر الشبكة</button>
+      <div id="net-workspace" hidden>
+        <form id="net-form"><label for="net-filter">مرشح محلي (AND): protocol أو src أو dst أو port أو id</label><div class="net-controls"><input id="net-filter" dir="ltr" maxlength="160" placeholder="protocol=tls dst=198.51.100.21"><button>تطبيق المرشح</button><button type="button" id="net-all">كل الحزم</button></div></form>
+        <p id="net-status" role="status"></p>
+        <div class="net-grid"><div><h3>الحزم المطابقة</h3><div id="net-rows"></div></div><div><h3>تفاصيل الحزمة</h3><pre id="net-detail" dir="ltr">اختر حزمة</pre><h3>الأدلة المختارة</h3><div id="net-selected"></div></div></div>
+        <h3>تجربة قاعدة جدار الحماية</h3><label for="net-rule">القاعدة الافتراضية</label>
+        <select id="net-rule"><option value="none">بدون حظر</option><option value="block-suspicious">حظر الوجهة المشبوهة على 443</option><option value="block-all-443">حظر كل الحركة إلى المنفذ 443</option><option value="block-dns">حظر DNS</option></select>
+        <p id="net-policy" role="status"></p><p>إعادة احتساب مطابقة القاعدة للحزم المسجلة فقط، وليست محاكاة لحالة TCP أو جدار حماية حقيقي.</p>
+        <button id="net-grade" type="button">تقييم التحليل والاحتواء</button><p id="net-result" role="status"></p>
+        <button id="net-reset" type="button">إعادة بدء التدريب</button>
+      </div>
+      <p>النتيجة محلية غير موثقة. لا تمنح XP أو شهادات أو صلاحيات مدفوعة.</p>
+    </section>
     <section class="suite-trust" aria-labelledby="cloud-plan-title">
       <span class="suite-tag">خدمة مستقلة مخطط لها</span>
       <h2 id="cloud-plan-title">Cloud AttackBox — ساعات المختبر السحابي</h2>
@@ -61,5 +131,8 @@
     </section>
   </main>
   <footer>BLACKBOX × CyberTrace · تطوير تدريجي دون دفع أو تغيير للميزات المجانية</footer>
+  <script type="module" src="./assets/modules/preferences/suite-pro-demo.js"></script>
+  <script type="module" src="./assets/modules/preferences/suite-personal-membership.js"></script>
+  <script type="module" src="./assets/modules/training/network-packet-simulator-ui.js"></script>
 </body>
 </html>
