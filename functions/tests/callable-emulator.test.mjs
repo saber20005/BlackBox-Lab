@@ -8,7 +8,7 @@ if (!endpoint) {
   test('Callable integration requires Functions emulator', { skip: true }, () => {});
 } else {
   const base = `http://${endpoint}/${project}/us-central1`;
-  for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'getAdminAuthMetrics']) {
+  for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics']) {
     test(`${fn} rejects requests without Firebase Auth`, async () => {
       const response = await fetch(`${base}/${fn}`, {
         method: 'POST',
@@ -39,7 +39,7 @@ if (!endpoint) {
     const { idToken } = await signup.json();
     assert.ok(idToken);
     // Exercise both callable handlers with a real Auth-emulator identity but no App Check.
-    for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'getAdminAuthMetrics']) {
+    for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics']) {
       const response = await fetch(`${base}/${fn}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
@@ -129,4 +129,44 @@ if (!endpoint) {
       assert.ok([401,403].includes(response.status), 'invalid identity must be rejected: '+response.status);
     }
   });
+  test('Purple callable accepts only authenticated attested submissions and persists one best score',async()=>{
+    assert.equal(process.env.PURPLE_VERIFIED_ENABLED,'true','test flag is required only for demo emulator');
+    assert.match(endpoint,/^(127\.0\.0\.1|localhost):\d+$/);
+    assert.match(process.env.FIRESTORE_EMULATOR_HOST??'',/^(127\.0\.0\.1|localhost):\d+$/);
+    const signup=await fetch('http://'+process.env.FIREBASE_AUTH_EMULATOR_HOST+'/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+    assert.equal(signup.status,200);
+    const {idToken,localId}=await signup.json();
+    const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
+    const token=[encode({alg:'none',typ:'JWT'}),encode({aud:['projects/demo-blackbox-account-tests'],iss:'https://firebaseappcheck.googleapis.com/demo-blackbox-account-tests',sub:'demo-blackbox-app',app_id:'demo-blackbox-app',exp:Math.floor(Date.now()/1000)+3600}),'emulator-signature'].join('.');
+    const headers={'Content-Type':'application/json',Authorization:'Bearer '+idToken,'X-Firebase-AppCheck':token};
+    const id='PT-001-practical',meta={schemaVersion:1,assessmentId:id,version:1,enabled:true,reviewed:true};
+    const require=createRequire(new URL('../package.json',import.meta.url));
+    const {initializeApp,deleteApp}=require('firebase-admin/app');
+    const {getFirestore}=require('firebase-admin/firestore');
+    const app=initializeApp({projectId:project},'purple-callable-'+Date.now());
+    const db=getFirestore(app);
+    const call=(name,data)=>fetch(base+'/'+name,{method:'POST',headers,body:JSON.stringify({data})});
+    try{
+      await db.doc('purpleAssessmentCatalog/'+id).set({...meta,scenario:'Synthetic integration-only scenario for the callable test.',tasks:['alpha','beta','gamma'].map(id=>({id,prompt:'Enter synthetic value for '+id}))});
+      await db.doc('purpleAssessmentRubrics/'+id).set({...meta,answers:{alpha:['one'],beta:['two'],gamma:['three']}});
+      const invalid=await call('beginVerifiedPurpleAssessment',{assessmentId:id,uid:localId});
+      assert.equal(invalid.status,400);
+      const started=await call('beginVerifiedPurpleAssessment',{assessmentId:id});
+      assert.equal(started.status,200,started.status===200?'':await started.text());
+      const session=(await started.json()).result;
+      assert.equal(session.challenge.tasks.length,3);
+      assert(!JSON.stringify(session).includes('"answers"'));
+      const payload={assessmentId:id,sessionId:session.sessionId,responses:['alpha','beta','gamma'].map((taskId,i)=>({taskId,answer:['one','two','three'][i]}))};
+      const forged=await call('submitVerifiedPurpleAssessment',{...payload,score:30});
+      assert.equal(forged.status,400);
+      const response=await call('submitVerifiedPurpleAssessment',payload);
+      assert.equal(response.status,200,response.status===200?'':await response.text());
+      const result=(await response.json()).result;
+      assert.equal(result.score,30);assert.equal(result.earnedVerifiedPoints,30);assert.equal(result.credentialEligible,false);
+      const replay=await call('submitVerifiedPurpleAssessment',payload);
+      assert.notEqual(replay.status,200);
+      assert.equal((await db.doc('blackboxUsers/'+localId+'/verifiedPurpleAssessments/'+id).get()).data().bestScore,30);
+    }finally{await deleteApp(app);}
+  });
+
 }

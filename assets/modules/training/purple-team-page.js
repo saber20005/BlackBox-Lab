@@ -1,3 +1,5 @@
+import {mountPurpleAssessment} from "./purple-assessment-ui.js";
+import {createPurpleRoom} from "./purple-room.js";
 import {PURPLE_LABS,getPurpleLab,filterPurpleLabs,purpleCaseURL} from "./purple-team-catalog.js";
 import {inspectPurpleEvidence,MAX_EVIDENCE_BYTES} from "./purple-team-engine.js";
 import {mountPurpleBrowserLab,mountPurpleIncident,readPurpleSource} from "./purple-browser-workbench.js";
@@ -7,27 +9,8 @@ const labels={web:"الويب",identity:"الهوية",beginner:"مبتدئ",int
 const requested=new URLSearchParams(location.search).getAll("lab");
 let current=(requested.length===1&&getPurpleLab(requested[0]))||PURPLE_LABS[0];
 let generation=0;
+const verified=mountPurpleAssessment(()=>current.id);
 let artifactController;
-const tabIds=["terminal","evidence","challenges","code"];
-function activateTab(id,focus=false){
- if(!tabIds.includes(id))return;
- for(const key of tabIds){
-  const selected=key===id,tab=el("purple-tab-"+key);
-  tab.setAttribute("aria-selected",String(selected));tab.tabIndex=selected?0:-1;
-  el("purple-panel-"+key).hidden=!selected;
- }
- if(focus)el("purple-tab-"+id).focus();
-}
-for(const [index,key] of tabIds.entries()){
- const tab=el("purple-tab-"+key);
- tab.addEventListener("click",()=>activateTab(key));
- tab.addEventListener("keydown",event=>{
-  const offset=event.key==="ArrowLeft"?1:event.key==="ArrowRight"?-1:0;
-  const target=event.key==="Home"?0:event.key==="End"?tabIds.length-1:offset?(index+offset+tabIds.length)%tabIds.length:-1;
-  if(target<0)return;event.preventDefault();activateTab(tabIds[target],true);
- });
-}
-for(const next of document.querySelectorAll("[data-purple-next]"))next.addEventListener("click",()=>activateTab(next.dataset.purpleNext,true));
 function status(message,state=""){el("purple-status").textContent=message;el("purple-status").dataset.state=state;}
 function reset(){generation++;el("purple-file").value="";status("لم يتم فحص ملف بعد.");}
 function renderList(){
@@ -41,12 +24,46 @@ function renderList(){
  });
  el("purple-list").replaceChildren(...nodes);
 }
+let stage=0,solvedCount=0,totalQuestions=0,roomState={completed:0,total:0};
+const stageNames=["المهمة","التجهيز","التنفيذ","التحليل","التحقق","النتيجة"];
+const nextNames=["جهّز المختبر","ابدأ التنفيذ","حلّل الأدلة","انتقل إلى الأسئلة","اعرض النتيجة",""];
+const guidance={
+ "PT-001":{brief:"أنت تراجع ضوابط الوصول في متجر تدريبي بعد حادثة تسريب بيانات. اختبر البحث الآمن ورفض قراءة جدول العملاء، ثم راجع سجل الحادثة المستقل.",execute:"جرّب أسماء المنتجات الثلاثة المذكورة في المحاكاة، ثم اختبر قراءة جدول العملاء. لاحظ rows و outcome في المخرجات.",analysis:"ابحث عن معرّفات الطلبات المتكررة وأحداث الوصول إلى البيانات، وحدد القرائن ذات الصلة."},
+ "PT-002":{brief:"وصل تنبيه عن تسجيل دخول مشبوه. اختبر إبطال جلسات موظف تدريبي دون التأثير على مستخدم آخر، ثم حلّل سجل الحادثة.",execute:"افحص جلسة الموظف القديمة والجديدة، ثم أبطل جلساته وأعد فحصها. تأكد من حالة جلسة المستخدم الآخر.",analysis:"ابحث عن أحداث المصادقة والتنزيل، وحدد القرائن التي تدعم تفسيرك للحادثة."}
+};
+function updateFinish(){
+ const practical=roomState.total>0&&roomState.completed===roomState.total;
+ const knowledge=totalQuestions>0&&solvedCount===totalQuestions;
+ el("purple-finish-status").textContent=(practical&&knowledge?"اكتملت مهمة التدريب المحلية":"المراجعة غير مكتملة")+" — الأهداف العملية: "+roomState.completed+" / "+roomState.total+" · الإجابات الصحيحة: "+solvedCount+" / "+totalQuestions+". "+(!practical?"ارجع إلى التنفيذ لاستكمال الأهداف.":!knowledge?"ارجع إلى التحقق لإكمال الإجابات.":"يمكنك متابعة التحقيق الدفاعي.");
+}
+function showStage(index,focus=false){
+ if(!Number.isInteger(index)||index<0||index>=stageNames.length)return;
+ stage=index;
+ for(const panel of document.querySelectorAll("[data-purple-panel]"))panel.hidden=Number(panel.dataset.purplePanel)!==stage;
+ for(const button of document.querySelectorAll("[data-purple-step]")){
+  if(Number(button.dataset.purpleStep)===stage)button.setAttribute("aria-current","step");else button.removeAttribute("aria-current");
+ }
+ el("purple-step-status").textContent="المرحلة "+(stage+1)+" من "+stageNames.length+" — "+stageNames[stage];
+ el("purple-stage-progress").value=stage+1;
+ el("purple-prev").disabled=stage===0;
+ el("purple-next").hidden=stage===stageNames.length-1;
+ el("purple-next").textContent=nextNames[stage];
+ updateFinish();
+ if(focus)document.querySelector('[data-purple-panel="'+stage+'"] h3').focus();
+}
+for(const button of document.querySelectorAll("[data-purple-step]"))button.addEventListener("click",()=>showStage(Number(button.dataset.purpleStep),true));
+el("purple-prev").addEventListener("click",()=>showStage(stage-1,true));
+el("purple-next").addEventListener("click",()=>showStage(stage+1,true));
+el("purple-mode").addEventListener("change",()=>{
+ document.querySelector(".purple-workspace").classList.toggle("purple-independent",el("purple-mode").value==="independent");
+});
+
 let challengeGeneration=0;
 function renderChallenges(){
  const epoch=++challengeGeneration;
  const questions=challengesFor(current.id,"practical");
  const states=new Map(questions.map(q=>[q.id,newChallengeState()]));
- const updateProgress=()=>{const solved=[...states.values()].filter(s=>s.solved).length;el("purple-challenge-progress").textContent="الإجابات الصحيحة: "+solved+" / "+questions.length+" · مراجعة محلية";el("purple-progress-meter").max=questions.length;el("purple-progress-meter").value=solved;el("purple-progress-count").textContent=solved+" / "+questions.length;};
+ const updateProgress=()=>{solvedCount=[...states.values()].filter(s=>s.solved).length;totalQuestions=questions.length;el("purple-challenge-progress").textContent="الإجابات الصحيحة: "+solvedCount+" / "+totalQuestions+" · مراجعة محلية";updateFinish();};
  const cards=questions.map((q,index)=>{
   const form=document.createElement("form");form.className="purple-challenge-card";
   const label=document.createElement("label");label.htmlFor="answer-"+q.id;label.textContent=(index+1)+". "+q.prompt;
@@ -70,9 +87,11 @@ function renderChallenges(){
  el("purple-challenge-list").replaceChildren(...cards);updateProgress();
 }
 function renderLab(){
- activateTab("terminal");el("purple-local-tools").open=false;reset();artifactController?.abort();artifactController=new AbortController();
+ reset();verified.reset();artifactController?.abort();artifactController=new AbortController();
  const signal=artifactController.signal,lab=current;
- mountPurpleBrowserLab(el("purple-browser-lab"),lab.id);
+ const room=createPurpleRoom(lab.id);
+ solvedCount=0;totalQuestions=0;
+ mountPurpleBrowserLab(el("purple-browser-lab"),lab.id,room,s=>{roomState=s;updateFinish();});
  mountPurpleIncident(el("purple-incident-view"),lab,signal);
  el("purple-source").textContent="جارٍ تحميل الكود…";
  readPurpleSource(lab,"script",signal).then(value=>{if(!signal.aborted)el("purple-source").textContent=value;}).catch(()=>{if(!signal.aborted)el("purple-source").textContent="تعذّر تحميل الكود. يمكنك تنزيل الأصل أو إعادة فتح المهمة.";});
@@ -83,6 +102,9 @@ function renderLab(){
  el("purple-command").textContent="python3 "+current.script+" > "+current.id.toLowerCase()+"-local.jsonl";
  el("purple-evidence").href="./"+current.evidence;el("purple-evidence").download=current.evidence;
  el("purple-case").href=purpleCaseURL(current.id);
+ el("purple-local-tools").open=false;
+ const guide=guidance[lab.id];el("purple-brief").textContent=guide.brief;el("purple-execution-guide").textContent=guide.execute;el("purple-analysis-guide").textContent=guide.analysis;
+ showStage(0);
 }
 el("purple-file").addEventListener("change",async()=>{
  const attempt=++generation;const file=el("purple-file").files?.[0];const id=current.id;
@@ -97,3 +119,4 @@ el("purple-clear").addEventListener("click",reset);
 el("purple-challenge-reset").addEventListener("click",renderChallenges);
 for(const id of ["purple-search","purple-category","purple-difficulty"])el(id).addEventListener(id==="purple-search"?"input":"change",renderList);
 renderLab();renderList();
+if(location.hash==="#purple-verified")showStage(5);
