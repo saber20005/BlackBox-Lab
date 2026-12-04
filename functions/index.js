@@ -1,4 +1,6 @@
 import {createBusinessMetricsHandler} from "./admin-business-metrics.js";
+import {createPremiumSocAssessment} from "./suite-premium-assessment.js";
+import {readPremiumSoc} from "./suite-premium-content.js";
 import { createAdminMetricsHandler } from './admin-auth-metrics.js';
 import { allocateGradingSession } from './session-store.js';
 import { submitVerifiedGrading } from './grading-submission.js';
@@ -387,5 +389,38 @@ export const getAdminAuthMetrics = onCall({
   region: REGION, enforceAppCheck: true, maxInstances: 2, timeoutSeconds: 60,
 }, async request => adminMetricsHandler(request));
 
+// Read-only premium pilot. Hard not-for-sale gate denies access.
+export const getSuitePremiumSoc = onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,["scenarioId"]))throw new HttpsError("invalid-argument","Invalid premium request.");
+ try{return await readPremiumSoc(db,uid,request.data.scenarioId);}
+ catch(error){
+  if(error?.message==="invalid-premium-request")throw new HttpsError("invalid-argument","Unsupported scenario.");
+  if(error?.message==="premium-access-denied")throw new HttpsError("permission-denied","Premium content is not available.");
+  throw new HttpsError("unavailable","Premium scenario unavailable.");
+ }
+});
+
+// Same BLACKBOX account entitlement on every operation. No client override.
+const premiumAssessment=createPremiumSocAssessment(db);
+const premiumError=error=>{
+ if(["invalid-premium-request","invalid-premium-submission","invalid-premium-answer"].includes(error?.message))return new HttpsError("invalid-argument","Invalid premium assessment request.");
+ if(error?.message==="premium-access-denied")return new HttpsError("permission-denied","Premium access unavailable.");
+ if(error?.message==="premium-quota")return new HttpsError("resource-exhausted","Hourly limit reached.");
+ return new HttpsError("failed-precondition","Premium assessment unavailable or expired.");
+};
+export const beginSuitePremiumSoc=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,["scenarioId"]))throw new HttpsError("invalid-argument","Unexpected request fields.");
+ try{return await premiumAssessment.begin(uid,request.data.scenarioId);}
+ catch(error){throw premiumError(error);}
+});
+export const submitSuitePremiumSoc=onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,["scenarioId","sessionId","responses"]))throw new HttpsError("invalid-argument","Unexpected request fields.");
+ try{return await premiumAssessment.submit(uid,request.data.scenarioId,request.data.sessionId,request.data.responses);}
+ catch(error){throw premiumError(error);}
+});
+
 const businessMetricsHandler=createBusinessMetricsHandler({db,getAuth,HttpsError,enabled:()=>process.env.ADMIN_BUSINESS_METRICS_ENABLED==="true"});
-export const getAdminBusinessMetrics=onCall({region:REGION,enforceAppCheck:true,maxInstances:2,timeoutSeconds:30},businessMetricsHandler);
+export const getAdminBusinessMetrics=onCall({region:REGION,enforceAppCheck:true,maxInstances:2,timeoutSeconds:30},async request=>businessMetricsHandler(request));
