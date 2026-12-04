@@ -61,9 +61,9 @@ export function mountPurpleBrowserLab(container,id,room,onChange=()=>{}) {
  const notice=node(doc,"p","بيئة تدريب محلية معزولة داخل المتصفح. الأوامر تعمل على نموذج اصطناعي فقط؛ لا توجد آلة افتراضية أو اتصال بأهداف حقيقية.");
  const controls=node(doc,"div",undefined,"purple-actions purple-room-controls");
  const state=node(doc,"p","");state.setAttribute("role","status");
- const launch=button(doc,"تشغيل بيئة التدريب",()=>{room.start();feedback.textContent="";render();});
+ const launch=button(doc,"تشغيل بيئة التدريب",()=>{room.start();displayAfter=0;history=[];historyIndex=0;feedback.textContent="";render();});
  const stop=button(doc,"إيقاف البيئة",()=>{room.stop();feedback.textContent="تم إيقاف البيئة؛ بقيت النتائج للمراجعة.";render();});
- const reset=button(doc,"إعادة تشغيل البيئة",()=>{if(!doc.defaultView.confirm("ستُمسح نتائج المحاكاة وأهدافها العملية. هل تريد البدء من جديد؟"))return;room.start();feedback.textContent="";render();});
+ const reset=button(doc,"إعادة تشغيل البيئة",()=>{if(!doc.defaultView.confirm("ستُمسح نتائج المحاكاة وأهدافها العملية. هل تريد البدء من جديد؟"))return;room.start();displayAfter=0;history=[];historyIndex=0;feedback.textContent="";render();});
  controls.append(launch,stop,reset);
  const split=node(doc,"div",undefined,"purple-room-grid");
  const tasks=node(doc,"section",undefined,"purple-room-tasks");
@@ -82,13 +82,17 @@ export function mountPurpleBrowserLab(container,id,room,onChange=()=>{}) {
  const help=node(doc,"details");help.className="purple-guide";help.append(node(doc,"summary","الأوامر المتاحة"),node(doc,"p",id==="PT-001"?"search Notebook | search Missing product | read customers":"check old-employee | check new-employee | check other-user | revoke employee"));
  const guide=node(doc,"p",id==="PT-001"?"جرّب Notebook، واسم Analyst's handbook، ثم Missing product لتطابق مراجع الأسئلة التدريبية.":"افحص الجلسة القديمة أولًا، ثم أبطل الجلسات وأعد الفحص. إذا أبطلتها قبل تسجيل الحالة الأولية، أعد تشغيل البيئة.");
  guide.className="purple-guide";
+ let history=[],historyIndex=0,displayAfter=0;
  function run(value){
-  if(value.trim()==="help"){help.open=true;feedback.textContent=id==="PT-001"?"الأوامر: search <اسم المنتج> أو read customers":"الأوامر: check old-employee / new-employee / other-user أو revoke employee";return;}
+  if(value.trim()==="clear"){displayAfter=room.snapshot().events.at(-1)?.sequence??0;feedback.textContent="مُسح العرض فقط؛ الأهداف وحالة البيئة محفوظة.";render();return;}
+  if(value.trim()==="reset"){if(doc.defaultView.confirm("ستُمسح نتائج المحاكاة وأهدافها العملية. هل تريد البدء من جديد؟")){room.start();displayAfter=0;feedback.textContent="تمت إعادة تشغيل البيئة.";render();}return;}
+  if(value.trim()==="help"){help.open=true;feedback.textContent=id==="PT-001"?"الأوامر: search <اسم المنتج> أو read customers · clear · reset":"الأوامر: check old-employee / new-employee / other-user أو revoke employee · clear · reset";return;}
   const result=room.execute(value);
   feedback.textContent=result.error||("تم تنفيذ الإجراء: "+(result.row.event==="revocation"?"إبطال الجلسات":result.row.event==="access_check"?"فحص الجلسة":result.row.event==="search"?"بحث المنتجات":"فحص صلاحيات القراءة"));
   if(!result.error)render();
  }
- consoleForm.addEventListener("submit",event=>{event.preventDefault();run(cmd.value);cmd.value="";});
+ consoleForm.addEventListener("submit",event=>{event.preventDefault();const value=cmd.value;if(value.trim()){history.push(value);if(history.length>30)history.shift();}historyIndex=history.length;run(value);cmd.value="";});
+ cmd.addEventListener("keydown",event=>{if(!["ArrowUp","ArrowDown"].includes(event.key)||!history.length)return;event.preventDefault();historyIndex=Math.max(0,Math.min(history.length,historyIndex+(event.key==="ArrowUp"?-1:1)));cmd.value=history[historyIndex]??"";});
  let searchForm=null;
  if(id==="PT-001"){
   searchForm=node(doc,"form");const label=node(doc,"label","اسم المنتج (مطابقة حرفية)");const input=node(doc,"input");input.type="text";input.maxLength=160;input.dir="auto";input.placeholder="Notebook";label.append(input);
@@ -112,7 +116,8 @@ export function mountPurpleBrowserLab(container,id,room,onChange=()=>{}) {
   taskList.replaceChildren(...s.tasks.map(t=>{const item=node(doc,"li",(t.done?"✓ ":"○ ")+t.label);item.dataset.done=String(t.done);return item;}));
   target.textContent=id==="PT-002"?(s.revoked?"حالة الهدف: جلستا الموظف مبطلتان · جلسة المستخدم الآخر فعالة":"حالة الهدف: الجلسات الثلاث فعالة عند بدء المحاكاة"):"حالة الهدف: نموذج متجر · البحث متاح · جدول العملاء محمي";
   if(!s.active&&!s.events.length)target.textContent="الهدف غير مشغّل";
-  output.textContent=s.events.length?s.events.map(row=>JSON.stringify(row)).join("\n"):s.active?"البيئة جاهزة. نفّذ أول أمر.":"شغّل بيئة التدريب لعرض المخرجات.";
+  const shown=s.events.filter(row=>row.sequence>displayAfter);
+  output.textContent=shown.length?shown.map(row=>JSON.stringify(row)).join("\n"):s.active?"البيئة جاهزة. نفّذ أول أمر.":"شغّل بيئة التدريب لعرض المخرجات.";
   output.scrollTop=output.scrollHeight;
   onChange(s);
  }
