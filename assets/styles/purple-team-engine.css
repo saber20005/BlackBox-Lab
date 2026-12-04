@@ -40,3 +40,22 @@
 .purple-filter-options{border:1px solid var(--line,#304361);border-radius:.6rem;padding:.7rem}
 .purple-filter-options fieldset{margin:.75rem 0 0}
 @media(max-width:760px){.purple-steps{grid-template-columns:repeat(3,minmax(0,1fr))}.purple-mode select{width:100%}}
+
+/* Interactive training room: task rail + live console. No simulated cloud IPs. */
+.purple-engine{max-width:1240px}
+.purple-room-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:1rem;align-items:start}
+.purple-room-tasks,.purple-room-console{min-width:0;border:1px solid var(--line,#304361);border-radius:.8rem;padding:clamp(.65rem,2vw,1rem);background:var(--bg,#0b1220)}
+.purple-room-tasks h4,.purple-room-console h4{margin:.1rem 0 .7rem}
+.purple-room-tasks progress{width:100%;accent-color:var(--blue,#8cc6ff)}
+.purple-room-tasks ol{padding:0;list-style:none}
+.purple-room-tasks li{border:1px solid var(--line,#304361);padding:.6rem;border-radius:.45rem;overflow-wrap:anywhere}
+.purple-room-tasks li[data-done=true]{border-inline-start:4px solid #22c55e}
+.purple-room-controls button:first-child:not(:disabled){background:var(--blue,#8cc6ff);color:var(--bg,#0b1220);font-weight:700}
+.purple-target-state{border:1px solid var(--line,#304361);border-radius:.5rem;padding:.6rem;font-size:.9rem}
+.purple-command-form{display:flex;align-items:end;gap:.5rem}
+.purple-command-form label{flex:1;min-width:0}
+.purple-room-console pre{background:#080e19;color:#a8e3c6;min-height:110px;border-color:#304361}
+.purple-room-feedback:empty{display:none}
+.purple-room-console .purple-room-shortcuts{margin-block:.75rem}
+@media(max-width:800px){.purple-room-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.purple-command-form{display:grid;grid-template-columns:minmax(0,1fr)}}

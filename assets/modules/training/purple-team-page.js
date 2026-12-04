@@ -1,3 +1,4 @@
+import {createPurpleRoom} from "./purple-room.js";
 import {PURPLE_LABS,getPurpleLab,filterPurpleLabs,purpleCaseURL} from "./purple-team-catalog.js";
 import {inspectPurpleEvidence,MAX_EVIDENCE_BYTES} from "./purple-team-engine.js";
 import {mountPurpleBrowserLab,mountPurpleIncident,readPurpleSource} from "./purple-browser-workbench.js";
@@ -21,7 +22,7 @@ function renderList(){
  });
  el("purple-list").replaceChildren(...nodes);
 }
-let stage=0,solvedCount=0,totalQuestions=0;
+let stage=0,solvedCount=0,totalQuestions=0,roomState={completed:0,total:0};
 const stageNames=["المهمة","التجهيز","التنفيذ","التحليل","التحقق","النتيجة"];
 const nextNames=["جهّز المختبر","ابدأ التنفيذ","حلّل الأدلة","انتقل إلى الأسئلة","اعرض النتيجة",""];
 const guidance={
@@ -29,9 +30,9 @@ const guidance={
  "PT-002":{brief:"وصل تنبيه عن تسجيل دخول مشبوه. اختبر إبطال جلسات موظف تدريبي دون التأثير على مستخدم آخر، ثم حلّل سجل الحادثة.",execute:"افحص جلسة الموظف القديمة والجديدة، ثم أبطل جلساته وأعد فحصها. تأكد من حالة جلسة المستخدم الآخر.",analysis:"ابحث عن أحداث المصادقة والتنزيل، وحدد القرائن التي تدعم تفسيرك للحادثة."}
 };
 function updateFinish(){
- el("purple-finish-status").textContent=totalQuestions>0&&solvedCount===totalQuestions?
-  "أجبت عن جميع أسئلة المراجعة بشكل صحيح — "+solvedCount+" / "+totalQuestions+". راجع أدلة الحادثة قبل متابعة التحقيق.":
-  "المراجعة غير مكتملة: "+solvedCount+" / "+totalQuestions+" إجابات صحيحة. ارجع إلى التحقق لإكمالها.";
+ const practical=roomState.total>0&&roomState.completed===roomState.total;
+ const knowledge=totalQuestions>0&&solvedCount===totalQuestions;
+ el("purple-finish-status").textContent=(practical&&knowledge?"اكتملت مهمة التدريب المحلية":"المراجعة غير مكتملة")+" — الأهداف العملية: "+roomState.completed+" / "+roomState.total+" · الإجابات الصحيحة: "+solvedCount+" / "+totalQuestions+". "+(!practical?"ارجع إلى التنفيذ لاستكمال الأهداف.":!knowledge?"ارجع إلى التحقق لإكمال الإجابات.":"يمكنك متابعة التحقيق الدفاعي.");
 }
 function showStage(index,focus=false){
  if(!Number.isInteger(index)||index<0||index>=stageNames.length)return;
@@ -86,7 +87,9 @@ function renderChallenges(){
 function renderLab(){
  reset();artifactController?.abort();artifactController=new AbortController();
  const signal=artifactController.signal,lab=current;
- mountPurpleBrowserLab(el("purple-browser-lab"),lab.id);
+ const room=createPurpleRoom(lab.id);
+ solvedCount=0;totalQuestions=0;
+ mountPurpleBrowserLab(el("purple-browser-lab"),lab.id,room,s=>{roomState=s;updateFinish();});
  mountPurpleIncident(el("purple-incident-view"),lab,signal);
  el("purple-source").textContent="جارٍ تحميل الكود…";
  readPurpleSource(lab,"script",signal).then(value=>{if(!signal.aborted)el("purple-source").textContent=value;}).catch(()=>{if(!signal.aborted)el("purple-source").textContent="تعذّر تحميل الكود. يمكنك تنزيل الأصل أو إعادة فتح المهمة.";});

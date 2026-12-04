@@ -949,13 +949,22 @@ try {
       await page.locator('#purple-mode').selectOption('guided');
       assert.equal(await page.locator('#purple-execution-guide').isVisible(),true);
       const browserLab=page.locator('#purple-browser-lab');
-      await browserLab.getByRole('button',{name:'فحص old-employee',exact:true}).click();
+      const command=browserLab.locator('.purple-command-form input');
+      const runCommand=async value=>{await command.fill(value);await browserLab.getByRole('button',{name:'تنفيذ الأمر',exact:true}).click();};
+      assert.equal(await command.isDisabled(),true,'room starts stopped');
+      await browserLab.getByRole('button',{name:'تشغيل بيئة التدريب',exact:true}).click();
+      await runCommand('not-an-allowed-command');
+      assert.match(await browserLab.locator('.purple-room-feedback').innerText(),/غير متاح/);
+      await runCommand('check old-employee');
       await browserLab.getByRole('button',{name:'إبطال جلسات الموظف',exact:true}).click();
       await browserLab.getByRole('button',{name:'فحص old-employee',exact:true}).click();
       await browserLab.getByRole('button',{name:'فحص other-user',exact:true}).click();
       const simulationRows=(await browserLab.locator('pre').innerText()).split('\n').map(JSON.parse);
       assert.deepEqual(simulationRows.map(row=>row.allowed??row.revoked),[true,2,false,true]);
       assert(simulationRows.every(row=>row.source==='browser-simulation'));
+      assert.equal(await browserLab.locator('.purple-room-tasks progress').evaluate(el=>el.value),4);
+      await browserLab.getByRole('button',{name:'إيقاف البيئة',exact:true}).click();
+      assert.equal(await command.isDisabled(),true);
       await go(3);
       const incident=page.locator('#purple-incident-view');
       await incident.locator('.purple-log-lines label').first().waitFor();
@@ -988,6 +997,13 @@ try {
       await question.getByRole('button',{name:'تحقق من الإجابة'}).click();
       assert.match(await page.locator('#purple-challenge-progress').innerText(),/1 \/ 3/);
       assert.equal(await question.locator('input').isDisabled(),true);
+      for(const [index,answer] of [[1,'other-user'],[2,'false']]){
+        const card=page.locator('.purple-challenge-card').nth(index);
+        await card.locator('input').fill(answer);
+        await card.getByRole('button',{name:'تحقق من الإجابة'}).click();
+      }
+      await go(5);
+      assert.match(await page.locator('#purple-finish-status').innerText(),/اكتملت مهمة التدريب المحلية/);
 
       await go(2);
       assert.equal((await browserLab.locator('pre').innerText()).split('\n').length,4,'execution survives stage change');
@@ -1007,12 +1023,16 @@ try {
       assert.equal(new URL(await page.locator('#purple-case').getAttribute('href')).searchParams.get('case'),'INC-1101');
       assert.equal(await page.locator('[data-purple-panel="0"]').isVisible(),true,'lab switch resets stage');
       await go(2);
-      await browserLab.locator('input').fill("Analyst's handbook");
+      assert.equal(await command.isDisabled(),true,'new room must be started separately');
+      await browserLab.getByRole('button',{name:'تشغيل بيئة التدريب',exact:true}).click();
+      await browserLab.locator('input[placeholder="Notebook"]').fill("Analyst's handbook");
       await browserLab.getByRole('button',{name:'اختبار البحث',exact:true}).click();
       await browserLab.getByRole('button',{name:'اختبار قراءة جدول العملاء',exact:true}).click();
       const sqlRows=(await browserLab.locator('pre').innerText()).split('\n').map(JSON.parse);
       assert.equal(sqlRows[0].rows,1);
       assert.equal(sqlRows[1].outcome,'denied');
+      await runCommand('search Missing product');
+      assert.equal(await browserLab.locator('.purple-room-tasks progress').evaluate(el=>el.value),3);
       await go(3);
       await incident.locator('.purple-log-lines label').first().waitFor();
       assert.equal(await incident.locator('textarea').inputValue(),'','incident selection resets on lab switch');
