@@ -8,7 +8,7 @@ if (!endpoint) {
   test('Callable integration requires Functions emulator', { skip: true }, () => {});
 } else {
   const base = `http://${endpoint}/${project}/us-central1`;
-  for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment']) {
+  for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics']) {
     test(`${fn} rejects requests without Firebase Auth`, async () => {
       const response = await fetch(`${base}/${fn}`, {
         method: 'POST',
@@ -39,7 +39,7 @@ if (!endpoint) {
     const { idToken } = await signup.json();
     assert.ok(idToken);
     // Exercise both callable handlers with a real Auth-emulator identity but no App Check.
-    for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment']) {
+    for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics']) {
       const response = await fetch(`${base}/${fn}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
@@ -120,6 +120,15 @@ if (!endpoint) {
     assert.notEqual(replay.status, 200, 'replayed session must fail');
   });
 
+
+  test('admin metrics rejects forged bearer and unattested requests', async () => {
+    for (const authorization of [undefined, 'Bearer forged.invalid.token']) {
+      const headers = {'Content-Type':'application/json'};
+      if (authorization) headers.Authorization=authorization;
+      const response=await fetch(base+'/getAdminAuthMetrics',{method:'POST',headers,body:JSON.stringify({data:{}})});
+      assert.ok([401,403].includes(response.status), 'invalid identity must be rejected: '+response.status);
+    }
+  });
   test('Purple callable accepts only authenticated attested submissions and persists one best score',async()=>{
     assert.equal(process.env.PURPLE_VERIFIED_ENABLED,'true','test flag is required only for demo emulator');
     assert.match(endpoint,/^(127\.0\.0\.1|localhost):\d+$/);

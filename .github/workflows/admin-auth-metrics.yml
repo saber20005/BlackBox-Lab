@@ -1,0 +1,25 @@
+name: Admin auth metrics tests
+on:
+  pull_request:
+    paths:
+      - 'admin/**'
+      - 'functions/**'
+      - '.github/workflows/admin-auth-metrics.yml'
+  push:
+    branches: ['feat/admin-auth-metrics-foundation']
+permissions:
+  contents: read
+jobs:
+  admin-metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Syntax and unit checks
+        run: |
+          node --check functions/admin-auth-metrics.js
+          node --input-type=module --check < admin/metrics.js
+          node --test functions/tests/admin-auth-metrics*.test.mjs

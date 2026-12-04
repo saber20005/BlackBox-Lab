@@ -13,36 +13,48 @@
 <body class="catalog-page">
 <header class="catalog-header"><a href="../../?view=journeys">BLACKBOX × CyberTrace</a><a href="../../labs.html">جميع المختبرات</a></header>
 <main id="catalog-main" class="purple-engine">
-<section class="catalog-hero"><p class="eyebrow">LAB ENGINE / PURPLE TEAM · V1</p><h1>ساحة المختبرات المشتركة</h1><p>اختر مهمة، شغّل برنامجها التدريبي داخل بيئتك، وافحص ملف النتائج ثم انتقل إلى تحقيق الحادثة. جميع البيانات اصطناعية، والمختبرات الحالية لا تستخدم الشبكة.</p></section>
-<fieldset class="purple-filters"><legend>ابحث عن مختبر</legend>
+<section class="catalog-hero"><p class="eyebrow">LAB ENGINE / PURPLE TEAM · V1</p><h1>مختبرات Purple Team</h1><p>اختر مهمة ثم اتبع مراحلها من فهم الحادثة إلى التحقق من إجاباتك. يمكنك تنفيذ التدريب كله داخل المتصفح، دون Kali أو تنزيل ملفات.</p></section>
+<details class="purple-filter-options"><summary>البحث والتصفية (اختياري)</summary><fieldset class="purple-filters"><legend>ابحث عن مختبر</legend>
 <label>البحث<input id="purple-search" type="search" placeholder="اسم المهمة أو معرّفها"></label>
 <label>المجال<select id="purple-category"><option value="">الكل</option><option value="web">الويب</option><option value="identity">الهوية</option></select></label>
 <label>المستوى<select id="purple-difficulty"><option value="">الكل</option><option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option></select></label>
-</fieldset>
+</fieldset></details>
 <p id="purple-count" role="status" aria-live="polite"></p>
 <div id="purple-list" class="purple-list" aria-label="المهام المتاحة"></div>
 <section class="catalog-card purple-workspace" aria-labelledby="purple-title">
 <p id="purple-meta"></p><h2 id="purple-title" tabindex="-1"></h2>
-<h3>01 · أهداف المهمة</h3><ul id="purple-objectives"></ul>
-<h3>02 · تشغيل المختبر</h3><p>يتطلب Python 3 فقط. نزّل البرنامج وراجع الكود قبل تشغيله. لا يشغّل الموقع أي أوامر على جهازك.</p>
-<a id="purple-script" download>تنزيل البرنامج</a>
-<pre dir="ltr" id="purple-command"></pre>
-<h3>03 · مراجعة ملف النتائج</h3><p>اختر ملف JSONL الذي أنشأته؛ يبقى الملف داخل متصفحك. الحد الأقصى 32 KiB. لا تُمنح نقاط أو شهادة من هذه المراجعة.</p>
-<label for="purple-file">ملف نتائج المختبر</label><input id="purple-file" type="file" accept=".jsonl,.txt,application/json,text/plain">
-<button id="purple-clear" type="button">مسح الملف</button><p id="purple-status" role="status" aria-live="polite">لم يتم فحص ملف بعد.</p>
-<section class="purple-challenges" aria-labelledby="purple-challenge-title"><h3 id="purple-challenge-title">04 · التحديات العملية — Challenge Engine</h3><p>أجب من مخرجات برنامجك، دون خيارات جاهزة. استخدم التلميحات عند الحاجة. نتائج التحديات تدريبية مؤقتة ولا تُمنح عنها XP.</p><p id="purple-challenge-progress" role="status"></p><div id="purple-challenge-list"></div><button id="purple-challenge-reset" type="button">إعادة التحديات</button></section>
-<h3>05 · التحقيق في CyberTrace</h3><p>نزّل سجل الحادثة الاصطناعي المستقل. ليس هذا السجل ناتج تنفيذ برنامجك المحلي. قارن الأدلة، واكتب الاستنتاج والاحتواء والإصلاح وحدود الاستنتاج.</p>
-<div class="purple-actions"><a id="purple-evidence" download>تنزيل أدلة الحادثة</a><a id="purple-case" target="_blank" rel="noopener noreferrer">فتح التحقيق الدفاعي ←</a></div>
-<section class="purple-challenges" id="purple-verified" aria-labelledby="purple-verified-title">
-<h3 id="purple-verified-title">06 · التقييم الخادمي — Verified Assessment</h3>
+<div class="purple-mode"><label for="purple-mode">طريقة التدريب</label><select id="purple-mode"><option value="guided">موجّه — تعليمات خطوة بخطوة</option><option value="independent">مستقل — أقل مساعدة</option></select></div>
+<nav aria-label="مراحل المختبر"><ol id="purple-steps" class="purple-steps">
+<li><button type="button" data-purple-step="0">01 · المهمة</button></li>
+<li><button type="button" data-purple-step="1">02 · التجهيز</button></li>
+<li><button type="button" data-purple-step="2">03 · التنفيذ</button></li>
+<li><button type="button" data-purple-step="3">04 · التحليل</button></li>
+<li><button type="button" data-purple-step="4">05 · التحقق</button></li>
+<li><button type="button" data-purple-step="5">06 · النتيجة</button></li>
+</ol></nav>
+<p id="purple-step-status" role="status"></p>
+<progress id="purple-stage-progress" max="6" value="1" aria-label="موضعك في مراحل المختبر"></progress>
+<section data-purple-panel="0"><h3 tabindex="-1">01 · افهم المهمة</h3><p id="purple-brief"></p><h4>ماذا ستتعلم؟</h4><ul id="purple-objectives"></ul><p>هذا تدريب اصطناعي محلي؛ لا يتصل بأهداف حقيقية ولا يمنح XP أو شهادة.</p></section>
+<section data-purple-panel="1" hidden><h3 tabindex="-1">02 · جهّز مساحة العمل</h3><p>كل ما تحتاجه متاح داخل المتصفح. لا يلزم تثبيت أي برنامج أو تسجيل دخول.</p><p class="purple-guide">في المرحلة التالية ستجرب الضابط الأمني، وتقرأ مخرجاته قبل الإجابة عن الأسئلة.</p><details id="purple-local-tools" class="purple-optional"><summary>اختياري للمتقدمين: الكود الأصلي وتشغيل Python</summary>
+<p>شغّل البرنامج فقط في بيئة التدريب المعزولة. الموقع لا ينفّذ أوامر النظام.</p>
+<pre id="purple-source" dir="ltr" tabindex="0" aria-label="الكود الأصلي">جارٍ التحميل…</pre>
+<a id="purple-script" download>تنزيل البرنامج الأصلي</a><pre dir="ltr" id="purple-command"></pre>
+<h4>مراجعة ملف النتائج المحلي (اختياري)</h4><p>الملف يبقى داخل متصفحك؛ الحد الأقصى 32 KiB. المراجعة لا تمنح نقاطًا أو شهادة.</p>
+<label for="purple-file">ملف نتائج المختبر</label><input id="purple-file" type="file" accept=".jsonl,.txt,application/json,text/plain"><button id="purple-clear" type="button">مسح الملف</button></details>
+<p id="purple-status" role="status" aria-live="polite">لم يتم فحص ملف بعد.</p></section>
+<section data-purple-panel="2" hidden><h3 tabindex="-1">03 · نفّذ التجربة</h3><p class="purple-guide" id="purple-execution-guide"></p><div id="purple-browser-lab"></div></section>
+<section data-purple-panel="3" hidden><h3 tabindex="-1">04 · حلّل الأدلة</h3><p>هذا سجل حادثة اصطناعي مستقل، وليس ناتج تنفيذ تجربتك.</p><p class="purple-guide" id="purple-analysis-guide"></p><div id="purple-incident-view"></div><div class="purple-actions"><a id="purple-evidence" download>تنزيل أدلة الحادثة (اختياري)</a></div></section>
+<section data-purple-panel="4" hidden class="purple-challenges" aria-labelledby="purple-challenge-title"><h3 tabindex="-1" id="purple-challenge-title">05 · تحقق من فهمك</h3><p>أجب عن الأسئلة من نتائج التجربة. يمكنك الرجوع إلى التنفيذ والتحليل دون فقد إجاباتك.</p><p class="purple-guide">إذا تعثرت، استخدم التلميح التدريجي بدل التخمين.</p><p id="purple-challenge-progress" role="status"></p><div id="purple-challenge-list"></div><button id="purple-challenge-reset" type="button">إعادة التحديات</button></section>
+<section data-purple-panel="5" hidden><h3 tabindex="-1">06 · نتيجة التدريب</h3><p id="purple-finish-status" role="status"></p><p>النتيجة مراجعة تعليمية محلية فقط. لا تثبت تنفيذ المختبر الحقيقي ولا تُحفظ في حسابك.</p><div class="purple-actions"><a id="purple-case" target="_blank" rel="noopener noreferrer">تابع التحقيق الدفاعي في CyberTrace (اختياري) ←</a><a href="../../labs.html">العودة إلى مركز المختبرات</a></div><section class="purple-challenges" id="purple-verified" aria-labelledby="purple-verified-title">
+<h3 id="purple-verified-title">التقييم الخادمي المستقل — Verified Assessment</h3>
 <p>اختبار معرفة مستقل عن التحديات المحلية. تحفظ النتيجة الموثقة في حساب BLACKBOX فقط؛ لا تُنسب إلى حساب CyberTrace مستقل، ولا تمنح XP أو شهادة.</p>
 <label for="purple-verified-role">نوع التقييم</label><select id="purple-verified-role"><option value="practical">التطبيق العملي</option><option value="defensive">تحليل الأدلة الدفاعية</option></select>
 <p id="purple-verified-status" role="status" aria-live="polite">جارٍ التحقق من إتاحة التقييم.</p>
 <div class="purple-actions"><button id="purple-verified-start" type="button" disabled>بدء اختبار مستقل</button><button id="purple-verified-receipt" type="button" disabled>استرجاع أفضل نتيجة محفوظة</button><button id="purple-verified-cancel" type="button" hidden>إلغاء الاختبار</button><a href="../../?view=account">إدارة حساب BLACKBOX</a></div>
 <div id="purple-verified-content"></div>
 <p class="note">المدة القصوى 15 دقيقة، وتسليم واحد لكل جلسة. لا ترسل بيانات أو أسرارًا حقيقية. التقييم المعرفي ليس إثباتًا لتنفيذ مختبر.</p>
-</section>
-<p class="note">تطابق الملف لا يثبت أن المستخدم نفّذ المختبر. نتائج التدريب المحلي غير موثّقة خادميًا؛ التقييم الخادمي وحده يحفظ أفضل نتيجة معرفية مستقلة عند تفعيله. لا تُمنح XP أو شهادات.</p>
+</section></section>
+<div class="purple-nav"><button id="purple-prev" type="button">السابق</button><button id="purple-next" type="button">التالي</button></div>
 </section></main>
 <script type="module" src="../../assets/modules/training/purple-team-page.js"></script>
 </body></html>

@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createPurpleRoom} from "../assets/modules/training/purple-room.js";
+test("room must start, identity goals depend on actual ordered actions",()=>{
+ const r=createPurpleRoom("PT-002");
+ assert.equal(r.snapshot().active,false);
+ assert(r.execute("revoke employee").error);
+ r.start();
+ assert(r.execute("curl https://example.com").error);
+ assert.equal(r.snapshot().events.length,0);
+ r.execute("check other-user");
+ assert.equal(r.snapshot().completed,0);
+ r.execute("check old-employee");
+ assert.equal(r.snapshot().completed,1);
+ r.execute("revoke employee");
+ assert.equal(r.snapshot().completed,2);
+ assert.equal(r.execute("check old-employee").row.allowed,false);
+ assert.equal(r.execute("check other-user").row.allowed,true);
+ assert.equal(r.snapshot().completed,4);
+ r.execute("revoke employee");
+ assert.equal(r.snapshot().completed,4);
+ r.stop();assert(r.execute("check old-employee").error);assert.equal(r.snapshot().completed,4);
+ r.start();assert.equal(r.snapshot().completed,0);assert.equal(r.snapshot().events.length,0);
+ assert.equal(r.execute("check old-employee").row.allowed,true);
+});
+test("revoking before baseline cannot complete baseline",()=>{
+ const r=createPurpleRoom("PT-002");r.start();r.execute("revoke employee");r.execute("check old-employee");r.execute("check other-user");
+ assert.equal(r.snapshot().completed,3);
+});
+test("SQL objectives use model events, reject other commands and stay bounded",()=>{
+ const r=createPurpleRoom("PT-001");r.start();
+ assert(r.execute("check old-employee").error);assert(r.execute("search x\nread customers").error);
+ assert(r.execute("search "+"x".repeat(161)).error);
+ assert.equal(r.execute("search Notebook").row.rows,1);
+ r.execute("search unknown");assert.equal(r.snapshot().completed,1);
+ assert.equal(r.execute("search Missing product").row.rows,0);
+ assert.equal(r.execute("read customers").row.outcome,"denied");
+ assert.equal(r.snapshot().completed,3);
+ for(let i=0;i<60;i++)r.execute("search Notebook");
+ assert.equal(r.snapshot().events.length,50);
+ assert.equal(r.snapshot().completed,3);
+});
+test("rooms are isolated and snapshots cannot mutate model state",()=>{
+ const a=createPurpleRoom("PT-002"),b=createPurpleRoom("PT-002");a.start();b.start();
+ a.execute("revoke employee");
+ assert.equal(b.execute("check old-employee").row.allowed,true);
+ const s=a.snapshot();s.tasks[0].done=true;s.events[0].revoked=0;
+ assert.equal(a.snapshot().events[0].revoked,2);assert.equal(a.snapshot().tasks[0].done,false);
+ assert.throws(()=>createPurpleRoom("unknown"));
+});

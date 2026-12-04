@@ -71,3 +71,9 @@ footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--l
   main { width: 100%; padding: 0; }
   article { break-inside: avoid; }
 }
+
+/* Lab center entry points reuse the existing catalogue appearance. */
+.lab-entry-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem;margin-block:1rem}
+.lab-entry a{display:block;padding:.65rem .8rem;margin-top:.6rem;border:1px solid var(--line,#304361);border-radius:.5rem;background:var(--panel2,#17233b);font-weight:600;text-decoration:none}
+.lab-entry a:last-child{padding:.65rem .8rem}
+.lab-entry a:first-of-type{margin-top:auto}
