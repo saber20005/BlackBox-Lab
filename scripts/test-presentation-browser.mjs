@@ -56,6 +56,20 @@ for(const width of (process.env.BB_REVIEW_WIDTHS || '1440,390,320,768').split(',
    assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
    assert.deepEqual(errors,[]);
   }
+  if(name==='pro'){
+   await page.locator('#net-start').click();
+   await page.locator('#net-filter').fill('protocol=tls dst=198.51.100.21');
+   await page.locator('#net-form button[type=submit], #net-form button:not([type])').click();
+   assert.equal(await page.locator('#net-rows input').count(),2);
+   await page.locator('#net-rows input').first().check();
+   await page.locator('#net-rule').selectOption('block-suspicious');
+   assert.match(await page.locator('#net-policy').textContent(),/المشبوهة: 0/);
+   await page.locator('#net-grade').click();
+   assert.match(await page.locator('#net-result').textContent(),/40\/100/);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.locator('#net-reset').click();
+   assert.equal(await page.locator('#net-rows input').count(),14);
+  }
   report.pages.push(item);
  }
  await context.close();
