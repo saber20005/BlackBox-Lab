@@ -13,7 +13,7 @@
 <body class="catalog-page">
 <header class="catalog-header"><a href="../../?view=journeys">BLACKBOX × CyberTrace</a><a href="../../labs.html">جميع المختبرات</a></header>
 <main id="catalog-main" class="purple-engine">
-<section class="catalog-hero"><p class="eyebrow">LAB ENGINE / PURPLE TEAM · V1</p><h1>ساحة المختبرات المشتركة</h1><p>اختر مهمة، جرّب الضوابط واقرأ أدلة الحادثة داخل المتصفح، ثم انتقل إلى التحقيق. التشغيل المحلي الأصلي اختياري. جميع البيانات اصطناعية، والمختبرات الحالية لا تستخدم الشبكة.</p></section>
+<section class="catalog-hero"><p class="eyebrow">LAB ENGINE / PURPLE TEAM · V2</p><h1>ساحة المختبرات المشتركة</h1><p>اختر مهمة، جرّب الضوابط واقرأ أدلة الحادثة داخل المتصفح، ثم انتقل إلى التحقيق. التشغيل المحلي الأصلي اختياري. جميع البيانات اصطناعية، والمختبرات الحالية لا تستخدم الشبكة.</p></section>
 <fieldset class="purple-filters"><legend>ابحث عن مختبر</legend>
 <label>البحث<input id="purple-search" type="search" placeholder="اسم المهمة أو معرّفها"></label>
 <label>المجال<select id="purple-category"><option value="">الكل</option><option value="web">الويب</option><option value="identity">الهوية</option></select></label>
@@ -22,10 +22,20 @@
 <p id="purple-count" role="status" aria-live="polite"></p>
 <div id="purple-list" class="purple-list" aria-label="المهام المتاحة"></div>
 <section class="catalog-card purple-workspace" aria-labelledby="purple-title">
-<p id="purple-meta"></p><h2 id="purple-title" tabindex="-1"></h2>
-<h3>01 · أهداف المهمة</h3><ul id="purple-objectives"></ul>
-<h3>02 · المختبر التفاعلي داخل المتصفح</h3>
+<header class="purple-mission-header"><div><p id="purple-meta" class="eyebrow"></p><h2 id="purple-title" tabindex="-1"></h2></div><span class="purple-isolation">● نموذج تدريبي معزول</span></header>
+<div class="purple-progress"><label for="purple-progress-meter">التحديات المكتملة محليًا</label><progress id="purple-progress-meter" max="3" value="0"></progress><span id="purple-progress-count">0 / 3</span></div>
+<details class="purple-brief"><summary>موجز المهمة والأهداف</summary><ul id="purple-objectives"></ul></details>
+<div class="purple-tabs" role="tablist" aria-label="مساحة عمل المختبر">
+<button type="button" role="tab" id="purple-tab-terminal" aria-controls="purple-panel-terminal" aria-selected="true">01 · الطرفية</button>
+<button type="button" role="tab" id="purple-tab-evidence" aria-controls="purple-panel-evidence" aria-selected="false" tabindex="-1">02 · الأدلة</button>
+<button type="button" role="tab" id="purple-tab-challenges" aria-controls="purple-panel-challenges" aria-selected="false" tabindex="-1">03 · التحديات</button>
+<button type="button" role="tab" id="purple-tab-code" aria-controls="purple-panel-code" aria-selected="false" tabindex="-1">04 · الكود الأصلي</button>
+</div>
+<section id="purple-panel-terminal" role="tabpanel" aria-labelledby="purple-tab-terminal" tabindex="0">
+<h3>طرفية التحكم — محاكاة المتصفح</h3>
 <div id="purple-browser-lab"></div>
+<button type="button" class="purple-next" data-purple-next="evidence">التالي: تحليل الأدلة ←</button></section>
+<section id="purple-panel-code" role="tabpanel" aria-labelledby="purple-tab-code" tabindex="0" hidden>
 <details id="purple-local-tools" class="purple-optional"><summary>الكود الأصلي والتشغيل المحلي الاختياري (Python 3)</summary>
 <p>راجع الكود هنا أو نزّله لتشغيله في بيئتك المعزولة. الموقع لا ينفّذ Python أو أوامر نظام.</p>
 <pre id="purple-source" dir="ltr" tabindex="0" aria-label="الكود الأصلي">جارٍ التحميل…</pre>
@@ -34,10 +44,13 @@
 <h3>03 · مراجعة ملف النتائج المحلي الاختياري</h3><p>اختر ملف JSONL الذي أنشأته؛ يبقى الملف داخل متصفحك. الحد الأقصى 32 KiB. لا تُمنح نقاط أو شهادة من هذه المراجعة.</p>
 <label for="purple-file">ملف نتائج المختبر</label><input id="purple-file" type="file" accept=".jsonl,.txt,application/json,text/plain">
 <button id="purple-clear" type="button">مسح الملف</button></details>
-<p id="purple-status" role="status" aria-live="polite">لم يتم فحص ملف بعد.</p>
-<section class="purple-challenges" aria-labelledby="purple-challenge-title"><h3 id="purple-challenge-title">04 · التحديات العملية — Challenge Engine</h3><p>أجب من مخرجات تجربة المتصفح أو البرنامج المحلي، دون خيارات جاهزة. استخدم التلميحات عند الحاجة. نتائج التحديات تدريبية مؤقتة ولا تُمنح عنها XP.</p><p id="purple-challenge-progress" role="status"></p><div id="purple-challenge-list"></div><button id="purple-challenge-reset" type="button">إعادة التحديات</button></section>
-<h3>05 · تحليل أدلة الحادثة</h3><p>اقرأ سجل الحادثة الاصطناعي المستقل وابحث فيه هنا. ليس هذا السجل ناتج تنفيذ تجربة المتصفح أو برنامجك المحلي.</p><div id="purple-incident-view"></div>
+<p id="purple-status" role="status" aria-live="polite">لم يتم فحص ملف بعد.</p></section>
+<section id="purple-panel-challenges" role="tabpanel" aria-labelledby="purple-tab-challenges" tabindex="0" hidden>
+<section class="purple-challenges" aria-labelledby="purple-challenge-title"><h3 id="purple-challenge-title">04 · التحديات العملية — Challenge Engine</h3><p>أجب من مخرجات تجربة المتصفح أو البرنامج المحلي، دون خيارات جاهزة. استخدم التلميحات عند الحاجة. نتائج التحديات تدريبية مؤقتة ولا تُمنح عنها XP.</p><p id="purple-challenge-progress" role="status"></p><div id="purple-challenge-list"></div><button id="purple-challenge-reset" type="button">إعادة التحديات</button></section></section>
+<section id="purple-panel-evidence" role="tabpanel" aria-labelledby="purple-tab-evidence" tabindex="0" hidden>
+<h3>تحليل أدلة الحادثة</h3><p>اقرأ سجل الحادثة الاصطناعي المستقل وابحث فيه هنا. ليس هذا السجل ناتج تنفيذ تجربة المتصفح أو برنامجك المحلي.</p><div id="purple-incident-view"></div>
 <div class="purple-actions"><a id="purple-evidence" download>تنزيل أدلة الحادثة</a><a id="purple-case" target="_blank" rel="noopener noreferrer">فتح التحقيق الدفاعي ←</a></div>
+<button type="button" class="purple-next" data-purple-next="challenges">التالي: التحديات ←</button></section>
 <p class="note">تطابق الملف لا يثبت أن المستخدم نفّذ المختبر. جميع النتائج محلية وغير موثّقة خادميًا؛ لا تتغير نقاط XP أو بيانات الحساب.</p>
 </section></main>
 <script type="module" src="../../assets/modules/training/purple-team-page.js"></script>

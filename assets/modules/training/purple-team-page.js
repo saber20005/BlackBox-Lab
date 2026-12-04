@@ -8,6 +8,26 @@ const requested=new URLSearchParams(location.search).getAll("lab");
 let current=(requested.length===1&&getPurpleLab(requested[0]))||PURPLE_LABS[0];
 let generation=0;
 let artifactController;
+const tabIds=["terminal","evidence","challenges","code"];
+function activateTab(id,focus=false){
+ if(!tabIds.includes(id))return;
+ for(const key of tabIds){
+  const selected=key===id,tab=el("purple-tab-"+key);
+  tab.setAttribute("aria-selected",String(selected));tab.tabIndex=selected?0:-1;
+  el("purple-panel-"+key).hidden=!selected;
+ }
+ if(focus)el("purple-tab-"+id).focus();
+}
+for(const [index,key] of tabIds.entries()){
+ const tab=el("purple-tab-"+key);
+ tab.addEventListener("click",()=>activateTab(key));
+ tab.addEventListener("keydown",event=>{
+  const offset=event.key==="ArrowLeft"?1:event.key==="ArrowRight"?-1:0;
+  const target=event.key==="Home"?0:event.key==="End"?tabIds.length-1:offset?(index+offset+tabIds.length)%tabIds.length:-1;
+  if(target<0)return;event.preventDefault();activateTab(tabIds[target],true);
+ });
+}
+for(const next of document.querySelectorAll("[data-purple-next]"))next.addEventListener("click",()=>activateTab(next.dataset.purpleNext,true));
 function status(message,state=""){el("purple-status").textContent=message;el("purple-status").dataset.state=state;}
 function reset(){generation++;el("purple-file").value="";status("لم يتم فحص ملف بعد.");}
 function renderList(){
@@ -26,7 +46,7 @@ function renderChallenges(){
  const epoch=++challengeGeneration;
  const questions=challengesFor(current.id,"practical");
  const states=new Map(questions.map(q=>[q.id,newChallengeState()]));
- const updateProgress=()=>{el("purple-challenge-progress").textContent="الإجابات الصحيحة: "+[...states.values()].filter(s=>s.solved).length+" / "+questions.length+" · مراجعة محلية";};
+ const updateProgress=()=>{const solved=[...states.values()].filter(s=>s.solved).length;el("purple-challenge-progress").textContent="الإجابات الصحيحة: "+solved+" / "+questions.length+" · مراجعة محلية";el("purple-progress-meter").max=questions.length;el("purple-progress-meter").value=solved;el("purple-progress-count").textContent=solved+" / "+questions.length;};
  const cards=questions.map((q,index)=>{
   const form=document.createElement("form");form.className="purple-challenge-card";
   const label=document.createElement("label");label.htmlFor="answer-"+q.id;label.textContent=(index+1)+". "+q.prompt;
@@ -50,7 +70,7 @@ function renderChallenges(){
  el("purple-challenge-list").replaceChildren(...cards);updateProgress();
 }
 function renderLab(){
- reset();artifactController?.abort();artifactController=new AbortController();
+ activateTab("terminal");el("purple-local-tools").open=false;reset();artifactController?.abort();artifactController=new AbortController();
  const signal=artifactController.signal,lab=current;
  mountPurpleBrowserLab(el("purple-browser-lab"),lab.id);
  mountPurpleIncident(el("purple-incident-view"),lab,signal);

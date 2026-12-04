@@ -1,5 +1,6 @@
 import {getPurpleLab} from "./purple-team-catalog.js";
 import {MAX_EVIDENCE_BYTES} from "./purple-team-engine.js";
+import {dispatchTrainingCommand,trainingHelp} from "./purple-terminal.js";
 
 // Deliberately a browser training MODEL, not SQLite, Python, or production auth.
 export function createBrowserControlModel(id) {
@@ -69,21 +70,47 @@ export function mountPurpleBrowserLab(container,id) {
     output.textContent=events.map(row=>JSON.stringify(row)).join("\n");
     state.textContent="عدد الأحداث المعروضة: "+events.length+" · محاكاة غير موثقة";
   };
-  panel.append(notice);
+  const terminal=node(doc,"div",undefined,"purple-terminal-shell");
+  const bar=node(doc,"div","BLACKBOX / "+id+" · LOCAL SIMULATION","purple-terminal-bar");bar.dir="ltr";
+  const commandForm=node(doc,"form",undefined,"purple-terminal-form");
+  const commandLabel=node(doc,"label","أمر تدريبي"),commandInput=node(doc,"input");
+  commandInput.type="text";commandInput.maxLength=200;commandInput.dir="ltr";commandInput.autocomplete="off";commandInput.spellcheck=false;commandInput.placeholder="help";commandInput.setAttribute("aria-label","أمر الطرفية");
+  commandLabel.append(commandInput);
+  const run=node(doc,"button","تنفيذ");run.type="submit";
+  const terminalStatus=node(doc,"p",trainingHelp(id),"purple-terminal-feedback");terminalStatus.dir="ltr";terminalStatus.setAttribute("role","status");
+  const history=[];let cursor=0;
+  commandInput.addEventListener("keydown",event=>{
+    if(event.key!=="ArrowUp"&&event.key!=="ArrowDown")return;
+    event.preventDefault();cursor=Math.max(0,Math.min(history.length,cursor+(event.key==="ArrowUp"?-1:1)));commandInput.value=history[cursor]??"";
+  });
+  function resetModel(){model=createBrowserControlModel(id);events=[];output.textContent="نفّذ أحد الاختبارات لعرض النتائج.";state.textContent="أُعيدت المحاكاة إلى حالتها الابتدائية.";}
+  commandForm.addEventListener("submit",event=>{
+    event.preventDefault();const command=commandInput.value.trim();if(!command)return;
+    history.push(command);if(history.length>30)history.shift();cursor=history.length;
+    const response=dispatchTrainingCommand(id,model,command);
+    if(response.action==="reset")resetModel();
+    if(response.action==="clear"){events=[];output.textContent="تم مسح العرض.";state.textContent="لا أحداث معروضة.";}
+    for(const item of response.events??[])log(item);
+    terminalStatus.textContent="student@blackbox:~$ "+command+"\n"+response.message;
+    commandInput.value="";
+  });
+  commandForm.append(commandLabel,run);terminal.append(bar,commandForm,terminalStatus);
+  panel.append(notice,terminal);
+  const quick=node(doc,"details",undefined,"purple-quick-controls");quick.append(node(doc,"summary","اختصارات تفاعلية (اختياري)"));panel.append(quick);
   if(id==="PT-001"){
     const form=node(doc,"form"),label=node(doc,"label","اسم المنتج (مطابقة حرفية)");
     const input=node(doc,"input");input.type="text";input.maxLength=160;input.dir="auto";input.placeholder="Notebook";label.append(input);
     const submit=node(doc,"button","اختبار البحث");submit.type="submit";
     form.append(label,submit);form.addEventListener("submit",event=>{event.preventDefault();log(model.search(input.value));});
-    panel.append(form,node(doc,"p","جرّب Notebook، واسم Analyst's handbook، ثم Missing product لتطابق مراجع الأسئلة التدريبية."));
+    quick.append(form,node(doc,"p","جرّب Notebook، واسم Analyst's handbook، ثم Missing product لتطابق مراجع الأسئلة التدريبية."));
     actions.append(button(doc,"اختبار قراءة جدول العملاء",()=>log(model.readCustomers())));
   } else {
-    panel.append(node(doc,"p","افحص الجلسات قبل إبطال جلسات الموظف وبعده، وقارن الجلسة غير المتأثرة."));
+    quick.append(node(doc,"p","افحص الجلسات قبل إبطال جلسات الموظف وبعده، وقارن الجلسة غير المتأثرة."));
     for(const session of ["old-employee","new-employee","other-user"])actions.append(button(doc,"فحص "+session,()=>log(model.checkSession(session))));
     actions.append(button(doc,"إبطال جلسات الموظف",()=>log(model.revoke())));
   }
-  actions.append(button(doc,"إعادة المحاكاة",()=>{model=createBrowserControlModel(id);events=[];output.textContent="نفّذ أحد الاختبارات لعرض النتائج.";state.textContent="أُعيدت المحاكاة إلى حالتها الابتدائية.";}));
-  panel.append(actions,state,output);container.replaceChildren(panel);
+  actions.append(button(doc,"إعادة المحاكاة",resetModel));
+  quick.append(actions);panel.append(state,output);container.replaceChildren(panel);
 }
 export function mountPurpleIncident(container,lab,signal) {
   const doc=container.ownerDocument,panel=node(doc,"section",undefined,"purple-incident-panel");

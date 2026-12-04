@@ -937,6 +937,11 @@ try {
       const localTools=page.locator('#purple-local-tools');
       assert.equal(await localTools.evaluate(el=>el.open),false,'optional local tools remain collapsed by default');
       const browserLab=page.locator('#purple-browser-lab');
+      const terminal=browserLab.getByRole('textbox',{name:'أمر الطرفية'});
+      await terminal.fill('check old-employee');await terminal.press('Enter');
+      assert.match(await browserLab.locator('pre').innerText(),/browser-simulation/);
+      await terminal.fill('reset');await terminal.press('Enter');
+      await browserLab.locator('details summary').click();
       await browserLab.getByRole('button',{name:'فحص old-employee',exact:true}).click();
       await browserLab.getByRole('button',{name:'إبطال جلسات الموظف',exact:true}).click();
       await browserLab.getByRole('button',{name:'فحص old-employee',exact:true}).click();
@@ -944,6 +949,7 @@ try {
       const simulationRows=(await browserLab.locator('pre').innerText()).split('\n').map(JSON.parse);
       assert.deepEqual(simulationRows.map(row=>row.allowed??row.revoked),[true,2,false,true]);
       assert(simulationRows.every(row=>row.source==='browser-simulation'));
+      await page.locator('#purple-tab-evidence').click();
       const incident=page.locator('#purple-incident-view');
       await incident.locator('.purple-log-lines label').first().waitFor();
       await incident.locator('input[type=search]').fill('mfa_denied');
@@ -953,6 +959,7 @@ try {
       await incident.locator('input[type=search]').fill('download');
       assert.equal(await incident.locator('.purple-log-lines label').count(),1);
       assert.match(await incident.locator('textarea').inputValue(),/mfa_denied/,'selection survives search');
+      await page.locator('#purple-tab-code').click();
       await localTools.locator('summary').click();
       await page.locator('#purple-source').filter({hasText:'offline session containment'}).waitFor();
       assert.equal(await page.locator('#purple-file').isVisible(),true);
@@ -962,6 +969,7 @@ try {
       await localTools.locator('summary').click();
       assert.equal(await page.locator('#purple-status').isVisible(),true,'validation stays visible after closing optional tools');
       assert.equal(await page.locator('#purple-file').isVisible(),false);
+      await page.locator('#purple-tab-challenges').click();
       const question=page.locator('.purple-challenge-card').first();
       assert.equal(await page.locator('.purple-challenge-card').count(),3);
       await question.locator('input').fill('9');
@@ -973,7 +981,9 @@ try {
       await question.getByRole('button',{name:'تحقق من الإجابة'}).click();
       assert.match(await page.locator('#purple-challenge-progress').innerText(),/1 \/ 3/);
       assert.equal(await question.locator('input').isDisabled(),true);
+      assert.equal(await page.locator('#purple-progress-meter').evaluate(el=>el.value),1);
 
+      await page.locator('#purple-tab-code').click();
       await localTools.locator('summary').click();
       await page.locator('#purple-file').setInputFiles({name:'bad.jsonl',mimeType:'text/plain',buffer:Buffer.from('{"event":"control_test"}')});
       await page.locator('#purple-status[data-state="invalid"]').waitFor();
@@ -984,12 +994,15 @@ try {
       assert.equal(await page.locator('#purple-status').innerText(),'لم يتم فحص ملف بعد.');
       assert.match(await page.locator('#purple-challenge-progress').innerText(),/0 \/ 3/);
       assert.equal(new URL(await page.locator('#purple-case').getAttribute('href')).searchParams.get('case'),'INC-1101');
-      await browserLab.locator('input').fill("Analyst's handbook");
+      assert.equal(await page.locator('#purple-tab-terminal').getAttribute('aria-selected'),'true');
+      await browserLab.locator('details summary').click();
+      await browserLab.locator('details input').fill("Analyst's handbook");
       await browserLab.getByRole('button',{name:'اختبار البحث',exact:true}).click();
       await browserLab.getByRole('button',{name:'اختبار قراءة جدول العملاء',exact:true}).click();
       const sqlRows=(await browserLab.locator('pre').innerText()).split('\n').map(JSON.parse);
       assert.equal(sqlRows[0].rows,1);
       assert.equal(sqlRows[1].outcome,'denied');
+      await page.locator('#purple-tab-evidence').click();
       await incident.locator('.purple-log-lines label').first().waitFor();
       assert.equal(await incident.locator('textarea').inputValue(),'','incident selection resets on lab switch');
       await incident.locator('input[type=search]').fill('req-7284');
