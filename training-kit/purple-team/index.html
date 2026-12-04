@@ -45,7 +45,15 @@
 <section data-purple-panel="2" hidden><h3 tabindex="-1">03 · نفّذ التجربة</h3><p class="purple-guide" id="purple-execution-guide"></p><div id="purple-browser-lab"></div></section>
 <section data-purple-panel="3" hidden><h3 tabindex="-1">04 · حلّل الأدلة</h3><p>هذا سجل حادثة اصطناعي مستقل، وليس ناتج تنفيذ تجربتك.</p><p class="purple-guide" id="purple-analysis-guide"></p><div id="purple-incident-view"></div><div class="purple-actions"><a id="purple-evidence" download>تنزيل أدلة الحادثة (اختياري)</a></div></section>
 <section data-purple-panel="4" hidden class="purple-challenges" aria-labelledby="purple-challenge-title"><h3 tabindex="-1" id="purple-challenge-title">05 · تحقق من فهمك</h3><p>أجب عن الأسئلة من نتائج التجربة. يمكنك الرجوع إلى التنفيذ والتحليل دون فقد إجاباتك.</p><p class="purple-guide">إذا تعثرت، استخدم التلميح التدريجي بدل التخمين.</p><p id="purple-challenge-progress" role="status"></p><div id="purple-challenge-list"></div><button id="purple-challenge-reset" type="button">إعادة التحديات</button></section>
-<section data-purple-panel="5" hidden><h3 tabindex="-1">06 · نتيجة التدريب</h3><p id="purple-finish-status" role="status"></p><p>النتيجة مراجعة تعليمية محلية فقط. لا تثبت تنفيذ المختبر الحقيقي ولا تُحفظ في حسابك.</p><div class="purple-actions"><a id="purple-case" target="_blank" rel="noopener noreferrer">تابع التحقيق الدفاعي في CyberTrace (اختياري) ←</a><a href="../../labs.html">العودة إلى مركز المختبرات</a></div></section>
+<section data-purple-panel="5" hidden><h3 tabindex="-1">06 · نتيجة التدريب</h3><p id="purple-finish-status" role="status"></p><p>النتيجة مراجعة تعليمية محلية فقط. لا تثبت تنفيذ المختبر الحقيقي ولا تُحفظ في حسابك.</p><div class="purple-actions"><a id="purple-case" target="_blank" rel="noopener noreferrer">تابع التحقيق الدفاعي في CyberTrace (اختياري) ←</a><a href="../../labs.html">العودة إلى مركز المختبرات</a></div><section class="purple-challenges" id="purple-verified" aria-labelledby="purple-verified-title">
+<h3 id="purple-verified-title">التقييم الخادمي المستقل — Verified Assessment</h3>
+<p>اختبار معرفة مستقل عن التحديات المحلية. تحفظ النتيجة الموثقة في حساب BLACKBOX فقط؛ لا تُنسب إلى حساب CyberTrace مستقل، ولا تمنح XP أو شهادة.</p>
+<label for="purple-verified-role">نوع التقييم</label><select id="purple-verified-role"><option value="practical">التطبيق العملي</option><option value="defensive">تحليل الأدلة الدفاعية</option></select>
+<p id="purple-verified-status" role="status" aria-live="polite">جارٍ التحقق من إتاحة التقييم.</p>
+<div class="purple-actions"><button id="purple-verified-start" type="button" disabled>بدء اختبار مستقل</button><button id="purple-verified-receipt" type="button" disabled>استرجاع أفضل نتيجة محفوظة</button><button id="purple-verified-cancel" type="button" hidden>إلغاء الاختبار</button><a href="../../?view=account">إدارة حساب BLACKBOX</a></div>
+<div id="purple-verified-content"></div>
+<p class="note">المدة القصوى 15 دقيقة، وتسليم واحد لكل جلسة. لا ترسل بيانات أو أسرارًا حقيقية. التقييم المعرفي ليس إثباتًا لتنفيذ مختبر.</p>
+</section></section>
 <div class="purple-nav"><button id="purple-prev" type="button">السابق</button><button id="purple-next" type="button">التالي</button></div>
 </section></main>
 <script type="module" src="../../assets/modules/training/purple-team-page.js"></script>

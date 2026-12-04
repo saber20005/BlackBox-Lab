@@ -1,3 +1,4 @@
+import {mountPurpleAssessment} from "./purple-assessment-ui.js";
 import {createPurpleRoom} from "./purple-room.js";
 import {PURPLE_LABS,getPurpleLab,filterPurpleLabs,purpleCaseURL} from "./purple-team-catalog.js";
 import {inspectPurpleEvidence,MAX_EVIDENCE_BYTES} from "./purple-team-engine.js";
@@ -8,6 +9,7 @@ const labels={web:"الويب",identity:"الهوية",beginner:"مبتدئ",int
 const requested=new URLSearchParams(location.search).getAll("lab");
 let current=(requested.length===1&&getPurpleLab(requested[0]))||PURPLE_LABS[0];
 let generation=0;
+const verified=mountPurpleAssessment(()=>current.id);
 let artifactController;
 function status(message,state=""){el("purple-status").textContent=message;el("purple-status").dataset.state=state;}
 function reset(){generation++;el("purple-file").value="";status("لم يتم فحص ملف بعد.");}
@@ -85,7 +87,7 @@ function renderChallenges(){
  el("purple-challenge-list").replaceChildren(...cards);updateProgress();
 }
 function renderLab(){
- reset();artifactController?.abort();artifactController=new AbortController();
+ reset();verified.reset();artifactController?.abort();artifactController=new AbortController();
  const signal=artifactController.signal,lab=current;
  const room=createPurpleRoom(lab.id);
  solvedCount=0;totalQuestions=0;
@@ -117,3 +119,4 @@ el("purple-clear").addEventListener("click",reset);
 el("purple-challenge-reset").addEventListener("click",renderChallenges);
 for(const id of ["purple-search","purple-category","purple-difficulty"])el(id).addEventListener(id==="purple-search"?"input":"change",renderList);
 renderLab();renderList();
+if(location.hash==="#purple-verified")showStage(5);

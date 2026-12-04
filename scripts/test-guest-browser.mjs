@@ -1041,6 +1041,50 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Lab Engine fits viewport');
       assert.deepEqual(errors,[]);
       assert.deepEqual(external,[]);
+      await page.locator('[data-purple-step="5"]').click();
+      assert.equal(await page.locator('#purple-verified-start').isDisabled(),true);
+      assert.equal(await page.locator('#purple-verified-receipt').isDisabled(),true);
+      assert.match(await page.locator('#purple-verified-status').innerText(),/غير مفعّل/);
+      await page.goto(origin+'/training-kit/purple-team/index.html?lab=PT-002&assessment=defensive#purple-verified');
+      assert.equal(await page.locator('#purple-verified-role').inputValue(),'defensive');
+      // Replace just the assessment section to remove the disabled production
+      // controller; exercise the actual UI module with an injected local adapter.
+      await page.evaluate(async()=>{
+        const section=document.querySelector('#purple-verified');section.replaceWith(section.cloneNode(true));
+        const {mountPurpleAssessment}=await import('/assets/modules/training/purple-assessment-ui.js');
+        window.__purpleRequests=[];window.__invalidatePurple=null;window.__purpleFailSubmit=false;
+        mountPurpleAssessment(()=> 'PT-002',{configured:true,connect:async()=>({
+          close(){},watchInvalidated(fn){window.__invalidatePurple=fn;return()=>{};},
+          async begin(id){window.__purpleRequests.push(id);return {sessionId:'fixture-session',expiresAtMs:Date.now()+60000,challenge:{scenario:'Synthetic scenario for browser UI test only.',tasks:['alpha','beta','gamma'].map(id=>({id,prompt:'Fixture question '+id}))}};},
+          async receipt(id){window.__purpleRequests.push(id);return {assessmentId:id,bestScore:30,maxScore:30};},
+          async submit(_session,responses){window.__purpleRequests.push(responses);if(window.__purpleFailSubmit)throw Error('synthetic-network-failure');return {score:20,bestScore:30};}
+        })});
+      });
+      await page.locator('#purple-verified-start').click();
+      await page.locator('#purple-verified-content form').waitFor();
+      assert.equal(await page.locator('#purple-verified-role').isDisabled(),true);
+      for(const input of await page.locator('#purple-verified-content input').all())await input.fill('fixture');
+      await page.locator('#purple-verified-content button[type=submit]').click();
+      await page.locator('#purple-verified-status').filter({hasText:'نتيجة أكدها الخادم'}).waitFor();
+      assert.match(await page.locator('#purple-verified-status').innerText(),/20 \/ 30/);
+      assert.equal(await page.evaluate(()=>window.__purpleRequests[0]),'PT-002-defensive');
+      assert.equal(await page.evaluate(()=>window.__purpleRequests[1].length),3);
+      await page.evaluate(()=>{window.__purpleFailSubmit=true;});
+      await page.locator('#purple-verified-start').click();
+      await page.locator('#purple-verified-content form').waitFor();
+      assert.equal(await page.locator('#purple-verified-receipt').isDisabled(),true);
+      for(const input of await page.locator('#purple-verified-content input').all())await input.fill('fixture');
+      await page.locator('#purple-verified-content button[type=submit]').click();
+      await page.locator('#purple-verified-status').filter({hasText:'تعذّر تأكيد الطلب'}).waitFor();
+      await page.locator('#purple-verified-receipt').click();
+      await page.locator('#purple-verified-status').filter({hasText:'أفضل نتيجة محفوظة: 30 / 30'}).waitFor();
+      assert.match(await page.locator('#purple-verified-status').innerText(),/لا تؤكد نتيجة آخر محاولة/);
+      await page.evaluate(()=>window.__invalidatePurple());
+      assert.doesNotMatch(await page.locator('#purple-verified-status').innerText(),/30 \/ 30/);
+      assert.match(await page.locator('#purple-verified-status').innerText(),/تغيّر حساب/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(external,[]);
       console.log('PASS Purple Team Lab Engine '+viewport.width+'px: filtering, local evidence validation, safe links and lab switching');
     }finally{await ctx.close();}
   }
