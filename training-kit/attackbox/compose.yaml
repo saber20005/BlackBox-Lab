@@ -22,7 +22,7 @@ x-sandbox: &sandbox
 services:
   target:
     <<: *sandbox
-    command: ["python", "-B", "/lab/target.py"]
+    command: ["timeout", "1800", "python", "-B", "/lab/target.py"]
     healthcheck:
       test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/status', timeout=2).close()"]
       interval: 3s
@@ -30,7 +30,7 @@ services:
       retries: 10
   attackbox:
     <<: *sandbox
-    command: ["sleep", "infinity"]
+    command: ["sleep", "1800"]
     depends_on:
       target:
         condition: service_healthy
