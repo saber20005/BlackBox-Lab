@@ -37,6 +37,25 @@ for(const width of (process.env.BB_REVIEW_WIDTHS || '1440,390,320,768').split(',
   const item={width,name,path,...info,errors:[...errors]};
   if(process.env.BLACKBOX_CAPTURE_PRESENTATION === '1' && [1440,390].includes(width)) {item.screenshot=`${out}/${name}-${width}.png`;await page.screenshot({path:item.screenshot,fullPage:true});}
   if(info.overflow)item.overflowElements=await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>{let r=e.getBoundingClientRect();return r.width&&((r.left < -1)||(r.right>innerWidth+1))}).slice(0,12).map(e=>({tag:e.tagName,cls:e.className,id:e.id,width:e.getBoundingClientRect().width,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right})));
+  if(name==='pro'){
+   const demo=page.locator('#suite-demo');
+   await demo.waitFor({state:'visible'});
+   const before=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+   await demo.locator('input[value="annual"]').check();
+   await demo.locator('[data-demo-action="review"]').click();
+   assert.match(await page.locator('#demo-period-label').textContent(),/سنوي/);
+   await demo.locator('[data-demo-action="confirm"]').click();
+   await demo.locator('#demo-cancel').click();
+   assert.match(await page.locator('#demo-renewal').textContent(),/إلغاء/);
+   await demo.locator('#demo-cancel').click();
+   assert.match(await page.locator('#demo-renewal').textContent(),/تجديد/);
+   assert.equal(await page.locator('.suite-subscribe-disabled').isDisabled(),true);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await demo.locator('[data-demo-action="reset"]').click();
+   assert.equal(await demo.locator('input[value="monthly"]').isChecked(),true);
+   assert.equal(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort())),before);
+   assert.deepEqual(errors,[]);
+  }
   report.pages.push(item);
  }
  await context.close();
