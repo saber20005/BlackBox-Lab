@@ -32,7 +32,7 @@ export function verifySandboxEvent({rawBody,signature,secret,now=Date.now()}){
 // Read-only sandbox API client. Fixed hostname, no redirects, no live option.
 // Its response is untrusted input to future paid-period/refund reconciliation.
 export async function readSandboxSubscription(subscriptionId,{apiKey,fetchImpl=globalThis.fetch}={}){
- if(!id(subscriptionId,'sub')||typeof apiKey!=='string'||!apiKey.startsWith('pdl_sdbx_apikey_')||/[\s\x00-\x1f]/.test(apiKey)||typeof fetchImpl!=='function')throw Error('invalid-sandbox-config');
+ if(!id(subscriptionId,'sub')||typeof apiKey!=='string'||!/^pdl_sdbx_apikey_[a-z0-9]{26}_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{3}$/.test(apiKey)||typeof fetchImpl!=='function')throw Error('invalid-sandbox-config');
  const response=await fetchImpl('https://sandbox-api.paddle.com/subscriptions/'+subscriptionId,{method:'GET',redirect:'error',headers:{Authorization:'Bearer '+apiKey,'Paddle-Version':'1',Accept:'application/json'},signal:AbortSignal.timeout(10000)});
  if(!response.ok)throw Error('sandbox-read-failed');
  const envelope=await response.json();
