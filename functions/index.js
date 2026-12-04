@@ -1,3 +1,4 @@
+import {createPremiumReportReader} from './suite-premium-report.js';
 import { requireBlackBoxAdmin, buildBlackBoxTrainingOverview } from "./admin-operations.js";
 import {createBusinessMetricsHandler} from "./admin-business-metrics.js";
 import {createPremiumSocAssessment} from "./suite-premium-assessment.js";
@@ -445,4 +446,12 @@ export const getAdminTrainingOverview = onCall({
   }
   if (process.env.ADMIN_TRAINING_OVERVIEW_ENABLED !== 'true') return {status:'data_source_not_configured',metrics:null};
   return buildBlackBoxTrainingOverview();
+});
+
+const premiumReportReader=createPremiumReportReader(db);
+export const getSuitePremiumReport=onCall({region:REGION,enforceAppCheck:true,maxInstances:5,timeoutSeconds:30},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,[]))throw new HttpsError('invalid-argument','No report parameters accepted.');
+ try{return await premiumReportReader(uid);}
+ catch(error){if(error?.message==='premium-access-denied')throw new HttpsError('permission-denied','Premium access unavailable.');throw new HttpsError('unavailable','Verified report unavailable.');}
 });
