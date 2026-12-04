@@ -1,3 +1,4 @@
+import {readPremiumSoc} from "./suite-premium-content.js";
 import { createAdminMetricsHandler } from './admin-auth-metrics.js';
 import { allocateGradingSession } from './session-store.js';
 import { submitVerifiedGrading } from './grading-submission.js';
@@ -385,3 +386,15 @@ const adminMetricsHandler = createAdminMetricsHandler({
 export const getAdminAuthMetrics = onCall({
   region: REGION, enforceAppCheck: true, maxInstances: 2, timeoutSeconds: 60,
 }, async request => adminMetricsHandler(request));
+
+// Read-only premium pilot. Hard not-for-sale gate denies access.
+export const getSuitePremiumSoc = onCall({region:REGION,enforceAppCheck:true,maxInstances:5},async request=>{
+ const uid=authUid(request);
+ if(!strictRequest(request.data,["scenarioId"]))throw new HttpsError("invalid-argument","Invalid premium request.");
+ try{return await readPremiumSoc(db,uid,request.data.scenarioId);}
+ catch(error){
+  if(error?.message==="invalid-premium-request")throw new HttpsError("invalid-argument","Unsupported scenario.");
+  if(error?.message==="premium-access-denied")throw new HttpsError("permission-denied","Premium content is not available.");
+  throw new HttpsError("unavailable","Premium scenario unavailable.");
+ }
+});
