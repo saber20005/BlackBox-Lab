@@ -31,7 +31,7 @@ export function createCloudLabControl(db,{clock=Date.now}={}){
    return change(async(sessions,tx,t)=>{
     const existing=sessions.find(s=>s.uid===uid);
     if(existing){
-     if(existing.status!=="closing"&&existing.expiresAt>t&&(existing.status!=="reserved"||existing.provisionBy>t))return summary(existing);
+     if(existing.status!=="closing"&&existing.expiresAt>t&&(!["reserved","provisioning"].includes(existing.status)||existing.provisionBy>t))return summary(existing);
      deny("cleanup-pending");
     }
     if(sessions.length>=P.maxSessions)deny("capacity");
@@ -67,7 +67,7 @@ export function createCloudLabControl(db,{clock=Date.now}={}){
    const snap=await registry.get();
    const s=owned(snap.exists?snap.data().sessions:[],id,uid);
    const t=now();
-   return {...summary(s),status:s.expiresAt<=t||(s.status!=="ready"&&s.provisionBy<=t)?"expired":s.status};
+   return {...summary(s),status:s.status==="closing"?"closing":s.expiresAt<=t||(["reserved","provisioning"].includes(s.status)&&s.provisionBy<=t)?"expired":s.status};
   },
   async issueTicket(uid,id){
    requireUid(uid);
