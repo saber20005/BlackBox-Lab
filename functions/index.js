@@ -1,3 +1,4 @@
+import {createBusinessMetricsHandler} from "./admin-business-metrics.js";
 import { createAdminMetricsHandler } from './admin-auth-metrics.js';
 import { allocateGradingSession } from './session-store.js';
 import { submitVerifiedGrading } from './grading-submission.js';
@@ -385,3 +386,6 @@ const adminMetricsHandler = createAdminMetricsHandler({
 export const getAdminAuthMetrics = onCall({
   region: REGION, enforceAppCheck: true, maxInstances: 2, timeoutSeconds: 60,
 }, async request => adminMetricsHandler(request));
+
+const businessMetricsHandler=createBusinessMetricsHandler({db,getAuth,HttpsError,enabled:()=>process.env.ADMIN_BUSINESS_METRICS_ENABLED==="true"});
+export const getAdminBusinessMetrics=onCall({region:REGION,enforceAppCheck:true,maxInstances:2,timeoutSeconds:30},businessMetricsHandler);
