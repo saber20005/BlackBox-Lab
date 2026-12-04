@@ -1033,6 +1033,15 @@ try {
       assert.equal(sqlRows[1].outcome,'denied');
       await runCommand('search Missing product');
       assert.equal(await browserLab.locator('.purple-room-tasks progress').evaluate(el=>el.value),3);
+      await command.press('ArrowUp');
+      assert.equal(await command.inputValue(),'search Missing product');
+      await runCommand('clear');
+      assert.equal(await browserLab.locator('.purple-room-tasks progress').evaluate(el=>el.value),3,'clear preserves objectives');
+      assert.doesNotMatch(await browserLab.locator('pre').innerText(),/browser-simulation/);
+      page.once('dialog',dialog=>dialog.accept());
+      await runCommand('reset');
+      assert.equal(await browserLab.locator('.purple-room-tasks progress').evaluate(el=>el.value),0,'confirmed reset clears objectives');
+
       await go(3);
       await incident.locator('.purple-log-lines label').first().waitFor();
       assert.equal(await incident.locator('textarea').inputValue(),'','incident selection resets on lab switch');
