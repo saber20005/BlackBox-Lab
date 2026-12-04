@@ -1,3 +1,4 @@
+import {createBusinessMetricsHandler} from "./admin-business-metrics.js";
 import {createPremiumSocAssessment} from "./suite-premium-assessment.js";
 import {readPremiumSoc} from "./suite-premium-content.js";
 import { createAdminMetricsHandler } from './admin-auth-metrics.js';
@@ -420,3 +421,6 @@ export const submitSuitePremiumSoc=onCall({region:REGION,enforceAppCheck:true,ma
  try{return await premiumAssessment.submit(uid,request.data.scenarioId,request.data.sessionId,request.data.responses);}
  catch(error){throw premiumError(error);}
 });
+
+const businessMetricsHandler=createBusinessMetricsHandler({db,getAuth,HttpsError,enabled:()=>process.env.ADMIN_BUSINESS_METRICS_ENABLED==="true"});
+export const getAdminBusinessMetrics=onCall({region:REGION,enforceAppCheck:true,maxInstances:2,timeoutSeconds:30},async request=>businessMetricsHandler(request));
