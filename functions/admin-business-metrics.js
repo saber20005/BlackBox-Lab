@@ -18,7 +18,7 @@ export async function readBusinessSnapshot(db,now=Date.now()){
  if(!Array.isArray(sessions)||sessions.length>CLOUD_LAB_POLICY.maxSessions)throw Error("invalid-cloud-state");
  const cloud={reserved:0,provisioning:0,ready:0,closing:0,expired:0,capacity:CLOUD_LAB_POLICY.maxSessions};
  for(const session of sessions){
-  if(!session||!["reserved","provisioning","ready","closing"].includes(session.status)||!Number.isSafeInteger(session.expiresAt))throw Error("invalid-cloud-state");
+  if(!session||!["reserved","provisioning","ready","closing"].includes(session.status)||!Number.isSafeInteger(session.expiresAt)||(["reserved","provisioning"].includes(session.status)&&!Number.isSafeInteger(session.provisionBy)))throw Error("invalid-cloud-state");
   if(session.status==="closing")cloud.closing++;
   else if(session.expiresAt<=now||(["reserved","provisioning"].includes(session.status)&&session.provisionBy<=now))cloud.expired++;
   else cloud[session.status]++;
@@ -27,6 +27,7 @@ export async function readBusinessSnapshot(db,now=Date.now()){
 }
 export function createBusinessMetricsHandler({db,getAuth,HttpsError,enabled,clock=Date.now}){
  let cache=null,pending=null;
+ const attempts=new Map();
  const fail=(code,message)=>{throw new HttpsError(code,message);};
  async function check(request){
   const uid=request.auth?.uid,token=request.auth?.token;
@@ -38,6 +39,11 @@ export function createBusinessMetricsHandler({db,getAuth,HttpsError,enabled,cloc
  }
  return async request=>{
   await check(request);
+  const t=clock(),uid=request.auth.uid;
+  for(const [key,times] of attempts){const recent=times.filter(v=>t-v<60000);if(recent.length)attempts.set(key,recent);else attempts.delete(key);}
+  const recent=attempts.get(uid)??[];
+  if(recent.length>=12||(!attempts.has(uid)&&attempts.size>=128))fail("resource-exhausted","Admin metrics rate limit reached.");
+  attempts.set(uid,[...recent,t]);
   if(!request.data||typeof request.data!=="object"||Array.isArray(request.data)||Object.keys(request.data).length)fail("invalid-argument","No parameters accepted.");
   if(!enabled())return {status:"data_source_not_configured",metrics:null};
   let result;
