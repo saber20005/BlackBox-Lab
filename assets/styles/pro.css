@@ -104,3 +104,16 @@ html[data-bb-density="compact"] .suite-card { padding: 1.25rem; }
 #net-selected{display:flex;flex-wrap:wrap;gap:5px}
 @media(max-width:740px){.net-grid{grid-template-columns:1fr}}
 @media print{.suite-network{display:none!important}}
+
+/* Three display-only membership tiers; all paid controls remain disabled. */
+.suite-plan-picker{margin-block:1.5rem;overflow-wrap:anywhere}
+.suite-plan-picker fieldset{border:1px solid var(--line);border-radius:.75rem;padding:.75rem;min-width:0}
+.suite-plan-picker label{display:inline-flex;align-items:center;gap:.5rem;flex-wrap:wrap;min-height:44px;margin-inline-end:1rem}
+.suite-plan-picker input{width:18px;height:18px}
+.suite-plans{grid-template-columns:repeat(3,minmax(0,1fr))}
+.suite-card .suite-plan-price{color:var(--text);font-size:1.25rem;font-weight:700;overflow-wrap:anywhere;min-height:2em}
+.suite-plan-price small{font-size:.875rem}
+.suite-elite{border-color:var(--blue)}
+.suite-elite-disabled{width:100%;min-height:44px;padding:.65rem .75rem;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;border-radius:.5rem;cursor:not-allowed}
+.suite-compare-row{grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))}
+@media(max-width:950px){.suite-plans{grid-template-columns:1fr}}
