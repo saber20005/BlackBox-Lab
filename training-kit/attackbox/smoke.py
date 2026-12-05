@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent
 def docker(*args, timeout=180, check=True):
     result = subprocess.run(["docker", *args], cwd=ROOT, text=True, capture_output=True, timeout=timeout)
     if check and result.returncode:
-        raise RuntimeError(f"Docker command {args[0]} failed with exit {result.returncode}")
+        detail = result.stderr.strip()[-3000:] if args[0] == "compose" and "up" in args else "(details withheld to avoid leaking training flags)"
+        raise RuntimeError(f"Docker command {args[0]} failed with exit {result.returncode}: {detail}")
     return result
 
 def main():
