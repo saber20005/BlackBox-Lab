@@ -2,3 +2,4 @@
 !Dockerfile
 !target.py
 !labctl.py
+!linux_lab.py

@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parent
 def docker(*args, timeout=180, check=True):
     result = subprocess.run(["docker", *args], cwd=ROOT, text=True, capture_output=True, timeout=timeout)
     if check and result.returncode:
-        raise RuntimeError(f"Docker command {args[0]} failed with exit {result.returncode}")
+        detail = result.stderr.strip()[-3000:] if args[0] == "compose" and "up" in args else "(details withheld to avoid leaking training flags)"
+        raise RuntimeError(f"Docker command {args[0]} failed with exit {result.returncode}: {detail}")
     return result
 
 def main():
@@ -45,6 +46,29 @@ def main():
             assert json.loads(client(project, "status").stdout)["status"] == "ready"
             flag = json.loads(client(project, "evidence").stdout)["flag"]
             assert re.fullmatch(r"BB\{[0-9a-f]{32}\}", flag)
+            # Exercise real shell commands in the restricted, local Linux workspace.
+            def lab(*args, check=True):
+                return compose(project, "exec", "-T", "attackbox", "python", "/lab/linux_lab.py", *args, check=check)
+            assert lab("init").returncode == 0
+            assert lab("init", check=False).returncode != 0
+            initial = json.loads(lab("check", check=False).stdout)
+            assert initial["completed"] == 0 and initial["total"] == 3
+            # All commands and paths are fixed test fixtures, not learner input.
+            compose(project, "exec", "-T", "attackbox", "sh", "-c",
+                    "cd /tmp/bb-linux-lab && chmod 600 private.txt && grep 'result=failed' auth.log > failed.log && sha256sum evidence.txt > evidence.sha256")
+            result = json.loads(lab("check").stdout)
+            assert result["completed"] == 3
+            compose(project, "exec", "-T", "attackbox", "chmod", "644", "/tmp/bb-linux-lab/private.txt")
+            assert json.loads(lab("check", check=False).stdout)["completed"] == 2
+            compose(project, "exec", "-T", "attackbox", "sh", "-c",
+                    "cd /tmp/bb-linux-lab && chmod 600 private.txt && rm failed.log && ln -s auth.log failed.log")
+            assert json.loads(lab("check", check=False).stdout)["missions"]["BB-LINUX-003 log triage"] is False
+            compose(project, "exec", "-T", "attackbox", "sh", "-c",
+                    "cd /tmp/bb-linux-lab && rm failed.log && mkfifo failed.log")
+            assert json.loads(lab("check", check=False).stdout)["missions"]["BB-LINUX-003 log triage"] is False
+            compose(project, "exec", "-T", "attackbox", "sh", "-c",
+                    "cd /tmp/bb-linux-lab && rm failed.log && grep 'result=failed' auth.log > failed.log && chmod 644 evidence.txt && printf 'tampered\\n' >> evidence.txt && sha256sum evidence.txt > evidence.sha256")
+            assert json.loads(lab("check", check=False).stdout)["missions"]["BB-LINUX-004 integrity"] is False
             flags.append(flag)
             assert json.loads(client(project, "verify", flag).stdout)["verified"] is True
             invalid = client(project, "verify", "invalid", check=False)
