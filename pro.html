@@ -34,9 +34,15 @@
       <button id="personal-check" class="suite-membership-check" type="button" disabled>التحقق من حالة عضويتي</button>
       <p><a href="./?view=home">العودة إلى BLACKBOX لتسجيل الدخول</a> · <a href="https://cybertracelab.dev/?view=pro" rel="noopener">عضويتي على CyberTrace</a></p>
     </section>
-    <section class="suite-plans" aria-label="مقارنة الخطة الحالية والتصور المستقبلي">
+    <section class="suite-plan-picker" aria-label="فترة الاشتراك المقترحة">
+      <h2>خطط BLACKBOX × CyberTrace</h2>
+      <p>عضوية واحدة للموقعين. الأسعار أدناه للتخطيط فقط، ولا توجد باقة مدفوعة متاحة للبيع.</p>
+      <fieldset id="suite-plan-period" hidden><legend>عرض الأسعار المقترحة</legend><label><input type="radio" name="suite-price-period" value="monthly" checked> شهري</label><label><input type="radio" name="suite-price-period" value="annual"> سنوي — Pro يوفر <span id="suite-plan-saving">35</span>٪ تقريبًا</label></fieldset>
+      <noscript><p>أسعار Pro المقترحة: 4.99 دولار شهريًا أو 39 دولارًا سنويًا. Elite: 12.99 دولارًا شهريًا مقترحة؛ السنوي غير محدد.</p></noscript>
+    </section>
+    <section class="suite-plans" aria-label="مقارنة الخطط الثلاث">
       <article class="suite-card">
-        <span class="suite-tag">مُتاح الآن</span><h2>Free</h2>
+        <span class="suite-tag">مُتاح الآن</span><h2>Free</h2><p class="suite-plan-price">$0 <small>دائمًا</small></p>
         <p>الميزات المجانية الحالية ستبقى متاحة، ولن ننقلها إلى باقة مدفوعة لمجرد إطلاق Pro.</p>
         <ul><li>تحقيقات CyberTrace المتاحة اليوم</li><li>مسارات BLACKBOX الحالية</li><li>نظام XP وسجل التقدم والمزامنة القائمة</li><li>التقارير والأدوات المجانية الحالية</li><li>3 مناوبات SOC مجانية على CyberTrace: مبتدئ، متوسط، متقدم (تقييم محلي غير موثق)</li></ul>
         <a href="./">واصل التدريب مجانًا ←</a>
@@ -48,27 +54,34 @@
         </div>
       </article>
       <article class="suite-card suite-premium">
-        <span class="suite-tag">مخطط لها — ليست متاحة للبيع</span><h2>Suite Pro</h2>
+        <span class="suite-tag">مخطط لها — ليست متاحة للبيع</span><h2>Pro</h2><p class="suite-plan-price" id="suite-pro-price" role="status">سعر مقترح: $4.99 شهريًا</p>
         <p>أصبحت ثلاث مناوبات SOC تدريبية مجانية متاحة. المحتوى الحصري الجديد والتقييم الموثوق من الخادم ما زالا قيد التطوير قبل أي إطلاق مدفوع.</p>
         <ul><li>مناوبات SOC إضافية ومتقدمة تتجاوز التجربة المجانية</li><li>قضايا متقدمة مترابطة</li><li>تحليلات أداء وتقارير موسعة</li><li>تدريبات عملية مكملة داخل BLACKBOX</li><li>مناوبة SOC حصرية جديدة، بمحتوى يُراجع ويُقدَّم من الخادم بعد تفعيل العضوية</li></ul>
-        <p class="suite-unavailable" id="suite-pro-sales-status" role="status">لم يُحدد سعر نهائي · لا يوجد دفع أو شراء أو اشتراك فعّال الآن</p>
+        <p class="suite-unavailable" id="suite-pro-sales-status" role="status">السعر للتخطيط فقط · لا يوجد دفع أو شراء أو اشتراك فعّال الآن</p>
         <button class="suite-subscribe-disabled" type="button" disabled aria-describedby="suite-pro-sales-status">الاشتراك Pro — قريبًا</button>
+      </article>
+      <article class="suite-card suite-elite">
+        <span class="suite-tag">مخطط لها — غير متاحة للبيع</span><h2>Elite</h2>
+        <p class="suite-plan-price" id="suite-elite-price" role="status">سعر مقترح: $12.99 شهريًا</p>
+        <p>للتدريب الاحترافي والسحابي بعد التحقق من البنية والتكاليف.</p>
+        <ul><li>جميع مزايا Pro المخطط لها</li><li>Cloud AttackBox: بيئة Linux حقيقية مخطط لها</li><li>شبكة تدريب معزولة لكل جلسة (مخطط)</li><li>ساعات سحابية محددة؛ الحصة غير معتمدة</li></ul>
+        <p role="note">الخدمة السحابية غير جاهزة، والسعر السنوي والحصة غير محددين. لا يوجد حجز أو تشغيل سحابي.</p>
+        <button class="suite-elite-disabled" type="button" disabled>Elite — قيد التطوير</button>
       </article>
     </section>
     <section class="suite-trust" aria-labelledby="comparison-title">
       <h2 id="comparison-title">ما الذي تحصل عليه في كل باقة؟</h2>
       <div class="suite-comparison" role="group" aria-label="مقارنة الباقات">
-        <div class="suite-compare-row suite-compare-head"><strong>الميزة</strong><strong>Free</strong><strong>Pro (مخطط)</strong></div>
-        <div class="suite-compare-row"><span>المسارات والتحقيقات الحالية</span><span>متاح</span><span>متاح</span></div>
-        <div class="suite-compare-row"><span>مناوبات SOC الثلاث الحالية</span><span>متاح</span><span>متاح</span></div>
-        <div class="suite-compare-row"><span>مناوبات حصرية إضافية</span><span>—</span><span>قيد التطوير</span></div>
-        <div class="suite-compare-row"><span>تقارير موسعة وتقييم خادمي حصري</span><span>—</span><span>قيد التطوير</span></div>
-        <div class="suite-compare-row"><span>مختبر سحابي حقيقي</span><span>غير متاح</span><span>خدمة منفصلة مخططة</span></div>
+        <div class="suite-compare-row suite-compare-head"><strong>الميزة</strong><strong>Free</strong><strong>Pro</strong><strong>Elite</strong></div>
+        <div class="suite-compare-row"><span>التدريب الحالي ومعاينات المحاكيات</span><span>متاح</span><span>متاح</span><span>متاح</span></div>
+        <div class="suite-compare-row"><span>محتوى حصري وتقييم خادمي</span><span>—</span><span>مخطط</span><span>مخطط</span></div>
+        <div class="suite-compare-row"><span>تقارير موسعة</span><span>—</span><span>مخطط</span><span>مخطط</span></div>
+        <div class="suite-compare-row"><span>Cloud AttackBox وساعات محددة</span><span>—</span><span>—</span><span>مخطط</span></div>
       </div>
     </section>
     <section id="suite-demo" class="suite-trust suite-demo" aria-labelledby="demo-title" hidden>
       <span class="suite-tag">محاكاة محلية فقط</span>
-      <h2 id="demo-title">جرّب رحلة الاشتراك قبل الإطلاق</h2>
+      <h2 id="demo-title">جرّب رحلة اشتراك Pro قبل الإطلاق</h2>
       <p>هذه تجربة واجهة افتراضية لا تنشئ اشتراكًا، لا تطلب بيانات حساب أو بطاقة، ولا تحفظ أي اختيار أو تمنح صلاحية Pro. الأسعار والفترات النهائية لم تُعتمد.</p>
       <div data-demo-step="choose">
         <h3 tabindex="-1">1. اختر فترة افتراضية</h3>
@@ -80,7 +93,7 @@
       </div>
       <div data-demo-step="review" hidden>
         <h3 tabindex="-1">2. مراجعة الاشتراك الافتراضي</h3>
-        <p>الباقة: Suite Pro · الفترة: <strong id="demo-period-label"></strong></p>
+        <p>الباقة: Pro · الفترة: <strong id="demo-period-label"></strong></p>
         <p>السعر غير محدد. لا توجد عملية دفع أو طلب شراء.</p>
         <button type="button" data-demo-action="confirm">محاكاة التأكيد دون دفع</button>
         <button type="button" data-demo-action="back">العودة</button>
@@ -96,7 +109,7 @@
     <noscript><p>محاكاة الاشتراك تحتاج JavaScript. تبقى الباقات معلوماتية ولا يوجد شراء.</p></noscript>
     <section class="suite-trust" aria-labelledby="faq-title">
       <h2 id="faq-title">أسئلة قبل الاشتراك</h2>
-      <details><summary>هل أحتاج اشتراكين؟</summary><p>المخطط هو عضوية Suite Pro واحدة للموقعين باستخدام هوية BLACKBOX مع ربط حساب CyberTrace بشكل موثوق.</p></details>
+      <details><summary>هل أحتاج اشتراكين؟</summary><p>المخطط هو اختيار عضوية واحدة (Pro أو Elite) للموقعين باستخدام هوية BLACKBOX مع ربط حساب CyberTrace بشكل موثوق.</p></details>
       <details><summary>هل يتأثر تقدمي الحالي؟</summary><p>التدريب المجاني الحالي والتقدم والمزامنة تبقى منفصلة عن تجربة الشراء.</p></details>
       <details><summary>هل يمكنني الدفع الآن؟</summary><p>لا. لا توجد باقة للبيع، ولا سياسة سعر أو تجديد أو استرداد معتمدة حتى الآن.</p></details>
     </section>
@@ -118,10 +131,10 @@
       <p>النتيجة محلية غير موثقة. لا تمنح XP أو شهادات أو صلاحيات مدفوعة.</p>
     </section>
     <section class="suite-trust" aria-labelledby="cloud-plan-title">
-      <span class="suite-tag">خدمة مستقلة مخطط لها</span>
+      <span class="suite-tag">ميزة Elite مخطط لها</span>
       <h2 id="cloud-plan-title">Cloud AttackBox — ساعات المختبر السحابي</h2>
       <p>بيئة Linux حقيقية داخل المتصفح مع أهداف تدريبية وشبكة خاصة بكل جلسة. الخدمة السحابية غير متاحة حاليًا؛ نموذج Linux المحلي باستخدام Docker هو تجربة مستقلة.</p>
-      <p>نخطط لفصل تكلفة ساعات التشغيل السحابية عن اشتراك Suite Pro الأساسي. لم تحدد الأسعار أو الحصص النهائية، ولا توجد حزمة للبيع.</p>
+      <p>نخطط لتضمين حصة محدودة من ساعات التشغيل في Elite دون Pro. لم تعتمد تكلفة الساعة أو الحصة أو السعر النهائي، ولا توجد خدمة للبيع.</p>
       <a href="./training-kit/purple-team/index.html">جرّب غرف التدريب المجانية الحالية ←</a>
     </section>
     <section class="suite-trust">
@@ -134,5 +147,6 @@
   <script type="module" src="./assets/modules/preferences/suite-pro-demo.js"></script>
   <script type="module" src="./assets/modules/preferences/suite-personal-membership.js"></script>
   <script type="module" src="./assets/modules/training/network-packet-simulator-ui.js"></script>
+  <script type="module" src="./assets/modules/preferences/suite-plan-preview-ui.js"></script>
 </body>
 </html>

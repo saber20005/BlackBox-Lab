@@ -52,6 +52,14 @@ try{
    await button.click();await page.waitForFunction(()=>window.fixture.pending.length===1);
    await page.evaluate(()=>window.fixture.pending.shift()({data:{active:true}}));
    await page.waitForFunction(()=>document.querySelector('#personal-status').textContent.includes('تعذّر'));
+   assert.equal(await page.locator('.suite-elite-disabled').isDisabled(),true);
+   assert.match(await page.locator('#suite-pro-price').textContent(),/4\.99/);
+   assert.match(await page.locator('#suite-elite-price').textContent(),/12\.99/);
+   await page.locator('#suite-plan-period input[value=annual]').check();
+   assert.match(await page.locator('#suite-pro-price').textContent(),/39\.00/);
+   assert.match(await page.locator('#suite-elite-price').textContent(),/غير محدد/);
+   await page.locator('#suite-plan-period input[value=monthly]').check();
+   assert.match(await page.locator('#suite-pro-price').textContent(),/4\.99/);
    assert.equal(await page.locator('.suite-subscribe-disabled').isDisabled(),true);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    assert.deepEqual(errors,[]);
