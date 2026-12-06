@@ -133,3 +133,5 @@ html[data-bb-motion=reduce] #content.bb-screen-enter,html[data-bb-motion=reduce]
 .bb-home-destinations :is(button,a):focus-visible,.bb-home-progress-links :is(button,a):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .bb-home-progress-links{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
 @media(max-width:700px){.bb-home-destinations{grid-template-columns:minmax(0,1fr)}}
+
+.bb-curriculum-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.bb-curriculum-grid article{min-width:0;padding:.8rem;border:1px solid var(--line);border-radius:.65rem;overflow-wrap:anywhere}.bb-curriculum-grid h3{margin:.25rem 0}.bb-curriculum-grid ol{padding-inline-start:1.25rem}.bb-curriculum-grid .link-btn{white-space:normal;min-height:44px}.bb-curriculum-grid article:last-child>a{display:inline-flex;align-items:center}@media(max-width:700px){.bb-curriculum-grid{grid-template-columns:1fr}}
