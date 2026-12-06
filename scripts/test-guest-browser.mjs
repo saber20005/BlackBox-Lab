@@ -104,6 +104,7 @@ async function assertCompactHome(page) {
   assert.equal(await sections.nth(0).evaluate(node => node.classList.contains('resume-card')), true, 'resume action comes first');
   assert.equal(await sections.nth(1).evaluate(node => node.classList.contains('home-track-discovery')), true, 'discovery follows resume');
   assert.equal(await sections.nth(3).evaluate(node => node.classList.contains('plan-teaser')), true, 'one next-session suggestion remains last');
+  assert.equal(await home.locator('.home-track-discovery a[href="./labs.html"]').isVisible(),true,'training library directly reachable without extra dashboard panels');
   assert.equal(await home.locator('.home-track-group').count(), 2);
   assert.equal(await home.locator('.home-track-discovery [data-track]').count(), tracks.length);
   assert.equal(await home.locator('.home-track-discovery').evaluate(node => node.scrollWidth <= node.clientWidth + 1), true, 'discovery fits viewport');

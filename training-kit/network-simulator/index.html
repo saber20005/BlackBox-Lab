@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,follow"><title>محاكي الشبكات | BLACKBOX Lab</title><link rel="icon" href="../../favicon.svg"><link rel="stylesheet" href="../../assets/styles/presentation-tokens.css"><link rel="stylesheet" href="../../assets/styles/pro.css"><script type="module" src="../../assets/modules/preferences/presentation-bootstrap.js"></script></head>
+<body class="bb-learning-page bb-pro-page">
+<a class="skip" href="#main">تجاوز إلى المحتوى</a><header class="suite-nav"><a class="suite-brand" href="../../"><span class="suite-b">B.</span> BLACKBOX Lab</a><a class="suite-back" href="../../labs.html">العودة إلى مكتبة المختبرات ←</a></header>
+<main id="main"><h1>مختبر تحليل الشبكات</h1>
+    <section class="suite-trust suite-network" id="network-simulator" aria-labelledby="network-title" hidden>
+      <span class="suite-tag">معاينة مجانية · حزم اصطناعية</span>
+      <h2 id="network-title">Network Packet Simulator</h2>
+      <p>حلّل الالتقاط الوهمي: تتبع اتصال sync-check.example، اختر حزم سلسلة الحادث السبع، ثم اختبر قاعدة احتواء تمنع الاتصال المشبوه دون تعطيل الحركة السليمة. لا يوجد التقاط حقيقي أو اتصال خارجي.</p>
+      <button type="button" id="net-start">تشغيل مختبر الشبكة</button>
+      <div id="net-workspace" hidden>
+        <form id="net-form"><label for="net-filter">مرشح محلي (AND): protocol أو src أو dst أو port أو id</label><div class="net-controls"><input id="net-filter" dir="ltr" maxlength="160" placeholder="protocol=tls dst=198.51.100.21"><button>تطبيق المرشح</button><button type="button" id="net-all">كل الحزم</button></div></form>
+        <p id="net-status" role="status"></p>
+        <div class="net-grid"><div><h3>الحزم المطابقة</h3><div id="net-rows"></div></div><div><h3>تفاصيل الحزمة</h3><pre id="net-detail" dir="ltr">اختر حزمة</pre><h3>الأدلة المختارة</h3><div id="net-selected"></div></div></div>
+        <h3>تجربة قاعدة جدار الحماية</h3><label for="net-rule">القاعدة الافتراضية</label>
+        <select id="net-rule"><option value="none">بدون حظر</option><option value="block-suspicious">حظر الوجهة المشبوهة على 443</option><option value="block-all-443">حظر كل الحركة إلى المنفذ 443</option><option value="block-dns">حظر DNS</option></select>
+        <p id="net-policy" role="status"></p><p>إعادة احتساب مطابقة القاعدة للحزم المسجلة فقط، وليست محاكاة لحالة TCP أو جدار حماية حقيقي.</p>
+        <button id="net-grade" type="button">تقييم التحليل والاحتواء</button><p id="net-result" role="status"></p>
+        <button id="net-reset" type="button">إعادة بدء التدريب</button>
+      </div>
+      <p>النتيجة محلية غير موثقة. لا تمنح XP أو شهادات أو صلاحيات مدفوعة.</p>
+    </section>
+
+</main><footer>BLACKBOX Lab · تدريب محلي اصطناعي</footer><script type="module" src="../../assets/modules/training/network-packet-simulator-ui.js"></script></body></html>
