@@ -125,3 +125,11 @@ html[data-bb-motion=reduce] #content.bb-screen-enter,html[data-bb-motion=reduce]
 /* Static lab destinations share search result geometry and native link semantics. */
 .bb-search-destination{text-decoration:none;color:inherit}
 .bb-search-destination:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+/* Dashboard: one clear action per destination; current identity/theme unchanged. */
+.bb-home-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin-block:.75rem}
+.bb-home-destinations :is(button,a){display:grid;gap:.35rem;min-width:0;min-height:44px;padding:.65rem;border:1px solid var(--line);border-radius:.65rem;background:var(--panel);color:var(--text);font:inherit;text-align:start;text-decoration:none;overflow-wrap:anywhere;cursor:pointer}
+.bb-home-destinations small{color:var(--muted)}
+.bb-home-destinations :is(button,a):focus-visible,.bb-home-progress-links :is(button,a):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.bb-home-progress-links{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+@media(max-width:700px){.bb-home-destinations{grid-template-columns:minmax(0,1fr)}}
