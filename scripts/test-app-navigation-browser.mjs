@@ -47,6 +47,11 @@ async function checkNoticeNavigation(page, width, textSize = 'normal') {
    await page.locator('#bb-app-search').waitFor({state:'visible'});
    await page.keyboard.press('Escape');
   } else await page.waitForFunction(view=>document.documentElement.dataset.bbView===view,destination);
+  if(destination==='progress'){
+   await page.locator('#assessmentOverviewTitle').waitFor();
+   for(const source of ['manual','local','server'])assert.equal(await page.locator('[data-assessment-source="'+source+'"]').isVisible(),true,'separate evidence source '+source);
+   assert.equal(await page.locator('[data-assessment-source="server"] a[href="./certificates.html"]').isVisible(),true);
+  }
  }
  console.log('PASS save notice '+width+'px ('+textSize+'): feedback clears the dock, all five centers receive pointers and all destinations open immediately');
 }
