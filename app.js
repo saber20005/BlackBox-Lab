@@ -4,6 +4,7 @@ import { appIcon, mountAppNavigation } from './assets/modules/navigation/app-nav
 import { readBbPreferences, saveBbPreferences, applyBbPreferences, normalizeBbPreferences, applyBbPreset, BB_UI_DEFAULTS } from './assets/modules/preferences/ui-preferences.js';
 import { renderBbStudio } from './assets/modules/preferences/ui-studio.js';
 import { createTrainingReportHtml } from './assets/modules/reports/training-report.js';
+import { createTrainingReportMarkdown } from './assets/modules/reports/training-report-markdown.js';
 import { shouldStartBbTour, finishBbTour, hasTrainingHistory } from './assets/modules/onboarding/first-visit.js';
 import { BB_TOUR_STEPS, renderBbWelcome } from './assets/modules/onboarding/welcome-page.js';
 import { createBbMission, bbConfigureAdapter, bbToggleSnapshot, bbSelectScenario, bbSimulateCommand, bbCaptureEvidence, bbSubmitFinding } from './assets/modules/onboarding/mission-simulator.js';
@@ -625,22 +626,7 @@ function exportRecovery(id) {
   toast('جهّزنا نسخة المسودة للتنزيل');
 }
 function reportMarkdown() {
-  const lines = ['# تقرير التدريب — BLACKBOX', '', `تاريخ إنشاء التقرير: ${new Date().toISOString()}`, '', `المراحل المكتملة: ${completedCount()} / ${allStages}`, `بنود التحقق المنجزة: ${checkedCount()} / ${allChecks}`, `المراحل الموثّقة: ${documentedCount()}`, '', '## حالة البيئة — إدخال يدوي', ''];
-  for (const [key, label] of [['kali', 'Kali Linux'], ['windows', 'Windows Host'], ['target', 'الآلة الهدف'], ['network', 'شبكة المختبر']]) lines.push(`- ${label}: ${state.devices[key]}`);
-  for (const track of tracks) {
-    lines.push('', `## ${track.name}`, '', track.sub);
-    track.stages.forEach((stage, index) => {
-      const key = stageKey(track.id, index);
-      lines.push('', `### ${index + 1}. ${stage.name}`, '', `الحالة: ${isDone(track.id, index) ? 'مكتملة' : 'لم تؤكّد بعد'}`);
-      if (state.completed[key]) lines.push(`تاريخ الإنجاز: ${state.completed[key]}`);
-      if (state.stageUpdatedAt[key]) lines.push(`آخر تعديل: ${state.stageUpdatedAt[key]}`);
-      lines.push('', stage.goal, '', 'قائمة التحقق:');
-      stage.check.forEach((label, item) => lines.push(`- [${state.checks[key]?.includes(item) ? 'x' : ' '}] ${label}`));
-      if (state.results[key]) lines.push('', '#### النتائج والأدلة', '', state.results[key]);
-      if (state.notes[key]) lines.push('', '#### الملاحظات وخطوات المتابعة', '', state.notes[key]);
-    });
-  }
-  return `${lines.join('\n')}\n`;
+  return createTrainingReportMarkdown(state, tracks, {documentedCount: documentedCount()});
 }
 function exportReport() {
   flushDraft();
