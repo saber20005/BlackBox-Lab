@@ -87,6 +87,14 @@ try{
   assert.equal(await dialog.evaluate(node=>node.open),false);
   await page.goBack();await page.locator('#stageNotes').waitFor();assert.equal(await page.locator('#stageNotes').inputValue(),note,'Back restores the existing draft');
   await page.goForward();await page.waitForFunction(()=>document.documentElement.dataset.bbView==='tracks');
+  assert.equal(await page.locator('.context-nav a[href="./labs.html"]').isVisible(),true,'training group exposes the lab library');
+  await opener.click();await input.fill('firewall');
+  await dialog.locator('a[href="./training-kit/network-simulator/index.html"]').waitFor();
+  await page.keyboard.press('Escape');
+  await opener.click();await input.fill('مختبرات');
+  await dialog.locator('a[href="./labs.html"]').click();
+  await page.locator('#browser-labs-title').waitFor();
+  await page.goBack();await page.locator('#selectedTrack').waitFor();
   await page.locator('#selectedTrack [data-open=nmap][data-stage="0"]').click();await page.locator('#stageNotes').waitFor();
   await page.locator('[data-return-track]').click();await page.waitForFunction(()=>document.documentElement.dataset.bbView==='tracks');
   assert.equal(await page.locator('#selectedTrack').evaluate(node=>document.activeElement===node),false,'return restores source control rather than trapping focus in a heading');
