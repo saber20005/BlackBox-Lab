@@ -36,7 +36,7 @@ jobs:
           const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
           (async()=>{
             const browser=await chromium.launch({headless:true});
-            const measurements=[];
+            const measurements=[], failures=[];
             try{
               for(const width of [390,1440]){
                 const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,deviceScaleFactor:1,hasTouch:width===390});
@@ -51,6 +51,12 @@ jobs:
                     window.__audit.violations.push({directive:e.effectiveDirective,disposition:e.disposition,source:safe});
                   });
                 });
+                const fresh=await context.request.get(origin+'/?view=home',{headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},timeout:30000});
+                const freshHeaders=fresh.headers();
+                assert.equal(fresh.status(),200);
+                assert.match(freshHeaders['content-security-policy-report-only']||'',/script-src/);
+                assert.match(freshHeaders['content-security-policy']||'',/frame-ancestors 'none'/);
+                console.log('FRESH_HEADERS '+JSON.stringify({site,width,status:fresh.status(),reportOnly:true,enforced:true}));
                 const page=await context.newPage();
                 let pageErrors=0;
                 page.on('pageerror',()=>pageErrors++);
@@ -62,8 +68,8 @@ jobs:
                     const response=await page.goto(origin+'/?view=home',{waitUntil:'domcontentloaded',timeout:30000});
                     assert.equal(response.status(),200);
                     const headers=await response.allHeaders();
-                    assert.match(headers['content-security-policy-report-only']||'',/script-src/);
-                    assert.match(headers['content-security-policy']||'',/frame-ancestors 'none'/);
+                    const hasReportHeader=/script-src/.test(headers['content-security-policy-report-only']||'');
+                    const hasEnforcedHeader=/frame-ancestors 'none'/.test(headers['content-security-policy']||'');
                     await page.locator(':is('+markers+'):visible').first().waitFor({state:'visible',timeout:18000});
                     const usable=await page.evaluate(()=>performance.now());
                     await page.waitForTimeout(2200);
@@ -76,11 +82,29 @@ jobs:
                         overflow:document.documentElement.scrollWidth>innerWidth+1,
                         csp:window.__audit.violations};
                     });
-                    const row={site,width,mode,run:i+1,usable,...metrics,pageErrors};
+                    // Probe the actual document policy after capturing performance.
+                    // Harmless local inline marker only; no requests, storage, credentials or user data.
+                    const probe=await page.evaluate(async()=>{
+                      const start=window.__audit.violations.length;
+                      delete window.__releasePolicyProbe;
+                      const script=document.createElement('script');
+                      script.textContent='window.__releasePolicyProbe = true;';
+                      document.head.append(script);script.remove();
+                      await new Promise(resolve=>setTimeout(resolve,350));
+                      const events=window.__audit.violations.slice(start);
+                      const report=events.some(e=>e.disposition==='report'&&e.source==='inline'&&e.directive.startsWith('script-src'));
+                      const executed=window.__releasePolicyProbe===true;
+                      delete window.__releasePolicyProbe;
+                      return {report,executed};
+                    });
+                    if(!probe.report||!probe.executed)failures.push({width,mode,run:i+1,reason:'report-only document probe failed',probe});
+                    if(mode==='cold'&&(!hasReportHeader||!hasEnforcedHeader))failures.push({width,mode,run:i+1,reason:'cold response headers missing'});
+                    const row={site,width,mode,run:i+1,usable,...metrics,pageErrors,hasReportHeader,hasEnforcedHeader,probe};
                     measurements.push(row);
                     console.log('MEASUREMENT '+JSON.stringify(row));
                   }
                 }
+                try{
                 await page.goto(origin+(bb?'/?view=account':'/?view=auth'),{waitUntil:'domcontentloaded',timeout:30000});
                 if(bb)await page.locator('.account-overview [data-open-account]').click({timeout:18000});
                 const google=page.locator(bb?'#accountGoogle':'.auth-google-button');
@@ -88,6 +112,8 @@ jobs:
                 let enabled=await google.isEnabled();
                 for(let n=0;n<10&&!enabled;n++){await page.waitForTimeout(500);enabled=await google.isEnabled();}
                 console.log('AUTH_ENTRY '+JSON.stringify({site,width,visible:true,enabled,credentialsSubmitted:false,oauthCompleted:false}));
+                if(!enabled)failures.push({width,reason:'Google sign-in entry disabled'});
+                }catch(e){failures.push({width,reason:'Auth entry check: '+e.name});console.log('AUTH_ENTRY '+JSON.stringify({site,width,visible:false,credentialsSubmitted:false,oauthCompleted:false,error:e.name}));}
                 await context.close();
               }
               for(const width of [390,1440])for(const mode of ['cold','warm']){
@@ -101,6 +127,8 @@ jobs:
               }
               assert(measurements.every(r=>!r.overflow),'unexpected horizontal overflow');
               assert(measurements.every(r=>r.pageErrors===0),'uncaught page error');
+              console.log('POLICY_AND_AUTH_FAILURES '+JSON.stringify(failures));
+              assert.equal(failures.length,0,'unresolved live security or auth-entry checks');
             }finally{await browser.close();}
           })().catch(e=>{console.error('SMOKE_FAILED '+e.name+': '+String(e.message).slice(0,400));process.exitCode=1});
           JS
