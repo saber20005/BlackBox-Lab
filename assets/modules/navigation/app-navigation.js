@@ -14,6 +14,18 @@ export function appIcon(name) {
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('ar').replace(/[\u064b-\u065f\u0670]/g, '').trim();
 
+const destinations = Object.freeze([
+  {title:'مكتبة المختبرات',description:'تدريب مباشر داخل المتصفح أو جهازك',href:'./labs.html',keywords:'مختبر مختبرات labs'},
+  {title:'محاكي الشبكات',description:'تحليل الحزم وجدار الحماية',href:'./training-kit/network-simulator/index.html',keywords:'network packets firewall'},
+  {title:'مختبر الطرفية',description:'أوامر Linux داخل المتصفح',href:'./training-kit/browser-terminal/index.html',keywords:'linux terminal'},
+  {title:'مختبرات الأدلة',description:'تحليل السجلات وسلامة الأدلة',href:'./evidence-labs.html',keywords:'forensics evidence'},
+  {title:'مختبرات Purple Team',description:'تدريب الهوية وSQL',href:'./training-kit/purple-team/index.html',keywords:'purple team SQL'}
+].map(Object.freeze));
+export function publicSearchDestinations(query='',category='all'){
+  const needle=normalize(query);
+  return category==='all'?destinations.filter(item=>!needle||normalize(item.title+' '+item.description+' '+item.keywords).includes(needle)):[];
+}
+
 export function publicSearchItems(tracks, query = '', category = 'all') {
   const needle = normalize(query);
   const items = tracks.flatMap(track => [
@@ -34,11 +46,13 @@ export function mountAppNavigation({ tracks, navigate, openTrack, openStage, can
   let previousOverflow = null;
   function update() {
     const items = publicSearchItems(tracks, input.value, category);
-    count.textContent = input.value.trim() ? `${items.length} نتيجة من محتوى التدريب` : 'اختر مسارًا أو ابحث عن مرحلة';
-    results.innerHTML = items.length ? items.slice(0, 20).map(item => {
+    const links=publicSearchDestinations(input.value,category);
+    count.textContent = input.value.trim() ? `${items.length+links.length} نتيجة من محتوى التدريب` : 'اختر مختبرًا أو مسارًا أو ابحث عن مرحلة';
+    const destinationMarkup=links.map(item=>`<a class="bb-search-result bb-search-destination" href="${escape(item.href)}"><span class="bb-search-result-icon">${appIcon('tracks')}</span><span><strong>${escape(item.title)}</strong><small>${escape(item.description)}</small></span>${appIcon('arrow')}</a>`).join('');
+    results.innerHTML = destinationMarkup+(items.length ? items.slice(0, 20).map(item => {
       const locked = item.kind === 'stage' && !canOpenStage(item.trackId, item.stageIndex);
       return `<button type="button" class="bb-search-result" data-app-search-result data-track-id="${escape(item.trackId)}" ${item.kind === 'stage' ? `data-stage-index="${item.stageIndex}"` : ''} ${locked ? 'disabled' : ''}><span class="bb-search-result-icon">${appIcon(item.kind === 'track' ? 'tracks' : 'arrow')}</span><span><strong>${escape(item.title)}</strong><small>${escape(item.description)} · ${item.kind === 'track' ? 'المسار' : locked ? 'أكمل المرحلة السابقة' : 'مرحلة متاحة'}</small></span>${appIcon('arrow')}</button>`;
-    }).join('') : '<div class="bb-search-empty"><strong>لا توجد نتائج مطابقة</strong><p>جرّب اسم مهارة مثل Nmap أو السجلات. البحث يشمل محتوى التدريب العام فقط.</p></div>';
+    }).join('') : links.length?'':'<div class="bb-search-empty"><strong>لا توجد نتائج مطابقة</strong><p>جرّب اسم مهارة مثل Nmap أو السجلات. البحث يشمل محتوى التدريب العام فقط.</p></div>');
     dialog.querySelectorAll('[data-app-search-category]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.appSearchCategory === category)));
   }
   function releaseScroll() {
@@ -71,6 +85,7 @@ export function mountAppNavigation({ tracks, navigate, openTrack, openStage, can
     if (event.target.closest('[data-app-search-close]')) { close(); return; }
     const chip = event.target.closest('[data-app-search-category]');
     if (chip) { category = chip.dataset.appSearchCategory; update(); return; }
+    if(event.target.closest('.bb-search-destination')){close(false);return;}
     const result = event.target.closest('[data-app-search-result]');
     if (!result || result.disabled) return;
     const trackId = result.dataset.trackId;
