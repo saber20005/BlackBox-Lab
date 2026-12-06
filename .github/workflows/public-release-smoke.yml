@@ -1,0 +1,107 @@
+name: Public release smoke and performance
+on:
+  push:
+    branches: [audit/live-release-smoke-20261206]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [blackbox, cybertrace]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare temporary browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/public-release" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/public-release/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run production guest checks
+        env:
+          SITE: ${{ matrix.site }}
+        run: |
+          cd "$RUNNER_TEMP/public-release"
+          cat > check.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const assert=require('node:assert/strict');
+          const site=process.env.SITE;
+          const bb=site==='blackbox';
+          const origin=bb?'https://blackboxlab.dev':'https://www.cybertracelab.dev';
+          const markers=bb?'[data-training-home], #bb-welcome-title, #content h1':'#ct-dashboard-title, #ct-tour-heading';
+          const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const measurements=[];
+            try{
+              for(const width of [390,1440]){
+                const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,deviceScaleFactor:1,hasTouch:width===390});
+                await context.addInitScript(()=>{
+                  window.__audit={lcp:null,cls:0,violations:[]};
+                  try{new PerformanceObserver(list=>{for(const e of list.getEntries())window.__audit.lcp=e.startTime;}).observe({type:'largest-contentful-paint',buffered:true});}catch{}
+                  try{new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.__audit.cls+=e.value;}).observe({type:'layout-shift',buffered:true});}catch{}
+                  document.addEventListener('securitypolicyviolation',e=>{
+                    const source=e.blockedURI||'';
+                    let safe=source==='inline'||source==='eval'?source:'other';
+                    try{safe=new URL(source).origin}catch{}
+                    window.__audit.violations.push({directive:e.effectiveDirective,disposition:e.disposition,source:safe});
+                  });
+                });
+                const page=await context.newPage();
+                let pageErrors=0;
+                page.on('pageerror',()=>pageErrors++);
+                const cdp=await context.newCDPSession(page);
+                await cdp.send('Network.enable');
+                for(const mode of ['cold','warm']){
+                  for(let i=0;i<3;i++){
+                    if(mode==='cold')await cdp.send('Network.clearBrowserCache');
+                    const response=await page.goto(origin+'/?view=home',{waitUntil:'domcontentloaded',timeout:30000});
+                    assert.equal(response.status(),200);
+                    const headers=await response.allHeaders();
+                    assert.match(headers['content-security-policy-report-only']||'',/script-src/);
+                    assert.match(headers['content-security-policy']||'',/frame-ancestors 'none'/);
+                    await page.locator(markers).first().waitFor({state:'visible',timeout:18000});
+                    const usable=await page.evaluate(()=>performance.now());
+                    await page.waitForTimeout(2200);
+                    const metrics=await page.evaluate(()=>{
+                      const nav=performance.getEntriesByType('navigation')[0];
+                      return {ttfb:nav.responseStart,dom:nav.domContentLoadedEventEnd,load:nav.loadEventEnd,
+                        fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime??null,
+                        lcp:window.__audit.lcp,layoutShiftSum:window.__audit.cls,
+                        resourceCount:performance.getEntriesByType('resource').length,
+                        overflow:document.documentElement.scrollWidth>innerWidth+1,
+                        csp:window.__audit.violations};
+                    });
+                    const row={site,width,mode,run:i+1,usable,...metrics,pageErrors};
+                    measurements.push(row);
+                    console.log('MEASUREMENT '+JSON.stringify(row));
+                  }
+                }
+                await page.goto(origin+(bb?'/?view=account':'/?view=auth'),{waitUntil:'domcontentloaded',timeout:30000});
+                if(bb)await page.locator('.account-overview [data-open-account]').click({timeout:18000});
+                const google=page.locator(bb?'#accountGoogle':'.auth-google-button');
+                await google.waitFor({state:'visible',timeout:18000});
+                let enabled=await google.isEnabled();
+                for(let n=0;n<10&&!enabled;n++){await page.waitForTimeout(500);enabled=await google.isEnabled();}
+                console.log('AUTH_ENTRY '+JSON.stringify({site,width,visible:true,enabled,credentialsSubmitted:false,oauthCompleted:false}));
+                await context.close();
+              }
+              for(const width of [390,1440])for(const mode of ['cold','warm']){
+                const rows=measurements.filter(r=>r.width===width&&r.mode===mode);
+                const med={};
+                for(const key of ['ttfb','fcp','lcp','usable','dom','load','layoutShiftSum']){
+                  const xs=rows.map(r=>r[key]).filter(v=>typeof v==='number'&&Number.isFinite(v));
+                  med[key]=xs.length===rows.length?median(xs):null;
+                }
+                console.log('MEDIAN '+JSON.stringify({site,width,mode,runs:rows.length,...med}));
+              }
+              assert(measurements.every(r=>!r.overflow),'unexpected horizontal overflow');
+              assert(measurements.every(r=>r.pageErrors===0),'uncaught page error');
+            }finally{await browser.close();}
+          })().catch(e=>{console.error('SMOKE_FAILED '+e.name+': '+String(e.message).slice(0,400));process.exitCode=1});
+          JS
+          node check.cjs
