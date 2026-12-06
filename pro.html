@@ -113,23 +113,7 @@
       <details><summary>هل يتأثر تقدمي الحالي؟</summary><p>التدريب المجاني الحالي والتقدم والمزامنة تبقى منفصلة عن تجربة الشراء.</p></details>
       <details><summary>هل يمكنني الدفع الآن؟</summary><p>لا. لا توجد باقة للبيع، ولا سياسة سعر أو تجديد أو استرداد معتمدة حتى الآن.</p></details>
     </section>
-    <section class="suite-trust suite-network" id="network-simulator" aria-labelledby="network-title" hidden>
-      <span class="suite-tag">معاينة مجانية · حزم اصطناعية</span>
-      <h2 id="network-title">Network Packet Simulator</h2>
-      <p>حلّل الالتقاط الوهمي: تتبع اتصال sync-check.example، اختر حزم سلسلة الحادث السبع، ثم اختبر قاعدة احتواء تمنع الاتصال المشبوه دون تعطيل الحركة السليمة. لا يوجد التقاط حقيقي أو اتصال خارجي.</p>
-      <button type="button" id="net-start">تشغيل مختبر الشبكة</button>
-      <div id="net-workspace" hidden>
-        <form id="net-form"><label for="net-filter">مرشح محلي (AND): protocol أو src أو dst أو port أو id</label><div class="net-controls"><input id="net-filter" dir="ltr" maxlength="160" placeholder="protocol=tls dst=198.51.100.21"><button>تطبيق المرشح</button><button type="button" id="net-all">كل الحزم</button></div></form>
-        <p id="net-status" role="status"></p>
-        <div class="net-grid"><div><h3>الحزم المطابقة</h3><div id="net-rows"></div></div><div><h3>تفاصيل الحزمة</h3><pre id="net-detail" dir="ltr">اختر حزمة</pre><h3>الأدلة المختارة</h3><div id="net-selected"></div></div></div>
-        <h3>تجربة قاعدة جدار الحماية</h3><label for="net-rule">القاعدة الافتراضية</label>
-        <select id="net-rule"><option value="none">بدون حظر</option><option value="block-suspicious">حظر الوجهة المشبوهة على 443</option><option value="block-all-443">حظر كل الحركة إلى المنفذ 443</option><option value="block-dns">حظر DNS</option></select>
-        <p id="net-policy" role="status"></p><p>إعادة احتساب مطابقة القاعدة للحزم المسجلة فقط، وليست محاكاة لحالة TCP أو جدار حماية حقيقي.</p>
-        <button id="net-grade" type="button">تقييم التحليل والاحتواء</button><p id="net-result" role="status"></p>
-        <button id="net-reset" type="button">إعادة بدء التدريب</button>
-      </div>
-      <p>النتيجة محلية غير موثقة. لا تمنح XP أو شهادات أو صلاحيات مدفوعة.</p>
-    </section>
+    <section class="suite-trust" id="network-simulator" aria-labelledby="network-title"><h2 id="network-title">المختبرات المجانية</h2><p>انتقل إلى مكتبة المختبرات لتدريب الشبكات والطرفية وتحليل الأدلة. الاشتراك غير مطلوب.</p><a href="./training-kit/network-simulator/index.html">فتح محاكي الشبكات ←</a> · <a href="./labs.html">جميع المختبرات ←</a></section>
     <section class="suite-trust" aria-labelledby="cloud-plan-title">
       <span class="suite-tag">ميزة Elite مخطط لها</span>
       <h2 id="cloud-plan-title">Cloud AttackBox — ساعات المختبر السحابي</h2>
@@ -146,7 +130,6 @@
   <footer>BLACKBOX × CyberTrace · تطوير تدريجي دون دفع أو تغيير للميزات المجانية</footer>
   <script type="module" src="./assets/modules/preferences/suite-pro-demo.js"></script>
   <script type="module" src="./assets/modules/preferences/suite-personal-membership.js"></script>
-  <script type="module" src="./assets/modules/training/network-packet-simulator-ui.js"></script>
   <script type="module" src="./assets/modules/preferences/suite-plan-preview-ui.js"></script>
 </body>
 </html>
