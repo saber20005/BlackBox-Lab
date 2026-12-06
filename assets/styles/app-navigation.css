@@ -121,3 +121,7 @@ html[data-bb-motion=reduce] #content.bb-screen-enter,html[data-bb-motion=reduce]
 .training-home>.app-search-launcher{margin-bottom:0}
 @media(max-width:700px){.home-track-groups{grid-template-columns:minmax(0,1fr)}.home-track-group>summary{padding:.85rem;min-height:4.75rem}.home-track-discovery h2{font-size:1rem}}
 @media print{.home-track-discovery{display:none!important}}
+
+/* Static lab destinations share search result geometry and native link semantics. */
+.bb-search-destination{text-decoration:none;color:inherit}
+.bb-search-destination:focus-visible{outline:2px solid var(--green);outline-offset:2px}
