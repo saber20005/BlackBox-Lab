@@ -57,6 +57,9 @@ for(const width of (process.env.BB_REVIEW_WIDTHS || '1440,390,320,768').split(',
    assert.deepEqual(errors,[]);
   }
   if(name==='pro'){
+   assert.equal(await page.locator('#net-start').count(),0,'subscription does not embed a training lab');
+   await page.locator('a[href="./training-kit/network-simulator/index.html"]').click();
+   await page.locator('#net-start').waitFor({state:'visible'});
    await page.locator('#net-start').click();
    await page.locator('#net-filter').fill('protocol=tls dst=198.51.100.21');
    await page.locator('#net-form button[type=submit], #net-form button:not([type])').click();
