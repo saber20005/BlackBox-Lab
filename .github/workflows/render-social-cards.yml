@@ -1,0 +1,55 @@
+name: Render social preview cards
+on:
+  push:
+    branches: [audit/social-preview-cards-20261206]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Prepare local renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y fonts-noto-core
+          npm install --prefix "$RUNNER_TEMP/preview-cards" --no-audit --no-fund playwright@1.57.0
+          "$RUNNER_TEMP/preview-cards/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render static cards from original brand marks
+        run: |
+          cd "$RUNNER_TEMP/preview-cards"
+          cat > cards.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const {createHash}=require('node:crypto');
+          const configs=[
+            {id:'blackbox',name:'BLACKBOX Lab',domain:'blackboxlab.dev',logo:"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><rect width=\"48\" height=\"48\" rx=\"12\" fill=\"#090f20\"/><path d=\"M14 12h11c10 0 12 11 5 13 9 3 5 12-4 12H14V12Zm7 6v5h4c4 0 4-5 0-5h-4Zm0 10v3h5c4 0 4-3 0-3h-5Z\" fill=\"#3988ff\"/></svg>",bg:'#0a1220',panel:'#111e2e',line:'#2b3d52',accent:'#74adff',text:'#edf3fc',muted:'#a7b8ce',tag:'OFFENSIVE SECURITY / TRAINING LAB',title:['لا تكتفِ بالتعلّم.','طبّق بنفسك.'],sub:'مسارات عملية ومختبرات سيبرانية بالعربية',rows:[['01','الشبكات وLinux'],['02','اختبار الاختراق'],['03','مختبرات تفاعلية']],panelTag:'YOUR TRAINING / LAB',bottom:'تعلّم. طبّق. تطوّر.'},
+            {id:'cybertrace',name:'CyberTrace',domain:'cybertracelab.dev',logo:"<svg width=\"40\" height=\"40\" viewBox=\"0 0 40 40\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"CyberTrace\">\n  <circle cx=\"17\" cy=\"16\" r=\"11\" stroke=\"#D5A56C\" stroke-width=\"1.8\"/>\n  <line x1=\"25\" y1=\"24\" x2=\"33\" y2=\"32\" stroke=\"#D5A56C\" stroke-width=\"2.5\" stroke-linecap=\"round\"/>\n  <path d=\"M11 20 C11 13.5 13.5 9.5 17 9.5 C20.5 9.5 23 13.5 23 20\" stroke=\"#E8C9A4\" stroke-width=\"1.2\" stroke-linecap=\"round\"/>\n  <path d=\"M13.2 20.5 C13.2 15 14.8 11.8 17 11.8 C19.2 11.8 20.8 15 20.8 20.5\" stroke=\"#D5A56C\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\".85\"/>\n  <path d=\"M15.4 20.5 C15.4 16.8 16 14.3 17 14.3 C18 14.3 18.6 16.8 18.6 20.5\" stroke=\"#D5A56C\" stroke-width=\"1.2\" stroke-linecap=\"round\" opacity=\".7\"/>\n  <circle cx=\"17\" cy=\"20.3\" r=\"1\" fill=\"#F3D3A7\"/>\n</svg>",bg:'#111318',panel:'#20242c',line:'#363d48',accent:'#d5a56c',text:'#f2f0ed',muted:'#b9c0cb',tag:'DEFENSIVE SECURITY / INVESTIGATION LAB',title:['اقرأ الدليل.','اتخذ القرار.'],sub:'تحقيقات رقمية واستجابة للحوادث بالعربية',rows:[['01','تحليل السجلات'],['02','الأدلة الرقمية'],['03','محاكاة SOC']],panelTag:'CASE FILE / TRAINING',bottom:'حلّل. حقّق. تطوّر.'}
+          ];
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            try{
+              for(const c of configs){
+                const page=await browser.newPage({viewport:{width:1200,height:630},deviceScaleFactor:1});
+                await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><style>
+                *{box-sizing:border-box}body{margin:0;width:1200px;height:630px;background:${c.bg};color:${c.text};font-family:"Noto Sans Arabic",sans-serif;overflow:hidden}main{height:100%;padding:47px 54px 35px;display:flex;flex-direction:column;border-top:8px solid ${c.accent}}
+                header{display:flex;justify-content:space-between;align-items:center;padding-bottom:23px;border-bottom:1px solid ${c.line}}.brand{display:flex;align-items:center;gap:14px;direction:ltr;font:700 34px "DejaVu Sans",sans-serif}.brand svg{width:57px;height:57px}.tag{font:600 15px "DejaVu Sans Mono",monospace;color:${c.muted};direction:ltr}
+                .content{flex:1;display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:42px}.copy{min-width:0}h1{font-size:57px;line-height:1.62;letter-spacing:-1px;margin:0 0 12px;font-weight:800}h1 span{display:block;color:${c.accent}}.sub{font-size:25px;line-height:1.65;color:${c.muted};margin:0}
+                aside{background:${c.panel};border:1px solid ${c.line};border-radius:22px;padding:27px;display:flex;flex-direction:column;gap:15px}.paneltag{font:600 14px "DejaVu Sans Mono",monospace;color:${c.accent};direction:ltr;text-align:left;border-bottom:1px solid ${c.line};padding-bottom:18px}.row{display:flex;align-items:center;gap:17px;border:1px solid ${c.line};padding:12px 15px;border-radius:12px;font-size:22px;font-weight:600}.num{font:700 20px "DejaVu Sans Mono",monospace;color:${c.accent}}footer{display:flex;justify-content:space-between;align-items:center;border-top:1px solid ${c.line};padding-top:20px;color:${c.muted};font-size:20px}.domain{direction:ltr;color:${c.accent};font:700 25px "DejaVu Sans",sans-serif}
+                </style><main><header><div class="brand">${c.logo}<span>${c.name}</span></div><div class="tag">${c.tag}</div></header><div class="content"><section class="copy"><h1>${c.title[0]}<span>${c.title[1]}</span></h1><p class="sub">${c.sub}</p></section><aside><div class="paneltag">${c.panelTag}</div>${c.rows.map(r=>'<div class="row"><span class="num">'+r[0]+'</span><span>'+r[1]+'</span></div>').join('')}</aside></div><footer><span>${c.bottom}</span><span class="domain">${c.domain}</span></footer></main></html>`,{waitUntil:'load'});
+                await page.evaluate(()=>document.fonts.ready);
+                const info=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth||document.documentElement.scrollHeight>innerHeight,arabic:document.fonts.check('24px "Noto Sans Arabic"')}));
+                if(info.overflow||!info.arabic)throw Error('invalid card geometry or Arabic font');
+                const bytes=await page.screenshot({type:'png'});
+                if(bytes.length>250000)throw Error('image too large: '+bytes.length);
+                const b64=bytes.toString('base64');
+                console.log('CARD_INFO '+JSON.stringify({id:c.id,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),width:1200,height:630}));
+                for(let i=0;i<b64.length;i+=3000)console.log('CARD_DATA '+c.id+' '+(i/3000)+' '+b64.slice(i,i+3000));
+                await page.close();
+              }
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node cards.cjs
