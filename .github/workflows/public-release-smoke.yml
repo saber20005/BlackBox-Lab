@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   live-guest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
@@ -64,7 +64,7 @@ jobs:
                     const headers=await response.allHeaders();
                     assert.match(headers['content-security-policy-report-only']||'',/script-src/);
                     assert.match(headers['content-security-policy']||'',/frame-ancestors 'none'/);
-                    await page.locator(markers).first().waitFor({state:'visible',timeout:18000});
+                    await page.locator(':is('+markers+'):visible').first().waitFor({state:'visible',timeout:18000});
                     const usable=await page.evaluate(()=>performance.now());
                     await page.waitForTimeout(2200);
                     const metrics=await page.evaluate(()=>{
