@@ -1,5 +1,5 @@
 // Session-only orchestration: no storage, network, accounts or verified awards.
-import {createTerminal} from './browser-terminal.mjs';
+import {createTerminal,nextTerminalTask} from './browser-terminal.mjs';
 import {createPurpleRoom} from './purple-room.js';
 import {assessEvidence} from './joint-mission-evidence.mjs';
 import {reviewJointMission} from './joint-mission-contract.mjs';
@@ -20,7 +20,7 @@ export function createJointMissionSession(){
    terminalDone=terminalTasks.filter(id=>r.completed.includes(id)).length;
    marks.tools=terminalDone*2;
    if(['cd','cat','grep'].every(id=>r.completed.includes(id))){stages.terminal=true;room.start();}
-   return {output:r.output,clear:r.clear,completed:terminalDone,total:5,review:snapshot()};
+   return {output:r.output,clear:r.clear,completed:terminalDone,total:5,nextTask:stages.terminal?null:nextTerminalTask(r),cwd:r.cwd,review:snapshot()};
   },
   containmentCommand(command){
    requireStage('containment');const r=room.execute(command);
