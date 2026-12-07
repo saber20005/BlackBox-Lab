@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 const {chromium}=await import(process.env.BLACKBOX_PLAYWRIGHT_MODULE||'playwright');
 const root=resolve('experience');
-const type={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const type={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/'||url.pathname==='/index.html'){res.setHeader('Content-Type','text/html');res.end('<h1>LIVE HOME — not cached</h1>');return;}
@@ -25,6 +25,8 @@ try{
   try{
    const page=await ctx.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
    await page.goto(origin+'/experience/index.html');
+   const icons=await page.evaluate(async()=>{const m=await (await fetch('/experience/manifest.webmanifest')).json();const urls=[...m.icons.map(x=>x.src),document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href')];return Promise.all(urls.map(async src=>{const r=await fetch(src);if(!r.ok||r.headers.get('content-type')!=='image/png')throw Error(src);const bitmap=await createImageBitmap(await r.blob());const size=[bitmap.width,bitmap.height];bitmap.close();return size;}));});
+   assert.deepEqual(icons,[[192,192],[512,512],[512,512],[180,180]]);
    await page.getByRole('button',{name:'كيف أبدأ؟'}).click();
    assert.match(await page.locator('#hint-answer').innerText(),/ابدأ/);
    await page.locator('#preview-season').selectOption('ramadan');
