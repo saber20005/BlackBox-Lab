@@ -205,12 +205,28 @@ export function createBackup(state) {
   return backup;
 }
 
+// JSON input has already passed the 5 MiB limit. Walk iteratively, so nested
+// arrays/objects cannot bypass a depth cutoff or overflow the call stack.
+function hasDangerousKeys(value) {
+  const pending = [value];
+  while (pending.length) {
+    const item = pending.pop();
+    if (item === null || typeof item !== 'object') continue;
+    for (const key of Object.keys(item)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') return true;
+      const child = item[key];
+      if (child !== null && typeof child === 'object') pending.push(child);
+    }
+  }
+  return false;
+}
+
 export function parseBackup(text) {
   if (typeof text !== 'string') reject('تعذر قراءة ملف النسخة الاحتياطية.');
   validateTextSize(text);
   let parsed;
   try { parsed = JSON.parse(text); } catch { reject('الملف ليس JSON صالحًا. اختر نسخة BLACKBOX احتياطية.'); }
-  if (!isObject(parsed)) reject('الملف لا يحتوي على نسخة BLACKBOX احتياطية.');
+  if (!isObject(parsed) || hasDangerousKeys(parsed)) reject('الملف لا يحتوي على نسخة BLACKBOX احتياطية.');
   if (Object.hasOwn(parsed, 'format') || Object.hasOwn(parsed, 'version')) {
     if (parsed.format !== BACKUP_FORMAT || parsed.version !== BACKUP_VERSION) reject('نوع النسخة الاحتياطية أو إصدارها غير مدعوم.');
     if (!isTimestamp(parsed.exportedAt)) reject('تاريخ النسخة الاحتياطية غير صالح.');
