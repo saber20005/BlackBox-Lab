@@ -1,0 +1,31 @@
+name: Smart Experience icon artifacts
+on:
+  pull_request:
+    paths:
+      - 'experience/icon-192.svg'
+      - 'scripts/generate-experience-icons.mjs'
+      - '.github/workflows/smart-experience-icons.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render-icons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --prefix /tmp/experience-playwright --no-audit --no-fund --no-package-lock playwright@1.62.1
+      - run: node /tmp/experience-playwright/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Render and verify original-brand PNGs
+        env:
+          BLACKBOX_PLAYWRIGHT_MODULE: /tmp/experience-playwright/node_modules/playwright/index.mjs
+          EXPERIENCE_ICON_OUTPUT: /tmp/experience-icons
+        run: node scripts/generate-experience-icons.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-brand-installation-icons
+          path: /tmp/experience-icons
+          if-no-files-found: error
