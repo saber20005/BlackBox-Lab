@@ -1,0 +1,12 @@
+# JM-001 — Operation: Silent Breach (draft contract)
+**P1, not a release.** P0 maintenance and production verification must be cleared first.
+Reuse Terminal Foundations, PT-002 browser room and INC-0417 investigation, existing journeys and account-scoped readers. Do not add another sync service, XP ledger, credential system, or payment gate.
+The terminal, PT-002 and INC-0417 use separate synthetic artifacts. Never label them as the same captured event or actual causal chain. The first implementation is an orchestration contract; before user-facing release create a coherent, explicitly fictional mission dossier with stable evidence IDs and timestamps, or label the artifacts as separate exercises throughout.
+Six ordered stages: brief, terminal, containment, evidence, analysis, report. One primary next action; two progressive hints per essential task in the eventual UI. Stage confirmation must be explicit, never inferred from a link click or cached/cross-owner receipt. Local review only: tools 30, evidence 25, analysis 25, report 20, threshold 75, all stages required. Scores in the draft module are explicit review inputs, not automatic evidence-derived grades. No certificates, XP, cloud writes, real targets or billing.
+## Acceptance before implementation/release
+- Mirror versioned mission contract on CyberTrace with parity test; use existing Purple Lab catalog and journey UI, not parallel navigation.
+- Introduce one coherent synthetic evidence manifest; evidence collection, chronology and hypothesis feedback, report rubric, deterministic assessment from actual exercises; no multiple-choice-only flow.
+- Provide a single next action and clear unknown/offline states; guest/local unverified and account-specific handling. Never include account data, tokens, evidence contents or grades in partner URLs. No persistence until account-scope and migration tests pass.
+- Keyboard/RTL and 320/390/1440px browser tests; no overflow or blocked actions; no unrelated runtime requests. Compare cold-load LCP/CLS before and after on same profiles (3 runs minimum, report medians; proposed CLS <= 0.1; no >10% LCP regression).
+- Complete cross-site exercise with disposable identities A/B, reload, account switch, unlink/relink, offline recovery; prove no duplicate points, no wrong-owner data, and no progress writes from this draft.
+- Require P0 #140 / CyberTrace #122 readiness, production SHA parity, deployed rules/Auth/App Check/IAM evidence and explicit release approval. Production verified scoring, credential issuance and billing remain disabled.
