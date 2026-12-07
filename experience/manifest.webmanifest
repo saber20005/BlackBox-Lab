@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "BLACKBOX Lab",
+  "short_name": "BLACKBOX",
+  "description": "مختبرات الأمن السيبراني العربية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090f20",
+  "theme_color": "#090f20",
+  "icons": [
+    {
+      "src": "/experience/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/experience/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "مركز تجربة التطبيق",
+      "url": "/experience/"
+    },
+    {
+      "name": "دليل التدريب العام",
+      "url": "/experience/offline.html"
+    }
+  ]
+}
