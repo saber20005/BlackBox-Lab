@@ -1128,8 +1128,13 @@ try {
       assert(pro.contrast>=4.5,'Pro Arabic copy has readable contrast '+JSON.stringify(pro));assert.equal(pro.overflow,false);
       await navigate(page,'/training-kit/browser-terminal/index.html');
       await page.locator('#terminal-form button:enabled').waitFor();
-      const terminal=await page.locator('#command').evaluate(el=>({font:getComputedStyle(el).fontFamily,placeholder:getComputedStyle(el,'::placeholder').fontFamily,direction:getComputedStyle(el,'::placeholder').direction,align:getComputedStyle(el,'::placeholder').textAlign,overflow:document.documentElement.scrollWidth>innerWidth}));
-      assert.match(terminal.font,/IBM Plex Sans Arabic/);assert.match(terminal.placeholder,/IBM Plex Sans Arabic/);assert.equal(terminal.direction,'rtl');assert.equal(terminal.align,'right');assert.equal(terminal.overflow,false);
+      const terminal=await page.locator('#command').evaluate(el=>({font:getComputedStyle(el).fontFamily,placeholder:getComputedStyle(el,'::placeholder').fontFamily,direction:getComputedStyle(el).direction,align:getComputedStyle(el).textAlign,placeholderDirection:getComputedStyle(el,'::placeholder').direction,overflow:document.documentElement.scrollWidth>innerWidth}));
+      assert.match(terminal.font,/IBM Plex Sans Arabic/);assert.match(terminal.placeholder,/IBM Plex Sans Arabic/);assert.equal(terminal.direction,'rtl');assert.equal(terminal.align,'right');assert.equal(terminal.placeholderDirection,'rtl');assert.equal(terminal.overflow,false);
+      await page.locator('#command').fill('pwd');
+      const typed=await page.locator('#command').evaluate(el=>({direction:getComputedStyle(el).direction,align:getComputedStyle(el).textAlign}));
+      assert.deepEqual(typed,{direction:'ltr',align:'left'});
+      await page.locator('#command').fill('');
+      assert.equal(await page.locator('#command').evaluate(el=>getComputedStyle(el).direction),'rtl');
       for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
       assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),5);
       assert.match(await page.locator('#output').innerText(),/login FAILED/);
