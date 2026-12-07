@@ -10,3 +10,6 @@ Six ordered stages: brief, terminal, containment, evidence, analysis, report. On
 - Keyboard/RTL and 320/390/1440px browser tests; no overflow or blocked actions; no unrelated runtime requests. Compare cold-load LCP/CLS before and after on same profiles (3 runs minimum, report medians; proposed CLS <= 0.1; no >10% LCP regression).
 - Complete cross-site exercise with disposable identities A/B, reload, account switch, unlink/relink, offline recovery; prove no duplicate points, no wrong-owner data, and no progress writes from this draft.
 - Require P0 #140 / CyberTrace #122 readiness, production SHA parity, deployed rules/Auth/App Check/IAM evidence and explicit release approval. Production verified scoring, credential issuance and billing remain disabled.
+
+## Evidence room draft
+The evidence module mirrors the existing PT-002 synthetic replay exactly, with stable E01–E07 IDs. The evidence/analysis portion grades selection, chronology and calibrated uncertainty (50 points maximum); written explanations, practical tools and final report are not automatically graded. No claim of full mission completion. CyberTrace exposes a session-only optional preview within existing journeys; closing it discards the attempt. No account, XP, certificate or cloud writes. Both branches require fresh CI and browser acceptance before release.
