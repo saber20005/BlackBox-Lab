@@ -18,7 +18,7 @@ const testConfig = `export const accountConfig = Object.freeze(${JSON.stringify(
   grading: { enabled: false, appCheckSiteKey: '' }, firebase: {}, emulators: null,
 })});`;
 const mime = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.zip': 'application/zip', '.txt': 'text/plain; charset=utf-8',
   '.csv': 'text/csv; charset=utf-8', '.eml': 'message/rfc822',
@@ -445,6 +445,18 @@ async function runViewport(viewport) {
     await page.locator('#cancelImport').click();
     assert.equal(await page.locator('#confirmImport').count(), 0);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('blackbox-progress-v1')).notes['recon-0']), note);
+    // Reject nested forbidden keys through the actual import UI without changing saved progress.
+    const oldProgress=await page.evaluate(()=>localStorage.getItem('blackbox-progress-v1'));
+    const invalid=savedBackup.toString('utf8').trim().slice(0,-1)+',"extra":'+'['.repeat(35)+'{"__proto__":{"polluted":true}}'+']'.repeat(35)+'}';
+    await page.locator('#importFile').setInputFiles({name:'invalid-deep.json',mimeType:'application/json',buffer:Buffer.from(invalid)});
+    await page.locator('#importStatus[role=alert]').waitFor();
+    assert.equal(await page.locator('#confirmImport').count(),0);
+    assert.equal(await page.evaluate(()=>Object.prototype.polluted),undefined);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('blackbox-progress-v1')),oldProgress);
+    await previewBackup(page,savedBackup);
+    await page.locator('#cancelImport').click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('blackbox-progress-v1')),oldProgress);
+    console.log('PASS Arabic maintenance backup boundary '+viewport.width+'px: deep key denied, valid preview remains available, progress unchanged');
     result.backupDownloadPreviewCancel = true;
 
     assert.equal(tracks.length, 10, 'the approved expansion publishes ten tracks');
@@ -1098,6 +1110,32 @@ try {
       assert.deepEqual(errors,[]);
       assert.deepEqual(external,[]);
       console.log('PASS Purple Team Lab Engine '+viewport.width+'px: filtering, local evidence validation, safe links and lab switching');
+    }finally{await ctx.close();}
+  }
+  // Real standalone pages with external fonts intentionally unavailable.
+  for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]){
+    const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[],external=[];
+    page.on('pageerror',e=>errors.push(e.message));await ctx.route('**/*',route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort();});
+    try{
+      await navigate(page,'/pro.html');await page.locator('.suite-lede').waitFor();
+      const pro=await page.locator('.suite-lede').evaluate(el=>{
+        const rgb=s=>s.match(/[\\d.]+/g)?.slice(0,3).map(Number);
+        const lum=c=>c.map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[0.2126,0.7152,0.0722][i],0);
+        let bg=el;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;
+        const a=lum(rgb(getComputedStyle(el).color)),b=lum(rgb(getComputedStyle(bg||document.body).backgroundColor));
+        return {contrast:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05),overflow:document.documentElement.scrollWidth>innerWidth,font:getComputedStyle(el).fontFamily};
+      });
+      assert(pro.contrast>=4.5,'Pro Arabic copy has readable contrast '+JSON.stringify(pro));assert.equal(pro.overflow,false);
+      await navigate(page,'/training-kit/browser-terminal/index.html');
+      await page.locator('#terminal-form button:enabled').waitFor();
+      const terminal=await page.locator('#command').evaluate(el=>({font:getComputedStyle(el).fontFamily,placeholder:getComputedStyle(el,'::placeholder').fontFamily,direction:getComputedStyle(el,'::placeholder').direction,align:getComputedStyle(el,'::placeholder').textAlign,overflow:document.documentElement.scrollWidth>innerWidth}));
+      assert.match(terminal.font,/IBM Plex Sans Arabic/);assert.match(terminal.placeholder,/IBM Plex Sans Arabic/);assert.equal(terminal.direction,'rtl');assert.equal(terminal.align,'right');assert.equal(terminal.overflow,false);
+      for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
+      assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),5);
+      assert.match(await page.locator('#output').innerText(),/login FAILED/);
+      await page.locator('#reset').click();assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),0);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+      console.log('PASS Arabic maintenance standalone '+viewport.width+'px: '+JSON.stringify({pro,terminal}));
     }finally{await ctx.close();}
   }
   report.interactiveOnboardingVerified=true;
