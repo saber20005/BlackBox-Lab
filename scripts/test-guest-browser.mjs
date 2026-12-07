@@ -1119,7 +1119,7 @@ try {
     try{
       await navigate(page,'/pro.html');await page.locator('.suite-lede').waitFor();
       const pro=await page.locator('.suite-lede').evaluate(el=>{
-        const rgb=s=>s.match(/[\\d.]+/g)?.slice(0,3).map(Number);
+        const rgb=s=>{const match=s.match(/^rgba?\(([0-9.]+),\s*([0-9.]+),\s*([0-9.]+)(?:,\s*([0-9.]+))?\)$/);if(!match||match[4]!==undefined&&Number(match[4])!==1)throw new Error('Expected opaque computed RGB: '+s);return match.slice(1,4).map(Number);};
         const lum=c=>c.map(x=>x/255).map(x=>x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[0.2126,0.7152,0.0722][i],0);
         let bg=el;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;
         const a=lum(rgb(getComputedStyle(el).color)),b=lum(rgb(getComputedStyle(bg||document.body).backgroundColor));
