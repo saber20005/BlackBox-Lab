@@ -1167,7 +1167,20 @@ try {
     try{
       await navigate(page,'/training-kit/joint-mission/index.html');
       await page.getByRole('button',{name:'أوافق على النطاق وأبدأ'}).click();
-      for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log']){await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();}
+      const runMissionCommand=async cmd=>{await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();};
+      if(viewport.width===320){
+        await page.getByText('أمر مناسب لمجلدك الحالي',{exact:true}).click();
+        await runMissionCommand('cd /');
+        for(const cmd of ['pwd','ls ~','cd ~/lab','cat ~/lab/README.txt','grep FAILED ~/lab/logs/auth.log']){
+          assert.equal(await page.locator('#jm-terminal-next-hint').innerText(),cmd);
+          await runMissionCommand(cmd);
+          if(cmd==='pwd'){await runMissionCommand('clear');assert.equal(await page.locator('#output').innerText(),'—');}
+          if(!cmd.startsWith('grep'))await runMissionCommand('cd /');
+        }
+        assert.match(await page.locator('#jm-terminal-next-task').innerText(),/اكتملت المهام الأساسية/);
+      }else{
+        for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log'])await runMissionCommand(cmd);
+      }
       await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
       for(const cmd of ['check old-employee','revoke employee','check old-employee','check other-user']){await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();}
       await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
