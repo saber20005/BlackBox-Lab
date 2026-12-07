@@ -129,7 +129,7 @@ test('complete journeys offer review and each card has a single proposed action 
     const url = new URL(href.replaceAll('&amp;', '&'), 'https://blackboxlab.dev/');
     assert(['https://blackboxlab.dev', 'https://www.cybertracelab.dev'].includes(url.origin));
     assert.equal(url.username + url.password + url.hash, '');
-    if (url.pathname === '/training-kit/purple-team/index.html') {
+    if (['/training-kit/purple-team/index.html', '/training-kit/joint-mission/index.html'].includes(url.pathname)) {
       assert.equal(url.origin, 'https://blackboxlab.dev');
       assert.equal(url.search, '');
       assert.equal(href, '.' + url.pathname);
@@ -144,6 +144,7 @@ test('complete journeys offer review and each card has a single proposed action 
     }
   }
   assert.deepEqual(seenDownloads, expectedDownloads);
+  assert.equal((html.match(/href="\.\/training-kit\/joint-mission\/index\.html"/g)||[]).length,1);
 });
 
 test('invalid practical values and unavailable tracks cannot masquerade as completed steps', () => {

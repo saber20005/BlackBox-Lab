@@ -1118,9 +1118,12 @@ try {
       for(const c of await page.locator('#stage-body input[type=checkbox]').all())await c.check();
       await page.getByRole('button',{name:'مراجعة التقرير النهائي'}).click();assert.match(await page.locator('#marks').innerText(),/100 \/ 100/);
       assert.equal(await page.locator('#progress').evaluate(n=>n.value),6);
+      assert.equal(await page.locator('#final-report p').count(),4);
+      assert.match(await page.locator('#final-report').innerText(),/Synthetic training report section/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
       await page.getByRole('button',{name:'إعادة المهمة ومسح المحاولة'}).click();assert.equal(await page.locator('#progress').evaluate(n=>n.value),0);
+      assert.equal(await page.locator('#final-report').count(),0);
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS JM-001 operations room '+viewport.width+'px: engines, evidence, report, reset, no storage or network');
     }finally{await ctx.close();}
   }

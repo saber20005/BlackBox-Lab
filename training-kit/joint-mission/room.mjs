@@ -3,7 +3,7 @@ import {JOINT_MISSION} from '../../assets/modules/training/joint-mission-contrac
 import {EVIDENCE_EVENTS} from '../../assets/modules/training/joint-mission-evidence.mjs';
 const get=id=>document.getElementById(id);
 const node=(tag,text,attrs={})=>{const el=document.createElement(tag);if(text!==null)el.textContent=text;for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
-let session=createJointMissionSession();
+let session=createJointMissionSession(), finalReport=null;
 const fields={scope:'النطاق وحدود التفويض',evidence:'الأدلة ومعرّفاتها',analysis:'الفرضية وحدود الثقة',response:'إجراءات الاحتواء والتحقق'};
 const body=get('stage-body'),feedback=get('feedback');
 function msg(value){feedback.textContent=value;}
@@ -38,15 +38,15 @@ function reportStage(){
  const form=node('form',null),inputs={},checks={};
  for(const [k,title] of Object.entries(fields)){const label=node('label',title),area=node('textarea',null,{id:'report-'+k,rows:'3',minlength:'20',maxlength:'1200',required:''});label.append(area);const check=node('label',null,{class:'check'}),box=node('input',null,{type:'checkbox'});check.append(box,node('span','راجعت القسم ويستوفي معيار '+title));form.append(label,check);inputs[k]=area;checks[k]=box;}
  form.append(node('button','مراجعة التقرير النهائي',{type:'submit',class:'primary'}));body.append(form);
- form.addEventListener('submit',e=>{e.preventDefault();try{const r=session.submitReport(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.checked])));update(r);if(r.next===null)advance();else msg('لم تكتمل مراجعة جميع بنود التقرير.');}catch{msg('أكمل الأقسام الأربعة (20 حرفًا على الأقل لكل قسم).');}});
+ form.addEventListener('submit',e=>{e.preventDefault();try{const r=session.submitReport(Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value])),Object.fromEntries(Object.entries(checks).map(([k,v])=>[k,v.checked])));update(r);if(r.next===null){finalReport=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]));advance();}else msg('لم تكتمل مراجعة جميع بنود التقرير.');}catch{msg('أكمل الأقسام الأربعة (20 حرفًا على الأقل لكل قسم).');}});
 }
 function render(){const r=session.snapshot();update(r);body.replaceChildren();msg('');const title=get('stage-title');const stage=JOINT_MISSION.stages.find(s=>s.id===r.next);title.textContent=stage?.title||'المراجعة النهائية';
  if(r.next==='brief'){body.append(node('p',JOINT_MISSION.scope),node('p','شركة افتراضية: تدرب على تحليل دخول مشبوه، واحتواء جلسات الهوية، ثم فسّر سجلًا تاريخيًا مستقلاً واكتب تقريرًا.'),button('أوافق على النطاق وأبدأ',()=>{session.acceptBrief();advance();},true));}
  else if(['terminal','containment'].includes(r.next))commandStage(r.next);
  else if(r.next==='evidence')evidenceStage();
  else if(r.next==='report')reportStage();
- else if(!r.next)body.append(node('p','نتيجة تدريبية محلية: '+r.total+'/100. '+(r.passed?'اجتزت المراجعة المحلية':'لم تجتز المراجعة المحلية')+'. التقرير مُراجع ذاتيًا؛ لا شهادة أو نقاط موثقة.'));
+ else if(!r.next){body.append(node('p','نتيجة تدريبية محلية: '+r.total+'/100. '+(r.passed?'اجتزت المراجعة المحلية':'لم تجتز المراجعة المحلية')+'. التقرير مُراجع ذاتيًا؛ لا شهادة أو نقاط موثقة.'));if(finalReport){const summary=node('section',null,{id:'final-report','aria-label':'التقرير النهائي'});for(const [key,title] of Object.entries(fields))summary.append(node('h3',title),node('p',finalReport[key]));body.append(summary);}}
 }
-get('reset').addEventListener('click',()=>{session=createJointMissionSession();advance();});
-window.addEventListener('pagehide',()=>{session=createJointMissionSession();render();});
+get('reset').addEventListener('click',()=>{session=createJointMissionSession();finalReport=null;advance();});
+window.addEventListener('pagehide',()=>{session=createJointMissionSession();finalReport=null;render();});
 render();
