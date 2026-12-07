@@ -34,3 +34,16 @@ test('mandatory tasks and 75 percent threshold are independent; optional work ca
  const pass=prepared().submitReport(fields,{scope:true,evidence:true,analysis:false,response:true});
  assert.equal(pass.total,77);assert.equal(pass.passed,true);assert.equal(pass.verified,false);
 });
+test('mission terminal hints recover from arbitrary virtual directories',()=>{
+ const s=createJointMissionSession();s.acceptBrief();
+ let result=s.terminalCommand('cd /');
+ for(const id of ['pwd','ls','cd','cat','grep']){
+  assert.equal(result.nextTask[0],id);
+  result=s.terminalCommand(result.nextTask[2]);
+  if(id!=='grep') result=s.terminalCommand('cd /');
+ }
+ assert.equal(result.completed,5);
+ assert.equal(result.nextTask,null);
+ assert.equal(result.review.next,'containment');
+ assert.equal(result.review.total,10);
+});
