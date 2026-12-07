@@ -1,0 +1,54 @@
+/* global process */
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname, sep } from 'node:path';
+const {chromium}=await import(process.env.BLACKBOX_PLAYWRIGHT_MODULE||'playwright');
+const root=resolve('experience');
+const type={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const server=createServer(async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/'||url.pathname==='/index.html'){res.setHeader('Content-Type','text/html');res.end('<h1>LIVE HOME — not cached</h1>');return;}
+  if(url.pathname==='/api/private'){res.setHeader('Content-Type','application/json');res.end('{"private":"fixture-only"}');return;}
+  if(!url.pathname.startsWith('/experience/')){res.writeHead(404).end();return;}
+  const file=resolve(root,url.pathname.slice('/experience/'.length)||'index.html');
+  if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+  try{const data=await readFile(file);res.setHeader('Content-Type',type[extname(file)]||'application/octet-stream');if(file.endsWith('/sw.mjs'))res.setHeader('Service-Worker-Allowed','/');res.end(data);}catch{res.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin='http://127.0.0.1:'+server.address().port;
+let browser;
+try{
+ browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+ for(const width of [320,390,1440]){
+  const ctx=await browser.newContext({viewport:{width,height:844},serviceWorkers:'allow'});
+  try{
+   const page=await ctx.newPage(),errors=[];page.on('pageerror',error=>errors.push(error.message));
+   await page.goto(origin+'/experience/index.html');
+   await page.getByRole('button',{name:'كيف أبدأ؟'}).click();
+   assert.match(await page.locator('#hint-answer').innerText(),/ابدأ/);
+   await page.locator('#preview-season').selectOption('ramadan');
+   assert.equal(await page.locator('link[data-experience-season]').getAttribute('href'),'/experience/season-ramadan.svg');
+   await page.locator('#preview-season').selectOption('none');
+   assert.equal(await page.locator('link[data-experience-season]').count(),0);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.locator('#prepare-offline').click();
+   await page.waitForFunction(()=>document.getElementById('install-status').textContent.startsWith('تم تجهيز'),{},{timeout:20000});
+   await page.reload();
+   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+   assert.equal(await page.evaluate(async()=>{const r=await fetch('/api/private');return (await r.json()).private;}),'fixture-only');
+   const cached=await page.evaluate(async()=>{const names=await caches.keys();return Promise.all(names.map(async n=>({name:n,paths:(await (await caches.open(n)).keys()).map(r=>new URL(r.url).pathname)})));});
+   assert.deepEqual(cached,[{name:'blackbox-public-guide-v1',paths:['/experience/offline.html']}]);
+   await ctx.setOffline(true);
+   await page.goto(origin+'/experience/offline.html');
+   assert.match(await page.locator('h1').innerText(),/دليل التدريب دون اتصال/);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.goto(origin+'/');assert.match(await page.locator('h1').innerText(),/دليل التدريب دون اتصال/);
+   assert.equal(await page.evaluate(async()=>{try{await fetch('/api/private');return false;}catch{return true;}}),true);
+   const account=await ctx.newPage();
+   await assert.rejects(account.goto(origin+'/?view=account'));
+   await account.close();assert.deepEqual(errors,[]);
+   console.log('PASS Smart Experience '+width+'px: public guide offline, private API and account uncached, seasonal preview, no overflow');
+  }finally{await ctx.close();}
+ }
+}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
