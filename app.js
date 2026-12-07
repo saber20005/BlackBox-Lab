@@ -2,6 +2,7 @@ import { tracks, errors } from './data.js';
 import { stageKey, isStageDone, isStageOpen, countTrackDone, countStages, countAvailableChecks, countCompleted, countChecks, countDocumented, listJournalEntries } from './assets/modules/training/progress-selectors.js';
 import { curriculumGroups } from './assets/modules/training/curriculum.js';
 import { appIcon, mountAppNavigation } from './assets/modules/navigation/app-navigation.js';
+import { createNavigationPositionMemory } from './assets/modules/navigation/navigation-position-memory.js';
 import { readBbPreferences, saveBbPreferences, applyBbPreferences, normalizeBbPreferences, applyBbPreset, BB_UI_DEFAULTS } from './assets/modules/preferences/ui-preferences.js';
 import { renderBbStudio } from './assets/modules/preferences/ui-studio.js';
 import { createTrainingReportHtml } from './assets/modules/reports/training-report.js';
@@ -76,7 +77,7 @@ const titles = { home: 'تدريبي', welcome: 'الجولة التعريفية
 const content = document.getElementById('content');
 let appNavigation;
 let renderedNavigationURL;
-const navigationPositions = new Map();
+const navigationPositions = createNavigationPositionMemory({ document, window, content, escapeSelector: value => CSS.escape(value) });
 const trackById = id => tracks.find(track => track.id === id);
 const isDone = (id, index) => isStageDone(state, id, index);
 const stageOpen = (id, index) => isStageOpen(state, id, index);
@@ -186,25 +187,8 @@ function closeWorkspaceTools() {
   const tools = document.getElementById('workspace-tools');
   if (tools) tools.open = false;
 }
-function rememberNavigationPosition() {
-  if (!renderedNavigationURL) return;
-  const active = document.activeElement;
-  const button = active?.closest?.('[data-open],[data-track],[data-view],[data-nav]');
-  const focus = active?.id ? { id: active.id } : button ? Object.fromEntries(['data-open','data-stage','data-track','data-view','data-nav'].filter(key => button.hasAttribute(key)).map(key => [key, button.getAttribute(key)])) : null;
-  navigationPositions.set(renderedNavigationURL, { top: window.scrollY, focus });
-}
-function restoreNavigationPosition() {
-  const saved = navigationPositions.get(window.location.href);
-  if (!saved) return;
-  let target;
-  if (saved.focus?.id) target = document.getElementById(saved.focus.id);
-  else if (saved.focus) {
-    const selector = Object.entries(saved.focus).map(([key,value]) => `[${key}="${CSS.escape(value)}"]`).join('');
-    if (selector) target = content.querySelector(selector) || document.querySelector(selector);
-  }
-  target?.focus({ preventScroll: true });
-  window.scrollTo({ top: saved.top, behavior: 'instant' });
-}
+function rememberNavigationPosition() { navigationPositions.remember(renderedNavigationURL); }
+function restoreNavigationPosition() { navigationPositions.restore(window.location.href); }
 function applyLocation() {
   rememberNavigationPosition();
   appNavigation?.close(false);
