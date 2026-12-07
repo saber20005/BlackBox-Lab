@@ -78,5 +78,22 @@ export function assessEvidence(selection, timeline, conclusion){
  const chronological=positions.every((id,index)=>id===expected[index])&&timeline.every((id,index)=>index===0||EVIDENCE_EVENTS.findIndex(e=>e.id===timeline[index-1])<EVIDENCE_EVENTS.findIndex(e=>e.id===id));
  const order=chronological?Math.floor(positions.length*15/sequence.length):0;
  const analysis=order+(conclusion==='suspected'?10:0);
- return Object.freeze({evidence,analysis,subtotal:evidence+analysis,max:50,complete:hits===required.size&&positions.length===sequence.length&&chronological&&conclusion==='suspected',missing:required.size-hits,chronological,verified:false,credentialEligible:false});
+ const core=['E02','E06','E07'];
+ const essentialComplete=chronological&&conclusion==='suspected'&&core.every(id=>timeline.includes(id))&&['E04','E05'].some(id=>timeline.includes(id));
+ return Object.freeze({evidence,analysis,essentialComplete,subtotal:evidence+analysis,max:50,complete:hits===required.size&&positions.length===sequence.length&&chronological&&conclusion==='suspected',missing:required.size-hits,chronological,verified:false,credentialEligible:false});
+}
+
+// Deliberately unsigned, public exercise answers only. No scores, identity,
+// free text, tokens, dates or credentials. Recompute locally after import.
+const transferVersion='JM-001.answers.v1';
+export function exportEvidenceAnswers(selection,timeline,conclusion){
+ assessEvidence(selection,timeline,conclusion);
+ return JSON.stringify({version:transferVersion,selection:[...selection],timeline:[...timeline],conclusion});
+}
+export function importEvidenceAnswers(raw){
+ if(typeof raw!=='string'||raw.length>512)throw new TypeError('Invalid answer packet size');
+ const p=JSON.parse(raw);
+ if(!p||Object.getPrototypeOf(p)!==Object.prototype||Object.keys(p).sort().join(',')!=='conclusion,selection,timeline,version'||p.version!==transferVersion)throw new TypeError('Invalid answer packet');
+ const assessment=assessEvidence(p.selection,p.timeline,p.conclusion);
+ return Object.freeze({selection:Object.freeze([...p.selection]),timeline:Object.freeze([...p.timeline]),conclusion:p.conclusion,assessment});
 }

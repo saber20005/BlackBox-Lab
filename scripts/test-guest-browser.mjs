@@ -1110,9 +1110,24 @@ try {
       await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
       for(const cmd of ['check old-employee','revoke employee','check old-employee','check other-user']){await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();}
       await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
-      for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.locator('input[value='+id+']').check();
-      for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.getByRole('button',{name:'أضف '+id,exact:true}).click();
-      await page.locator('#conclusion').selectOption('suspected');await page.getByRole('button',{name:'راجع الأدلة والتحليل'}).click();
+      if(viewport.width===320){
+        for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.locator('input[value='+id+']').check();
+        for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.getByRole('button',{name:'أضف '+id,exact:true}).click();
+        await page.locator('#conclusion').selectOption('suspected');
+      }else{
+        await page.getByText('استيراد إجابات الأدلة من CyberTrace',{exact:true}).click();
+        const ids=['E01','E02','E03','E04','E05','E06','E07'];
+        const packet={version:'JM-001.answers.v1',selection:ids,timeline:ids,conclusion:'suspected'};
+        await page.locator('#evidence-packet').fill(JSON.stringify({...packet,score:100}));
+        await page.getByRole('button',{name:'تحميل الإجابات للمراجعة'}).click();
+        assert.match(await page.locator('#feedback').innerText(),/غير صالحة/);
+        assert.equal(await page.locator('#progress').evaluate(n=>n.value),3);
+        await page.locator('#evidence-packet').fill(JSON.stringify(packet));
+        await page.getByRole('button',{name:'تحميل الإجابات للمراجعة'}).click();
+        assert.equal(await page.locator('#evidence-packet').inputValue(),'');
+        assert.equal(await page.locator('#progress').evaluate(n=>n.value),3);
+      }
+      await page.getByRole('button',{name:'راجع الأدلة والتحليل'}).click();
       await page.getByRole('button',{name:'انتقل إلى التقرير'}).click();
       for(const k of ['scope','evidence','analysis','response'])await page.locator('#report-'+k).fill('Synthetic training report section for browser verification.');
       for(const c of await page.locator('#stage-body input[type=checkbox]').all())await c.check();

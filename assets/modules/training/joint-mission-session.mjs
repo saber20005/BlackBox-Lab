@@ -19,7 +19,7 @@ export function createJointMissionSession(){
    requireStage('terminal');const r=terminal.run(command);
    terminalDone=terminalTasks.filter(id=>r.completed.includes(id)).length;
    marks.tools=terminalDone*2;
-   if(terminalDone===5){stages.terminal=true;room.start();}
+   if(['cd','cat','grep'].every(id=>r.completed.includes(id))){stages.terminal=true;room.start();}
    return {output:r.output,clear:r.clear,completed:terminalDone,total:5,review:snapshot()};
   },
   containmentCommand(command){
@@ -32,7 +32,7 @@ export function createJointMissionSession(){
   submitEvidence(selection,timeline,conclusion){
    requireStage('evidence');const r=assessEvidence(selection,timeline,conclusion);
    marks.evidence=r.evidence;marks.analysis=r.analysis;
-   if(r.complete){stages.evidence=true;stages.analysis=true;}
+   if(r.essentialComplete){stages.evidence=true;stages.analysis=true;}
    return {assessment:r,review:snapshot()};
   },
   submitReport(fields,checks){
@@ -41,7 +41,7 @@ export function createJointMissionSession(){
    if(!reportFields.every(k=>Object.hasOwn(fields,k)&&typeof fields[k]==='string'&&fields[k].trim().length>=20&&fields[k].length<=1200&&Object.hasOwn(checks,k)&&typeof checks[k]==='boolean'))throw new TypeError('Complete all four report fields');
    // User-attested rubric, not automatic semantic grading. No verified score.
    marks.report=reportFields.filter(k=>checks[k]).length*5;
-   stages.report=reportFields.every(k=>checks[k]);
+   stages.report=checks.scope&&checks.response;
    return snapshot();
   }
  };
