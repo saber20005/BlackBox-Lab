@@ -25,7 +25,7 @@ export function createJointMissionSession(){
   containmentCommand(command){
    requireStage('containment');const r=room.execute(command);
    if(r.error)return {error:r.error,review:snapshot()};
-   roomDone=r.state.completed;marks.tools=10+roomDone*5;
+   roomDone=r.state.completed;marks.tools=terminalDone*2+roomDone*5;
    if(roomDone===4){stages.containment=true;room.stop();}
    return {row:r.row,completed:roomDone,total:4,review:snapshot()};
   },
