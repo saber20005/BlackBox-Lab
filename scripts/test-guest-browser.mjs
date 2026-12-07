@@ -1135,12 +1135,30 @@ try {
       assert.deepEqual(typed,{direction:'ltr',align:'left'});
       await page.locator('#command').fill('');
       assert.equal(await page.locator('#command').evaluate(el=>getComputedStyle(el).direction),'rtl');
-      for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
+      const compact=await page.locator('#output').evaluate(el=>({height:el.getBoundingClientRect().height,scroll:getComputedStyle(el).overflowY}));
+      assert.equal(compact.scroll,'auto');
+      if(viewport.width<=760)assert(compact.height>=128&&compact.height<=180,'compact mobile output: '+JSON.stringify(compact));else assert.equal(compact.height,290);
+      const shortcuts=await page.locator('.shortcuts').evaluate(el=>({direction:getComputedStyle(el).direction,buttons:[...el.querySelectorAll('button')].map(b=>({text:b.textContent,left:b.getBoundingClientRect().left,top:b.getBoundingClientRect().top,height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}))}));
+      assert.equal(shortcuts.direction,'ltr');assert.deepEqual(shortcuts.buttons.map(b=>b.text),['help','pwd','ls','cd','cat','grep']);
+      assert(shortcuts.buttons.every(b=>b.height>=44&&b.width>=44),'shortcut touch targets');
+      assert(shortcuts.buttons.slice(1).every((b,i)=>b.top>shortcuts.buttons[i].top+1||b.left>shortcuts.buttons[i].left),'left-to-right within each wrapped row');
+      assert.equal(await page.locator('.shortcuts #reset').count(),0);
+      assert.equal(await page.locator('.next-task #task-progress').count(),1);
+      assert.equal(await page.locator('#task-progress').count(),1);
+      assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),0);
+      await page.locator('.shortcuts [data-command="pwd"]').click();
+      assert.equal(await page.locator('#command').inputValue(),'pwd');
+      await page.locator('#terminal-form button').click();
+      assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),1);
+      assert.match(await page.locator('#progress-label').innerText(),/1 \/ 5/);
+      assert.match(await page.locator('#terminal-next-task').innerText(),/اعرض/);
+      for(const cmd of ['ls','cd lab','cat README.txt','grep FAILED logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
       assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),5);
       assert.match(await page.locator('#output').innerText(),/login FAILED/);
       await page.locator('#reset').click();assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-      console.log('PASS Arabic maintenance standalone '+viewport.width+'px: '+JSON.stringify({pro,terminal}));
+      assert.match(await page.locator('#progress-label').innerText(),/0 \/ 5/);
+      console.log('PASS Arabic maintenance standalone '+viewport.width+'px: '+JSON.stringify({pro,terminal,compact,shortcuts}));
     }finally{await ctx.close();}
   }
   report.interactiveOnboardingVerified=true;
