@@ -18,7 +18,7 @@ const testConfig = `export const accountConfig = Object.freeze(${JSON.stringify(
   grading: { enabled: false, appCheckSiteKey: '' }, firebase: {}, emulators: null,
 })});`;
 const mime = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.zip': 'application/zip', '.txt': 'text/plain; charset=utf-8',
   '.csv': 'text/csv; charset=utf-8', '.eml': 'message/rfc822',
@@ -1098,6 +1098,30 @@ try {
       assert.deepEqual(errors,[]);
       assert.deepEqual(external,[]);
       console.log('PASS Purple Team Lab Engine '+viewport.width+'px: filtering, local evidence validation, safe links and lab switching');
+    }finally{await ctx.close();}
+  }
+  for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]){
+    const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[],external=[];
+    page.on('pageerror',e=>errors.push(e.message));await ctx.route('**/*',route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort();});
+    try{
+      await navigate(page,'/training-kit/joint-mission/index.html');
+      await page.getByRole('button',{name:'أوافق على النطاق وأبدأ'}).click();
+      for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log']){await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();}
+      await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
+      for(const cmd of ['check old-employee','revoke employee','check old-employee','check other-user']){await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();}
+      await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
+      for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.locator('input[value='+id+']').check();
+      for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.getByRole('button',{name:'أضف '+id,exact:true}).click();
+      await page.locator('#conclusion').selectOption('suspected');await page.getByRole('button',{name:'راجع الأدلة والتحليل'}).click();
+      await page.getByRole('button',{name:'انتقل إلى التقرير'}).click();
+      for(const k of ['scope','evidence','analysis','response'])await page.locator('#report-'+k).fill('Synthetic training report section for browser verification.');
+      for(const c of await page.locator('#stage-body input[type=checkbox]').all())await c.check();
+      await page.getByRole('button',{name:'مراجعة التقرير النهائي'}).click();assert.match(await page.locator('#marks').innerText(),/100 \/ 100/);
+      assert.equal(await page.locator('#progress').evaluate(n=>n.value),6);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+      await page.getByRole('button',{name:'إعادة المهمة ومسح المحاولة'}).click();assert.equal(await page.locator('#progress').evaluate(n=>n.value),0);
+      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS JM-001 operations room '+viewport.width+'px: engines, evidence, report, reset, no storage or network');
     }finally{await ctx.close();}
   }
   report.interactiveOnboardingVerified=true;

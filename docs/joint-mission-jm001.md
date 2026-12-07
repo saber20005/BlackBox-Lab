@@ -13,3 +13,6 @@ Six ordered stages: brief, terminal, containment, evidence, analysis, report. On
 
 ## Evidence room draft
 The evidence module mirrors the existing PT-002 synthetic replay exactly, with stable E01–E07 IDs. The evidence/analysis portion grades selection, chronology and calibrated uncertainty (50 points maximum); written explanations, practical tools and final report are not automatically graded. No claim of full mission completion. CyberTrace exposes a session-only optional preview within existing journeys; closing it discards the attempt. No account, XP, certificate or cloud writes. Both branches require fresh CI and browser acceptance before release.
+
+## Operations room draft
+Local six-stage practice route uses existing terminal and containment engines. Practical marks derive from actual local simulation milestones (10+20); evidence and analysis reuse the historical replay rubric (50); report is a four-part self-reviewed rubric (20), not semantic grading. CyberTrace room is independently accessible; no shared session, persistence, or remote grade transfer. Pagehide/reset clears session. The entire room is a preview and must pass fresh browser/CI and P0 gates before publication.
