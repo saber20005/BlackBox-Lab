@@ -11,7 +11,8 @@ export function createAssistantPilot({enabled=false,authorize,reserveQuota,gener
  return async function requestAssistant(request,credentials){
   if(enabled!==true||typeof authorize!=='function'||typeof reserveQuota!=='function'||typeof generate!=='function')return fail('disabled');
   if(!request||Object.getPrototypeOf(request)!==Object.prototype||Object.keys(request).length!==3||
-     !Object.keys(request).every(k=>['site','context','intent'].includes(k))||!Object.hasOwn(CONTEXTS,request.context)||
+     !Object.keys(request).every(k=>['site','context','intent'].includes(k))||
+     !['site','context','intent'].every(k=>typeof request[k]==='string')||!Object.hasOwn(CONTEXTS,request.context)||
      CONTEXTS[request.context].site!==request.site||!INTENTS.has(request.intent))return fail('invalid-request');
   try{
    // authorize must verify Firebase ID token AND App Check server-side; never trust the client.
