@@ -13,7 +13,12 @@ if(!process.env.FIRESTORE_EMULATOR_HOST){test('assistant quota requires local em
  before(()=>{app=initializeApp({projectId:'demo-blackbox-account-tests'},'assistant-quota-tests');db=getFirestore(app);});
  after(async()=>{if(app)await deleteApp(app);});
  test('real Firestore transaction cannot exceed user or site daily cap under concurrency',async()=>{
-  const time=Date.UTC(2098,0,1),site='blackbox';
+  // The rules suite seeds 2098-01-01 in this same emulator project.
+  // Keep the concurrency fixture on a separate UTC day and require an empty start.
+  const time=Date.UTC(2098,0,2),site='blackbox';
+  const day=new Date(time).toISOString().slice(0,10);
+  const globalRef=db.doc(`assistantQuotaV1/${site}_${day}_site`);
+  assert.equal((await globalRef.get()).exists,false,'quota fixture must start empty');
   const reserve=createAssistantQuota({db,site,perUserDaily:2,siteDaily:4,now:()=>time});
   const attempt=uid=>reserve({uid,site});
   const settled=await Promise.allSettled(Array.from({length:8},()=>attempt('test-a')));
@@ -24,7 +29,7 @@ if(!process.env.FIRESTORE_EMULATOR_HOST){test('assistant quota requires local em
   let n=other.filter(x=>x.status==='fulfilled'&&x.value===true).length;
   assert(n<=2);while(n<2){assert.equal(await attempt('fill-'+n),true);n++;}
   assert.equal(await attempt('test-z'),false);
-  const global=(await db.doc('assistantQuotaV1/blackbox_2098-01-01_site').get()).data();
-  assert.deepEqual(global,{day:'2098-01-01',count:4});
+  const global=(await globalRef.get()).data();
+  assert.deepEqual(global,{day,count:4});
  });
 }
