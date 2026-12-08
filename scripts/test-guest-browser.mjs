@@ -1138,15 +1138,15 @@ try {
       const compact=await page.locator('#output').evaluate(el=>({height:el.getBoundingClientRect().height,scroll:getComputedStyle(el).overflowY}));
       assert.equal(compact.scroll,'auto');
       if(viewport.width<=760)assert(compact.height>=128&&compact.height<=180,'compact mobile output: '+JSON.stringify(compact));else assert.equal(compact.height,290);
-      const shortcuts=await page.locator('.shortcuts').evaluate(el=>({direction:getComputedStyle(el).direction,buttons:[...el.querySelectorAll('button')].map(b=>({text:b.textContent,left:b.getBoundingClientRect().left,top:b.getBoundingClientRect().top,height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}))}));
+      const shortcuts=await page.getByRole('group',{name:'مساعدة في كتابة الأوامر',exact:true}).evaluate(el=>({direction:getComputedStyle(el).direction,buttons:[...el.querySelectorAll('button')].map(b=>({text:b.textContent,left:b.getBoundingClientRect().left,top:b.getBoundingClientRect().top,height:b.getBoundingClientRect().height,width:b.getBoundingClientRect().width}))}));
       assert.equal(shortcuts.direction,'ltr');assert.deepEqual(shortcuts.buttons.map(b=>b.text),['help','pwd','ls','cd','cat','grep']);
       assert(shortcuts.buttons.every(b=>b.height>=44&&b.width>=44),'shortcut touch targets');
       assert(shortcuts.buttons.slice(1).every((b,i)=>b.top>shortcuts.buttons[i].top+1||b.left>shortcuts.buttons[i].left),'left-to-right within each wrapped row');
-      assert.equal(await page.locator('.shortcuts #reset').count(),0);
+      assert.equal(await page.getByRole('group',{name:'مساعدة في كتابة الأوامر',exact:true}).locator('#reset').count(),0);
       assert.equal(await page.locator('.next-task #task-progress').count(),1);
       assert.equal(await page.locator('#task-progress').count(),1);
       assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),0);
-      await page.locator('.shortcuts [data-command="pwd"]').click();
+      await page.getByRole('group',{name:'مساعدة في كتابة الأوامر',exact:true}).locator('[data-command="pwd"]').click();
       assert.equal(await page.locator('#command').inputValue(),'pwd');
       await page.locator('#terminal-form button').click();
       assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),1);

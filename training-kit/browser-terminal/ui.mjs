@@ -1,4 +1,9 @@
 import {createTerminal,nextTerminalTask} from "../../assets/modules/training/browser-terminal.mjs";
+import {getTutorContext,getTutorHint} from "../../experience/context-tutor.mjs";
+const tutor=document.querySelector("#context-tutor"), tutorContext=document.querySelector("#tutor-context"), tutorAnswer=document.querySelector("#tutor-answer");
+let tutorStep=null;
+function updateTutor(step){const context=getTutorContext("blackbox",step);if(tutorStep!==step){tutorStep=step;tutor.open=false;tutorAnswer.textContent="";}tutor.hidden=!context;tutorContext.textContent=context?.label??"";}
+for(const button of tutor.querySelectorAll("[data-tutor-intent]"))button.addEventListener("click",()=>{tutorAnswer.textContent=getTutorHint("blackbox",tutorStep,button.dataset.tutorIntent)??"";});
 const form=document.querySelector("#terminal-form"), input=document.querySelector("#command"), output=document.querySelector("#output"), progress=document.querySelector("#task-progress"), prompt=document.querySelector("#prompt");
 let terminal=createTerminal();
 let activeTask=null;
@@ -17,11 +22,13 @@ function render(state){
   document.querySelector("#terminal-next-task").textContent=next?next[1]:"أنهيت المهام الخمس. يمكنك متابعة التحقيق الدفاعي أو العودة إلى مركز المختبرات.";
   document.querySelector("#terminal-hint-command").textContent=next?.[2]??"";
   hint.hidden=!next;
+  updateTutor(key);
   if(next)document.querySelector('[data-task="'+key+'"]').setAttribute("aria-current","step");
   progress.value=completed.size;
   document.querySelector("#progress-label").textContent=completed.size+" / 5 مهام"+(completed.size===5?" — أنهيت التمرين التعليمي!":"");
 }
 function reset(){
+  tutorStep=null; tutor.open=false; tutorAnswer.textContent="";
   terminal=createTerminal(); output.replaceChildren(); input.value="";
   write("BLACKBOX training shell — simulated, read-only. Type help.");
   render({cwd:"/home/student",completed:[]});
