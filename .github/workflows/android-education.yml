@@ -1,0 +1,53 @@
+name: Android educational pilot
+on:
+  pull_request:
+    paths:
+      - 'mobile-education/**'
+      - '.github/workflows/android-education.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile-education
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Verify offline educational content
+        run: |
+          mkdir -p /tmp/education-test
+          javac -encoding UTF-8 -d /tmp/education-test app/src/main/java/dev/education/pilot/Lesson.java app/src/main/java/dev/education/pilot/Curriculum.java tests/CurriculumTest.java
+          java -cp /tmp/education-test dev.education.pilot.CurriculumTest
+      - name: Build APK and run lint
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify APK signature and permission boundary
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$apk" | tee /tmp/education-permissions.txt
+          if grep -Eq 'uses-permission' /tmp/education-permissions.txt; then echo 'Unexpected APK permission'; exit 1; fi
+          sha256sum "$apk" > app/build/outputs/apk/debug/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: education-android-debug
+          path: |
+            mobile-education/app/build/outputs/apk/debug/app-debug.apk
+            mobile-education/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
