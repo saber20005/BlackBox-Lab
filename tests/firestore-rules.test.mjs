@@ -540,4 +540,12 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     await assertFails(getDoc(doc(owner,'blackboxUsers/'+uid+'/verifiedPurpleAssessments/unknown')));
   });
 
+  test('assistant quota counters are inaccessible to every browser including admin claims',async()=>{
+    const path='assistantQuotaV1/blackbox_2098-01-01_site';
+    await environment.withSecurityRulesDisabled(async c=>setDoc(doc(c.firestore(),path),{day:'2098-01-01',count:4}));
+    for(const db of [environment.authenticatedContext('alice').firestore(),environment.authenticatedContext('alice',{admin:true}).firestore(),environment.unauthenticatedContext().firestore()]){
+      const ref=doc(db,path);await assertFails(getDoc(ref));await assertFails(getDocs(collection(db,'assistantQuotaV1')));await assertFails(setDoc(ref,{count:0}));await assertFails(updateDoc(ref,{count:0}));await assertFails(deleteDoc(ref));await assertFails(setDoc(doc(db,'assistantQuotaV1/forged'),{count:0}));
+    }
+  });
+
 }

@@ -32,6 +32,19 @@
           "value": "script-src 'self' https://www.gstatic.com/firebasejs/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://apis.google.com/js/ https://www.googletagmanager.com/gtag/; script-src-attr 'none'"
         }
       ]
+    },
+    {
+      "source": "/experience/sw.mjs",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
     }
   ]
 }
