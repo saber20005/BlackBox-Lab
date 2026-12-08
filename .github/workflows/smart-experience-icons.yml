@@ -2,7 +2,7 @@ name: Smart Experience icon artifacts
 on:
   pull_request:
     paths:
-      - 'experience/icon-192.svg'
+      - 'experience'
       - 'scripts/generate-experience-icons.mjs'
       - '.github/workflows/smart-experience-icons.yml'
   workflow_dispatch:
@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
