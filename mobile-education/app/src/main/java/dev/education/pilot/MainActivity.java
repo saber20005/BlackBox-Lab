@@ -10,6 +10,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.os.Build;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.*;
@@ -35,7 +39,36 @@ public final class MainActivity extends Activity {
  @Override protected void onSaveInstanceState(Bundle out){
   out.putInt("screen",screen);out.putInt("lesson",active);out.putIntArray("sequence",attempt.snapshot());super.onSaveInstanceState(out);
  }
- @Override public void onBackPressed(){if(screen!=HOME)showTab(screen>=LESSON?LIBRARY:HOME);else super.onBackPressed();}
+ private void navigateBack(){if(screen!=HOME)showTab(screen>=LESSON?LIBRARY:HOME);}
+ // Modern system gestures and three-button navigation use the platform dispatcher.
+ private BackRegistration backRegistration;
+ @android.annotation.TargetApi(33)
+ private static final class BackRegistration {
+  private final OnBackInvokedDispatcher dispatcher;
+  private final OnBackInvokedCallback callback;
+  BackRegistration(Activity activity,Runnable action){
+   dispatcher=activity.getOnBackInvokedDispatcher();callback=action::run;
+   dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
+  }
+  void close(){dispatcher.unregisterOnBackInvokedCallback(callback);}
+ }
+ private void updateBackRegistration(){
+  if(Build.VERSION.SDK_INT>=33){
+   if(screen!=HOME && backRegistration==null)backRegistration=new BackRegistration(this,this::navigateBack);
+   else if(screen==HOME && backRegistration!=null){backRegistration.close();backRegistration=null;}
+  }
+ }
+ // Key handling is confined to pre-Android 13, where the dispatcher does not exist.
+ @Override public boolean onKeyUp(int keyCode,KeyEvent event){
+  if(Build.VERSION.SDK_INT<33 && keyCode==KeyEvent.KEYCODE_BACK && screen!=HOME && event.isTracking() && !event.isCanceled()){
+   navigateBack();return true;
+  }
+  return super.onKeyUp(keyCode,event);
+ }
+ @Override protected void onDestroy(){
+  if(Build.VERSION.SDK_INT>=33 && backRegistration!=null){backRegistration.close();backRegistration=null;}
+  super.onDestroy();
+ }
  private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
  private GradientDrawable surface(int color,int radius,boolean outline){
   GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(outline)d.setStroke(dp(1),BORDER);return d;
@@ -61,6 +94,7 @@ public final class MainActivity extends Activity {
  }
  private void frame(int destination){
   screen=destination;
+  updateBackRegistration();
   LinearLayout root=column();root.setBackgroundColor(BG);
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);
   body=column();body.setPadding(dp(16),dp(10),dp(16),dp(16));
