@@ -1,8 +1,8 @@
 /* Shared presentation only. The legacy --green name remains the brand accent. */
 :root {
   color-scheme: dark;
-  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-sans: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Arabic', 'Cairo', ui-monospace, monospace;
   --bg: #0a1220;
   --sidebar-bg: #0d1726;
   --panel: #111e2e;
