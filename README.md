@@ -18,6 +18,8 @@ node --test functions/tests/*.test.mjs
 
 ## التشغيل
 
+ملفات تطبيق الويب القابل للتثبيت تُطوّر في [BlackBox-Lab-App](https://github.com/saber20005/BlackBox-Lab-app) وتُربط هنا كوحدة Git فرعية في `experience`. بعد تنزيل المستودع أو تحديثه، شغّل `git submodule update --init --recursive` لجلب نسخة التطبيق المثبّتة في إصدار الموقع.
+
 شغّل أي خادم ملفات ثابتة من مجلد المشروع، مثل:
 
 ```sh
