@@ -1,0 +1,9 @@
+# AI Mentor gateway candidate — not activated
+
+The new server-only `functions/assistant-gateway.mjs` implements the documented Vercel AI Gateway OpenAI-compatible Chat Completions endpoint, without dependencies, routes, environment reads or live calls. No default model: the owner must select and verify an exact text-capable model from the live catalog, verify support for max_tokens and provider retention, then configure a reviewed server-only approved model allowlist and restricted budgeted API key. The runtime's existing identity and atomic quota checks must precede the generator. Never call it directly with user-supplied content.
+
+Limits: fixed HTTPS URL, redirect rejected, one request (no application retries or tools), 256 requested output tokens, 600 character plain-text output, 16 KiB response-body cap, default 8-second deadline (maximum 10 seconds), generic errors. Aborting a request does not guarantee no provider charges. Format checks and tutor instructions are not a guarantee against unsafe advice or answer disclosure; independent Arabic educational safety evaluation and text-only rendering are required before activation.
+
+Activation remains blocked: approve model and budget in writing, verify actual Gateway budget and concurrent in-flight spend behavior, review retention/routing and no unexpected fallback, verify production Firebase Auth/App Check/IAM and rules, use verified Admin SDK runtime, address App Check replay and quota retention, verify deployment boundaries, test local tutor fallback and real-account isolation. No keys created, no model selected, no endpoint exposed, no spending, no Firebase changes. Tests use artificial HTTP responses and do not prove real provider compatibility.
+
+Sources: https://vercel.com/docs/ai-gateway/getting-started/text and https://vercel.com/docs/ai-gateway/observability-and-spend/budgets .
