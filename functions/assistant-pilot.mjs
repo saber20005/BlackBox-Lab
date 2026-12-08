@@ -7,13 +7,13 @@ const CONTEXTS=Object.freeze({
 });
 const INTENTS=new Set(['explain','hint','review-method']);
 const fail=code=>({ok:false,code});
-export function createAssistantPilot({enabled=false,authorize,reserveQuota,generate}={}){
+export function createAssistantPilot({enabled=false,site,authorize,reserveQuota,generate}={}){
  return async function requestAssistant(request,credentials){
-  if(enabled!==true||typeof authorize!=='function'||typeof reserveQuota!=='function'||typeof generate!=='function')return fail('disabled');
+  if(enabled!==true||!['blackbox','cybertrace'].includes(site)||typeof authorize!=='function'||typeof reserveQuota!=='function'||typeof generate!=='function')return fail('disabled');
   if(!request||Object.getPrototypeOf(request)!==Object.prototype||Object.keys(request).length!==3||
      !Object.keys(request).every(k=>['site','context','intent'].includes(k))||
      !['site','context','intent'].every(k=>typeof request[k]==='string')||!Object.hasOwn(CONTEXTS,request.context)||
-     CONTEXTS[request.context].site!==request.site||!INTENTS.has(request.intent))return fail('invalid-request');
+     request.site!==site||CONTEXTS[request.context].site!==request.site||!INTENTS.has(request.intent))return fail('invalid-request');
   try{
    // authorize must verify Firebase ID token AND App Check server-side; never trust the client.
    const identity=await authorize(credentials,request.site);
