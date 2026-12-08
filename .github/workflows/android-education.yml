@@ -39,14 +39,15 @@ jobs:
       - name: Verify offline educational content
         run: |
           mkdir -p /tmp/education-test
-          javac -encoding UTF-8 -d /tmp/education-test app/src/main/java/dev/education/pilot/Lesson.java app/src/main/java/dev/education/pilot/Curriculum.java tests/CurriculumTest.java
+          javac -encoding UTF-8 -d /tmp/education-test app/src/main/java/dev/education/pilot/Lesson.java app/src/main/java/dev/education/pilot/Curriculum.java app/src/main/java/dev/education/pilot/MobileContent.java app/src/main/java/dev/education/pilot/Practice.java tests/CurriculumTest.java tests/PracticeTest.java
           java -cp /tmp/education-test dev.education.pilot.CurriculumTest
+          java -cp /tmp/education-test dev.education.pilot.PracticeTest
       - name: Build APK and run lint
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
       - name: Verify APK signature and permission boundary
         run: |
           apk=app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk"
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump permissions "$apk" | tee /tmp/education-permissions.txt
           if grep -Eq 'uses-permission' /tmp/education-permissions.txt; then echo 'Unexpected APK permission'; exit 1; fi
