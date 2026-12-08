@@ -65,3 +65,17 @@ export function createTerminal() {
     }
   };
 }
+
+/** Next learning task with a valid hint for the learner's current virtual directory. */
+export function nextTerminalTask({cwd, completed}) {
+  const home = "/home/student", lab = home + "/lab";
+  const done = new Set(completed);
+  const tasks = [
+    ["pwd", "حدد مسار العمل الحالي.", "pwd"],
+    ["ls", "اعرض محتويات مجلد المستخدم.", cwd === home ? "ls" : "ls ~"],
+    ["cd", "انتقل إلى مجلد التدريب lab.", cwd === home ? "cd lab" : "cd ~/lab"],
+    ["cat", "اقرأ تعليمات المختبر.", cwd === lab ? "cat README.txt" : "cat ~/lab/README.txt"],
+    ["grep", "استخرج محاولات الدخول الفاشلة من السجل.", cwd === lab ? "grep FAILED logs/auth.log" : "grep FAILED ~/lab/logs/auth.log"]
+  ];
+  return tasks.find(([id]) => !done.has(id)) ?? null;
+}

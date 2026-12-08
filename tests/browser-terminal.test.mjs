@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createTerminal} from "../assets/modules/training/browser-terminal.mjs";
+import {createTerminal,nextTerminalTask} from "../assets/modules/training/browser-terminal.mjs";
 test("five beginner tasks complete using valid commands",()=>{
  const t=createTerminal();
  assert.equal(t.run("pwd").output,"/home/student");
@@ -28,4 +28,28 @@ test("command and argument bounds",()=>{
  const t=createTerminal();assert.match(t.run("x".repeat(257)).output,/طويل/);
  assert.deepEqual(t.run("pwd extra").completed,[]);
  assert.match(t.run("grep MISSING lab/logs/auth.log").output,/لا توجد/);
+});
+test("guided hints remain valid even after leaving the expected directory",()=>{
+ const t=createTerminal();
+ let state=t.run("cd /");
+ while(state.completed.length<5){
+   const task=nextTerminalTask(state);
+   assert.ok(task);
+   const [id,,command]=task;
+   const result=t.run(command);
+   assert.ok(result.completed.includes(id),command);
+   state=t.run("cd /");
+ }
+ assert.equal(nextTerminalTask(state),null);
+});
+test("guidance retains short relative commands in the expected directory",()=>{
+ const t=createTerminal();
+ let state=t.run("pwd");
+ assert.equal(nextTerminalTask(state)[2],"ls");
+ state=t.run("ls");
+ assert.equal(nextTerminalTask(state)[2],"cd lab");
+ state=t.run("cd lab");
+ assert.equal(nextTerminalTask(state)[2],"cat README.txt");
+ state=t.run("cat README.txt");
+ assert.equal(nextTerminalTask(state)[2],"grep FAILED logs/auth.log");
 });
