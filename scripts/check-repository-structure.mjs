@@ -10,7 +10,7 @@ const nice = p => relative(root, p).split(sep).join("/");
 const errors = [];
 
 const mustRemain = [
-  "index.html", "app.js", "labs.html", "pro.html", "mission-mode.html",
+  "index.html", "experience/manifest.webmanifest", "app.js", "labs.html", "pro.html", "mission-mode.html",
   "portfolio.html", "certificates.html", "training-guide.html", "vm-report.html", "firebase.json",
   "firestore.rules", "functions/index.js", "functions/soc-verified-service.js",
   "training-kit/blackbox-defense/analyze.py", "docs/repository-map.md", "docs/README.md",
