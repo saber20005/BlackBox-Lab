@@ -40,3 +40,8 @@ test('deadline aborts upstream and never retries',async()=>{
  }});
  await assert.rejects(run(input),{message:'Gateway unavailable'});assert.equal(calls,1);
 });
+
+test('reject forbidden control characters without disabling lint',async()=>{
+ for(const code of [0,8,11,12,14,31,127])await assert.rejects(fixture(async()=>json(completion('a'+String.fromCharCode(code)+'b')))(input),/Gateway unavailable/);
+ assert.equal(await fixture(async()=>json(completion('راجع المفهوم.\nثم طبّق الخطوة.')))(input),'راجع المفهوم.\nثم طبّق الخطوة.');
+});

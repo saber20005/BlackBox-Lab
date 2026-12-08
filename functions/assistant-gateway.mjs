@@ -55,7 +55,7 @@ export function createGatewayGenerator({site,model,approvedModels,apiKey,timeout
       message.refusal||typeof message.content!=='string')throw Error('Gateway unavailable');
    const answer=message.content.trim();
    // Output is plain text only. This is format validation, not proof of semantic safety.
-   if(!answer||answer.length>600||/[<>\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(answer)||/https?:\/\/|```/i.test(answer))throw Error('Gateway unavailable');
+   if(!answer||answer.length>600||/[<>]/.test(answer)||Array.from(answer).some(char=>{const n=char.charCodeAt(0);return (n<32&&n!==9&&n!==10&&n!==13)||n===127;})||/https?:\/\/|```/i.test(answer))throw Error('Gateway unavailable');
    return answer;
   }catch{throw Error('Gateway unavailable');}
   finally{clearTimeout(timer);}
