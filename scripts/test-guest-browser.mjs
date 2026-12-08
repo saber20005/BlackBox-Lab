@@ -1161,6 +1161,61 @@ try {
       console.log('PASS Arabic maintenance standalone '+viewport.width+'px: '+JSON.stringify({pro,terminal,compact,shortcuts}));
     }finally{await ctx.close();}
   }
+  for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]){
+    const ctx=await browser.newContext({viewport});const page=await ctx.newPage();const errors=[],external=[];
+    page.on('pageerror',e=>errors.push(e.message));await ctx.route('**/*',route=>{if(new URL(route.request().url()).origin===origin)return route.continue();external.push(route.request().url());return route.abort();});
+    try{
+      await navigate(page,'/training-kit/joint-mission/index.html');
+      await page.getByRole('button',{name:'أوافق على النطاق وأبدأ'}).click();
+      const runMissionCommand=async cmd=>{await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();};
+      if(viewport.width===320){
+        await page.getByText('أمر مناسب لمجلدك الحالي',{exact:true}).click();
+        await runMissionCommand('cd /');
+        for(const cmd of ['pwd','ls ~','cd ~/lab','cat ~/lab/README.txt','grep FAILED ~/lab/logs/auth.log']){
+          assert.equal(await page.locator('#jm-terminal-next-hint').innerText(),cmd);
+          await runMissionCommand(cmd);
+          if(cmd==='pwd'){await runMissionCommand('clear');assert.equal(await page.locator('#output').innerText(),'—');}
+          if(!cmd.startsWith('grep'))await runMissionCommand('cd /');
+        }
+        assert.match(await page.locator('#jm-terminal-next-task').innerText(),/اكتملت المهام الأساسية/);
+      }else{
+        for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log'])await runMissionCommand(cmd);
+      }
+      await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
+      for(const cmd of ['check old-employee','revoke employee','check old-employee','check other-user']){await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();}
+      await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
+      if(viewport.width===320){
+        for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.locator('input[value='+id+']').check();
+        for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.getByRole('button',{name:'أضف '+id,exact:true}).click();
+        await page.locator('#conclusion').selectOption('suspected');
+      }else{
+        await page.getByText('استيراد إجابات الأدلة من CyberTrace',{exact:true}).click();
+        const ids=['E01','E02','E03','E04','E05','E06','E07'];
+        const packet={version:'JM-001.answers.v1',selection:ids,timeline:ids,conclusion:'suspected'};
+        await page.locator('#evidence-packet').fill(JSON.stringify({...packet,score:100}));
+        await page.getByRole('button',{name:'تحميل الإجابات للمراجعة'}).click();
+        assert.match(await page.locator('#feedback').innerText(),/غير صالحة/);
+        assert.equal(await page.locator('#progress').evaluate(n=>n.value),3);
+        await page.locator('#evidence-packet').fill(JSON.stringify(packet));
+        await page.getByRole('button',{name:'تحميل الإجابات للمراجعة'}).click();
+        assert.equal(await page.locator('#evidence-packet').inputValue(),'');
+        assert.equal(await page.locator('#progress').evaluate(n=>n.value),3);
+      }
+      await page.getByRole('button',{name:'راجع الأدلة والتحليل'}).click();
+      await page.getByRole('button',{name:'انتقل إلى التقرير'}).click();
+      for(const k of ['scope','evidence','analysis','response'])await page.locator('#report-'+k).fill('Synthetic training report section for browser verification.');
+      for(const c of await page.locator('#stage-body input[type=checkbox]').all())await c.check();
+      await page.getByRole('button',{name:'مراجعة التقرير النهائي'}).click();assert.match(await page.locator('#marks').innerText(),/100 \/ 100/);
+      assert.equal(await page.locator('#progress').evaluate(n=>n.value),6);
+      assert.equal(await page.locator('#final-report p').count(),4);
+      assert.match(await page.locator('#final-report').innerText(),/Synthetic training report section/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+      await page.getByRole('button',{name:'إعادة المهمة ومسح المحاولة'}).click();assert.equal(await page.locator('#progress').evaluate(n=>n.value),0);
+      assert.equal(await page.locator('#final-report').count(),0);
+      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log('PASS JM-001 operations room '+viewport.width+'px: engines, evidence, report, reset, no storage or network');
+    }finally{await ctx.close();}
+  }
   report.interactiveOnboardingVerified=true;
   console.log('PASS BLACKBOX first-visit mission simulation: VM network, allowlisted terminal, synthetic Nmap report, evidence, fresh replay, mobile 320/390/1440');
   const lifecycle = await promisify(execFile)(process.execPath, [resolve(root, 'scripts/test-training-plan-lifecycle.mjs')], {
