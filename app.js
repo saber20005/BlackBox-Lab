@@ -1,6 +1,8 @@
 import { tracks, errors } from './data.js';
+import { stageKey, isStageDone, isStageOpen, countTrackDone, countStages, countAvailableChecks, countCompleted, countChecks, countDocumented, listJournalEntries } from './assets/modules/training/progress-selectors.js';
 import { curriculumGroups } from './assets/modules/training/curriculum.js';
 import { appIcon, mountAppNavigation } from './assets/modules/navigation/app-navigation.js';
+import { createNavigationPositionMemory } from './assets/modules/navigation/navigation-position-memory.js';
 import { readBbPreferences, saveBbPreferences, applyBbPreferences, normalizeBbPreferences, applyBbPreset, BB_UI_DEFAULTS } from './assets/modules/preferences/ui-preferences.js';
 import { renderBbStudio } from './assets/modules/preferences/ui-studio.js';
 import { createTrainingReportHtml } from './assets/modules/reports/training-report.js';
@@ -75,17 +77,16 @@ const titles = { home: 'تدريبي', welcome: 'الجولة التعريفية
 const content = document.getElementById('content');
 let appNavigation;
 let renderedNavigationURL;
-const navigationPositions = new Map();
-const stageKey = (trackId, index) => `${trackId}-${index}`;
+const navigationPositions = createNavigationPositionMemory({ document, window, content, escapeSelector: value => CSS.escape(value) });
 const trackById = id => tracks.find(track => track.id === id);
-const isDone = (id, index) => Boolean(state.completed[stageKey(id, index)]);
-const stageOpen = (id, index) => index === 0 || isDone(id, index - 1);
-const trackDone = track => track.stages.filter((_, index) => isDone(track.id, index)).length;
-const allStages = tracks.reduce((sum, track) => sum + track.stages.length, 0);
-const allChecks = tracks.reduce((sum, track) => sum + track.stages.reduce((count, stage) => count + stage.check.length, 0), 0);
-const completedCount = () => tracks.reduce((sum, track) => sum + trackDone(track), 0);
-const checkedCount = () => Object.values(state.checks).reduce((sum, checks) => sum + checks.length, 0);
-const documentedCount = (progress = state) => new Set([...Object.keys(progress.notes), ...Object.keys(progress.results)].filter(key => hasMeaningfulDocumentation(progress.notes[key]) || hasMeaningfulDocumentation(progress.results[key]))).size;
+const isDone = (id, index) => isStageDone(state, id, index);
+const stageOpen = (id, index) => isStageOpen(state, id, index);
+const trackDone = track => countTrackDone(state, track);
+const allStages = countStages(tracks);
+const allChecks = countAvailableChecks(tracks);
+const completedCount = () => countCompleted(state, tracks);
+const checkedCount = () => countChecks(state);
+const documentedCount = (progress = state) => countDocumented(progress);
 const esc = (value = '') => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const percentage = (value, total) => total ? Math.round(value / total * 100) : 0;
 
@@ -186,25 +187,8 @@ function closeWorkspaceTools() {
   const tools = document.getElementById('workspace-tools');
   if (tools) tools.open = false;
 }
-function rememberNavigationPosition() {
-  if (!renderedNavigationURL) return;
-  const active = document.activeElement;
-  const button = active?.closest?.('[data-open],[data-track],[data-view],[data-nav]');
-  const focus = active?.id ? { id: active.id } : button ? Object.fromEntries(['data-open','data-stage','data-track','data-view','data-nav'].filter(key => button.hasAttribute(key)).map(key => [key, button.getAttribute(key)])) : null;
-  navigationPositions.set(renderedNavigationURL, { top: window.scrollY, focus });
-}
-function restoreNavigationPosition() {
-  const saved = navigationPositions.get(window.location.href);
-  if (!saved) return;
-  let target;
-  if (saved.focus?.id) target = document.getElementById(saved.focus.id);
-  else if (saved.focus) {
-    const selector = Object.entries(saved.focus).map(([key,value]) => `[${key}="${CSS.escape(value)}"]`).join('');
-    if (selector) target = content.querySelector(selector) || document.querySelector(selector);
-  }
-  target?.focus({ preventScroll: true });
-  window.scrollTo({ top: saved.top, behavior: 'instant' });
-}
+function rememberNavigationPosition() { navigationPositions.remember(renderedNavigationURL); }
+function restoreNavigationPosition() { navigationPositions.restore(window.location.href); }
 function applyLocation() {
   rememberNavigationPosition();
   appNavigation?.close(false);
@@ -435,14 +419,7 @@ function statusControls() {
   const devices = [['kali', 'Kali Linux'], ['windows', 'Windows Host'], ['target', 'الآلة الهدف'], ['network', 'شبكة المختبر']];
   return `<div class="device-grid">${devices.map(([key, label]) => `<div class="status-row"><label for="device-${key}"><strong>${label}</strong><small>تأكيد يدوي</small></label><select id="device-${key}" class="select-control" data-device="${key}">${(key === 'network' ? [['unknown', 'لم أتحقق بعد'], ['isolated', 'Host-only معزول'], ['notset', 'غير جاهز']] : [['unknown', 'لم أتحقق بعد'], ['on', 'يعمل'], ['off', 'متوقف']]).map(([value, text]) => `<option value="${value}" ${state.devices[key] === value ? 'selected' : ''}>${text}</option>`).join('')}</select></div>`).join('')}</div><p class="context-note">هذه الحالات من إدخالك؛ لا يستطيع المتصفح استشعار VirtualBox أو حالة شبكة المختبر.</p>`;
 }
-function journalEntries() {
-  const entries = [];
-  for (const track of tracks) for (let index = 0; index < track.stages.length; index++) {
-    const key = stageKey(track.id, index);
-    if (state.notes[key] || state.results[key] || isDone(track.id, index)) entries.push({ track, index, key, at: state.stageUpdatedAt[key] || state.completed[key] || null });
-  }
-  return entries.sort((a, b) => (new Date(b.at || 0).getTime() || 0) - (new Date(a.at || 0).getTime() || 0));
-}
+function journalEntries() { return listJournalEntries(state, tracks); }
 function journalPage() {
   const entries = journalEntries();
   return `${hero('من خطوات متفرّقة إلى معرفة موثّقة', 'نتائجك وملاحظاتك محفوظة هنا، بالتاريخ الفعلي عند توفره. عدّل أي مرحلة أو اجمع عملك في تقرير.')}<div class="section-head journal-report-head"><h2>${entries.length} مراحل في سجلك</h2><div class="report-actions"><button type="button" class="primary" data-report>تنزيل التقرير المنسق HTML</button><button type="button" class="secondary" data-report-markdown>تنزيل Markdown</button></div></div>${entries.length ? `<section class="journal-grid">${entries.map(({ track, index, key, at }) => `<article class="card journal-entry"><div class="section-head"><span class="eyebrow">${esc(track.name)}</span><span class="badge ${isDone(track.id, index) ? 'done' : 'current'}">${isDone(track.id, index) ? 'مكتملة' : 'مسودة'}</span></div><h3>${esc(track.stages[index].name)}</h3><time datetime="${esc(at || '')}">${esc(dateLabel(at))}</time>${state.results[key] ? `<div class="journal-text"><strong>النتائج</strong><p>${esc(state.results[key])}</p></div>` : ''}${state.notes[key] ? `<div class="journal-text"><strong>الملاحظات</strong><p>${esc(state.notes[key])}</p></div>` : ''}<button type="button" class="link-btn" data-open="${track.id}" data-stage="${index}" ${stageOpen(track.id, index) ? '' : 'disabled'}>فتح المرحلة ←</button></article>`).join('')}</section>` : '<section class="card empty"><div class="empty-mark" aria-hidden="true">▧</div><h2>ابدأ أول صفحة في سجلّك</h2><p>اكتب نتيجة أو ملاحظة داخل أي تمرين، وستُحفظ تلقائيًا هنا.</p><button type="button" class="primary" data-nav="tracks">اختيار تمرين</button></section>'}`;
