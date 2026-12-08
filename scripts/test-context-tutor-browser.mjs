@@ -1,0 +1,15 @@
+/* global process */
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+const {chromium}=await import(process.env.BLACKBOX_PLAYWRIGHT_MODULE||'playwright');
+const root=resolve('.');
+const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://localhost').pathname;const file=resolve(root,'.'+path);if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}try{const data=await readFile(file);res.setHeader('Content-Type',extname(file)==='.html'?'text/html':extname(file)==='.mjs'?'text/javascript':'image/svg+xml');res.end(data);}catch{res.writeHead(404).end();}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;let browser;
+try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(const width of [320,390,1440]){
+ const ctx=await browser.newContext({viewport:{width,height:844}});try{const page=await ctx.newPage();const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));await page.goto(origin+'/training-kit/browser-terminal/index.html');
+ await page.locator('#context-tutor summary').click();await page.getByRole('button',{name:'تلميح متدرج',exact:true}).click();assert.match(await page.locator('#tutor-context').innerText(),/مسار العمل/);assert((await page.locator('#tutor-answer').innerText()).length>10);const count=requests.length;const old=await page.locator('#tutor-answer').innerText();const run=async command=>{await page.locator('#command').fill(command);await page.locator('#terminal-form button').click();};
+ await run('pwd');assert.equal(await page.locator('#context-tutor').evaluate(n=>n.open),false);assert.equal(await page.locator('#tutor-answer').textContent(),'');await page.locator('#context-tutor summary').click();await page.getByRole('button',{name:'تلميح متدرج',exact:true}).click();assert.notEqual(await page.locator('#tutor-answer').innerText(),old);
+ await page.locator('#reset').click();assert.equal(await page.locator('#tutor-answer').textContent(),'');assert.match(await page.locator('#tutor-context').textContent(),/مسار العمل/);for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log'])await run(cmd);assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),5);assert.equal(await page.locator('#context-tutor').isVisible(),false);assert.equal(requests.length,count);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);console.log('PASS contextual terminal coach '+width+'px: step transition, reset, no network and no grading mutation');
+ }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}

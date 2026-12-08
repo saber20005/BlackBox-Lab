@@ -56,6 +56,8 @@ jobs:
           node scripts/test-guest-browser.mjs
           node scripts/test-loading-browser.mjs
           node scripts/test-app-navigation-browser.mjs
+          node scripts/test-smart-experience-browser.mjs
+          node scripts/test-context-tutor-browser.mjs
           node scripts/test-presentation-browser.mjs
           BB_REVIEW_THEME=light BB_REVIEW_TEXT=xlarge BB_REVIEW_DENSITY=compact node scripts/test-presentation-browser.mjs
       - name: Upload guest browser failure details
@@ -86,7 +88,7 @@ jobs:
         env:
           BLACKBOX_FIREBASE_TEST_DEPS: /tmp/blackbox-firebase-rules-test
         run: |
-          /tmp/blackbox-firebase-rules-test/node_modules/.bin/firebase emulators:exec --project demo-blackbox-account-tests --only firestore 'node --test --test-isolation=none tests/firestore-rules.test.mjs functions/tests/grading-emulator.test.mjs functions/tests/soc-verified-emulator.test.mjs functions/tests/purple-assessment-emulator.test.mjs && node --test functions/tests/cloud-attackbox-emulator.test.mjs && node --test functions/tests/suite-billing-emulator.test.mjs'
+          /tmp/blackbox-firebase-rules-test/node_modules/.bin/firebase emulators:exec --project demo-blackbox-account-tests --only firestore 'node --test --test-isolation=none tests/firestore-rules.test.mjs functions/tests/grading-emulator.test.mjs functions/tests/soc-verified-emulator.test.mjs functions/tests/purple-assessment-emulator.test.mjs && node --test functions/tests/assistant-quota-emulator.test.mjs && node --test functions/tests/cloud-attackbox-emulator.test.mjs && node --test functions/tests/suite-billing-emulator.test.mjs'
 
   callable-emulator:
     runs-on: ubuntu-latest
