@@ -1,1 +1,15 @@
 experience/.git
+
+# Keep development-only agent guidance out of the static website.
+/.agents/
+/experience/.agents/
+/.specify/
+/experience/.specify/
+/.codex/
+/experience/.codex/
+/specs/
+/experience/specs/
+/docs/engineering/
+/experience/docs/engineering/
+/AGENTS.md
+/experience/AGENTS.md
