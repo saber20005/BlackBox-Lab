@@ -1,0 +1,37 @@
+name: Spec Kit Codex scaffold verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/spec-kit-scaffold.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scaffold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install official pinned Spec Kit CLI into isolated environment
+        run: |
+          python -m venv "$RUNNER_TEMP/spec-kit-venv"
+          "$RUNNER_TEMP/spec-kit-venv/bin/python" -m pip install 'git+https://github.com/github/spec-kit.git@37ab63b4bd3040d66dbdabfe212007500bf34b9d'
+      - name: Generate Codex scaffold in disposable copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli="$RUNNER_TEMP/spec-kit-venv/bin/specify"
+          "$cli" init --help
+          scratch="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$scratch"
+          cd "$scratch"
+          "$cli" init --here --force --integration codex --integration-options="--skills" --script sh --ignore-agent-tools --non-interactive
+          for skill in constitution specify clarify plan tasks analyze implement; do
+            test -s ".agents/skills/speckit-$skill/SKILL.md"
+          done
+          echo "Official scaffold contains expected Codex skill files. No agent execution or repository installation performed."
