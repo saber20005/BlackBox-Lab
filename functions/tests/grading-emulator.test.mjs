@@ -69,8 +69,13 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     const saved = (await db.doc(`blackboxUsers/${uid}/verifiedCybertrace/${caseId}`).get()).data();
     assert.equal(saved.bestScore, 70);
     assert.equal(saved.source, 'server-grading');
-    const expired = await allocateGradingSession(db, FieldValue, uid, caseId, () => 1);
-    await assert.rejects(submitVerifiedGrading(db, FieldValue, { ...payload, sessionId: expired.sessionId }), /invalid-session/);
+    // Clock rollback must not reset a user's persisted quota.
+    await assert.rejects(allocateGradingSession(db, FieldValue, uid, caseId, () => 1), /quota-exceeded/);
+    // Exercise expiry by advancing submission time, not rewinding allocation.
+    const expired = await allocateGradingSession(db, FieldValue, uid, caseId);
+    await assert.rejects(submitVerifiedGrading(db, FieldValue, {
+      ...payload, sessionId: expired.sessionId
+    }, () => expired.expiresAtMs + 1), /invalid-session/);
   });
 
 }

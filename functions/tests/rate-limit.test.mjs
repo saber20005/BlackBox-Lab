@@ -16,3 +16,18 @@ test('rejects malformed counters and clock', () => {
   assert.throws(() => nextQuota({ windowStartMs: 1000, count: -1 }, 1001));
   assert.throws(() => nextQuota(null, -1));
 });
+
+test('malformed or future stored quotas fail closed before rollover', () => {
+  const now = WINDOW_MS * 2;
+  for (const previous of [
+    {}, { windowStartMs: -1, count: 1 },
+    { windowStartMs: now + 1, count: 1 },
+    { windowStartMs: 0, count: -1 },
+    { windowStartMs: 0, count: MAX_SESSIONS_PER_WINDOW + 1 },
+    { windowStartMs: "0", count: 1 },
+    { windowStartMs: 0, count: 1.5 },
+    { windowStartMs: NaN, count: 1 },
+  ]) assert.throws(() => nextQuota(previous, now), /quota-exceeded/);
+  assert.deepEqual(nextQuota({ windowStartMs: 0, count: MAX_SESSIONS_PER_WINDOW }, now),
+    { windowStartMs: now, count: 1 });
+});
