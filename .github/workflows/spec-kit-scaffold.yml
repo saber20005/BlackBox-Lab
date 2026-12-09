@@ -10,6 +10,10 @@ jobs:
   scaffold:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [sh, ps]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,8 +25,10 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/spec-kit-venv"
           "$RUNNER_TEMP/spec-kit-venv/bin/python" -m pip install 'git+https://github.com/github/spec-kit.git@37ab63b4bd3040d66dbdabfe212007500bf34b9d'
-      - name: Generate Codex scaffold in disposable copy
+      - name: Generate and package review-only Codex scaffold
         shell: bash
+        env:
+          SCRIPT_TYPE: ${{ matrix.script }}
         run: |
           set -euo pipefail
           cli="$RUNNER_TEMP/spec-kit-venv/bin/specify"
@@ -30,8 +36,36 @@ jobs:
           scratch="$(mktemp -d)"
           git archive HEAD | tar -x -C "$scratch"
           cd "$scratch"
-          "$cli" init --here --force --integration codex --integration-options="--skills" --script sh --ignore-agent-tools --non-interactive
+          cp .specify/memory/constitution.md "$RUNNER_TEMP/sb-constitution.md"
+          cp AGENTS.md "$RUNNER_TEMP/sb-agents.md"
+          "$cli" init --here --force --integration codex --integration-options="--skills" --script "$SCRIPT_TYPE" --ignore-agent-tools --non-interactive
+          cp "$RUNNER_TEMP/sb-constitution.md" .specify/memory/constitution.md
+          cp "$RUNNER_TEMP/sb-agents.md" AGENTS.md
           for skill in constitution specify clarify plan tasks analyze implement; do
             test -s ".agents/skills/speckit-$skill/SKILL.md"
           done
-          echo "Official scaffold contains expected Codex skill files. No agent execution or repository installation performed."
+          # Package only managed scaffold and SB guidance for review, not the
+          # application, environment, checkout credentials or agent execution.
+          paths=(.specify AGENTS.md)
+          for skilldir in .agents/skills/speckit-*; do
+            test -d "$skilldir"
+            paths+=("$skilldir")
+          done
+          if [[ -f .codex/config.toml ]]; then paths+=(.codex/config.toml); fi
+          if [[ -n "$(find "${paths[@]}" -type l -print -quit)" ]]; then
+            echo "::error::Unexpected symlink in scaffold; review manually."
+            exit 1
+          fi
+          tar -czf "$RUNNER_TEMP/spec-kit-$SCRIPT_TYPE.tar.gz" "${paths[@]}"
+          tar -tzf "$RUNNER_TEMP/spec-kit-$SCRIPT_TYPE.tar.gz" > "$RUNNER_TEMP/spec-kit-$SCRIPT_TYPE-files.txt"
+          sha256sum "$RUNNER_TEMP/spec-kit-$SCRIPT_TYPE.tar.gz" > "$RUNNER_TEMP/spec-kit-$SCRIPT_TYPE.sha256"
+          echo "Review-only scaffold; no automatic commits, deployment, or Codex execution."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spec-kit-codex-${{ matrix.script }}-review
+          path: |
+            ${{ runner.temp }}/spec-kit-${{ matrix.script }}.tar.gz
+            ${{ runner.temp }}/spec-kit-${{ matrix.script }}-files.txt
+            ${{ runner.temp }}/spec-kit-${{ matrix.script }}.sha256
+          if-no-files-found: error
+          retention-days: 7
