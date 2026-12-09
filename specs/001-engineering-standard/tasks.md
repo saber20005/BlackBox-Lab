@@ -1,0 +1,11 @@
+# Adoption tasks
+- [x] Inspect existing repo guidance and upstream integration documentation.
+- [x] Prepare constitution and agent guidance.
+- [x] Prepare pilot specification, plan and this checklist.
+- [x] Preserve and extend PR review template.
+- [ ] Review foundation PR and verify CI on exact head.
+- [ ] Maintainer approval and merge foundation.
+- [ ] Run official CLI bootstrap in clean local branch.
+- [ ] Verify generated Codex skills and review bootstrap diff.
+- [ ] Run repository checks and review bootstrap PR.
+- [ ] Record actual evidence and decide whether to expand to other projects.
