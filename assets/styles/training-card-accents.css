@@ -10,8 +10,8 @@
   box-shadow: none;
 }
 .paths .path:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
+  outline: var(--bb-ui-focus-width) solid var(--green);
+  outline-offset: var(--bb-ui-focus-offset);
 }
 @media (hover: hover) and (pointer: fine) {
   .paths .path:hover:not(:disabled) {
