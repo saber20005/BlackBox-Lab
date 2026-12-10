@@ -27,6 +27,14 @@
   --content-width: 76rem;
   --content-max: 72.5rem;
   --panel-padding: 1.5rem;
+  /* Suite interaction rhythm; brand palette and font family remain independent. */
+  --bb-ui-label: .875rem;
+  --bb-ui-section-title: 1.125rem;
+  --bb-ui-task-title: clamp(1.5rem, 2.8vw, 2rem);
+  --bb-ui-control-height: 2.75rem;
+  --bb-ui-focus-offset: 3px;
+  --bb-ui-focus-width: 2px;
+  --bb-ui-task-gap: .75rem;
 }
 html { font-size: 100%; }
 html[data-bb-text="large"] { font-size: 112.5%; }
