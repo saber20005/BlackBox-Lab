@@ -44,6 +44,40 @@ try{
    await page.goto(origin+'/experience/index.html');
    await page.locator('#offline-readiness[data-ready="false"]').waitFor();
    assert.equal(guideCookies.length, 0, 'opening the hub should not download the guide');
+
+   const manifest = await page.evaluate(async () => (await fetch('/experience/manifest.webmanifest')).json());
+   assert.deepEqual([manifest.id, manifest.start_url, manifest.scope], ['/', '/', '/']);
+   const shortcutUrls = manifest.shortcuts.map(shortcut => shortcut.url);
+   const trainingUrls = await page.locator('.destinations a').evaluateAll(links => links.map(link => link.getAttribute('href')));
+   assert.deepEqual(shortcutUrls, ['/experience/', '/experience/offline.html', ...trainingUrls]);
+   assert(shortcutUrls.every(url => new URL(url, origin).origin === origin));
+   assert.equal(await page.locator('#shortcut-help').isVisible(), false);
+
+   const offerInstall = (outcome, sendInstalledEvent = false) => page.evaluate(({ outcome, sendInstalledEvent }) => {
+     const prompt = new Event('beforeinstallprompt', { cancelable: true });
+     prompt.prompt = async () => {
+       if (sendInstalledEvent) window.dispatchEvent(new Event('appinstalled'));
+     };
+     prompt.userChoice = Promise.resolve({ outcome });
+     window.dispatchEvent(prompt);
+   }, { outcome, sendInstalledEvent });
+
+   await offerInstall('dismissed');
+   await page.getByRole('button', { name: 'تثبيت التطبيق', exact: true }).click();
+   await page.waitForFunction(() => document.getElementById('installation-status').textContent.includes('لاحقًا'));
+   assert.equal(await page.locator('#install-help').isVisible(), true);
+
+   await offerInstall('accepted', true);
+   await page.getByRole('button', { name: 'تثبيت التطبيق', exact: true }).click();
+   await page.getByText('تم تثبيت التطبيق.', { exact: true }).waitFor();
+   assert.equal(await page.locator('#install-description').innerText(), 'افتح التطبيق من الشاشة الرئيسية أو قائمة التطبيقات.');
+   assert.equal(await page.locator('#shortcut-help').isVisible(), true);
+
+   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+   await page.reload();
+   await page.getByText('أنت تستخدم التطبيق المثبّت.', { exact: true }).waitFor();
+   assert.equal(await page.locator('#shortcut-help').isVisible(), true);
+   assert.equal(await page.locator('#install-help').isVisible(), false);
    const icons=await page.evaluate(async()=>{const m=await (await fetch('/experience/manifest.webmanifest')).json();const urls=[...m.icons.map(x=>x.src),document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href')];return Promise.all(urls.map(async src=>{const r=await fetch(src);if(!r.ok||r.headers.get('content-type')!=='image/png')throw Error(src);const bitmap=await createImageBitmap(await r.blob());const size=[bitmap.width,bitmap.height];bitmap.close();return size;}));});
    assert.deepEqual(icons,[[192,192],[512,512],[512,512],[180,180]]);
    await page.getByRole('button',{name:'كيف أبدأ؟'}).click();
@@ -96,7 +130,7 @@ try{
    const account=await ctx.newPage();
    await assert.rejects(account.goto(origin+'/?view=account'));
    await account.close();assert.deepEqual(errors,[]);
-   console.log('PASS Smart Experience '+width+'px: guide install, refresh, eviction recovery and offline access; no cached private or account data');
+   console.log('PASS Smart Experience '+width+'px: manifest shortcuts, simulated install events, guide refresh, eviction recovery and offline access; no cached private or account data');
   }finally{await ctx.close();}
  }
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
