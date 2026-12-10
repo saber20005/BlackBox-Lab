@@ -1,7 +1,8 @@
+import { recordInstitutionalAttempt } from './institutional-attempt-receipts.js';
 import { gradeAnswer, validateSession } from './grading-core.js';
 
 // All authorization-sensitive reads and the single-use state transition share one transaction.
-export async function submitVerifiedGrading(db, FieldValue, { uid, caseId, sessionId, answer }, now = () => Date.now()) {
+export async function submitVerifiedGrading(db, FieldValue, { uid, caseId, sessionId, answer }, now = () => Date.now(), { recordAttempt = false } = {}) {
   const sessionRef = db.doc(`gradingSessions/${sessionId}`);
   const rubricRef = db.doc(`gradingRubrics/${caseId}`);
   const resultRef = db.doc(`blackboxUsers/${uid}/verifiedCybertrace/${caseId}`);
@@ -24,6 +25,7 @@ export async function submitVerifiedGrading(db, FieldValue, { uid, caseId, sessi
         firstVerifiedAt: previousSnap.exists ? previousSnap.data().firstVerifiedAt : FieldValue.serverTimestamp()
       });
     }
+    if (recordAttempt === true) recordInstitutionalAttempt(db, transaction, FieldValue, {source:'cybertrace',uid,sessionId,assessmentId:caseId,score,maxScore:rubric.maxScore,rubricVersion:rubric.version ?? 1});
     return { caseId, score, bestScore: Math.max(score, oldScore), verifiedByServer: true };
   });
 }

@@ -47,6 +47,20 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     const other = await allocateGradingSession(db, FieldValue, uid + '-other', 'INC-0417');
     assert.ok(other.sessionId);
   });
+  test('opt-in institutional receipts preserve each score and deny replay',async()=>{
+    const uid='institutional-'+Date.now(),caseId='INC-0456';
+    await db.doc('gradingRubrics/'+caseId).set({enabled:true,version:1,acceptedAnswers:['correct'],maxScore:70});
+    const first=await allocateGradingSession(db,FieldValue,uid,caseId), second=await allocateGradingSession(db,FieldValue,uid,caseId);
+    const payload={uid,caseId,sessionId:first.sessionId,answer:'correct'};
+    const calls=await Promise.allSettled([submitVerifiedGrading(db,FieldValue,payload,Date.now,{recordAttempt:true}),submitVerifiedGrading(db,FieldValue,payload,Date.now,{recordAttempt:true})]);
+    assert.equal(calls.filter(x=>x.status==='fulfilled').length,1);
+    await submitVerifiedGrading(db,FieldValue,{...payload,sessionId:second.sessionId,answer:'wrong'},Date.now,{recordAttempt:true});
+    const one=(await db.doc('institutionalAttemptReceipts/cybertrace-'+first.sessionId).get()).data(),two=(await db.doc('institutionalAttemptReceipts/cybertrace-'+second.sessionId).get()).data();
+    assert.equal(one.score,70);assert.equal(two.score,0);assert.equal(one.externalUid,uid);assert.equal(one.kind,'immutable-attempt');assert.equal(one.credentialEligible,false);assert.ok(one.verifiedAt.toMillis()>0);
+    assert.equal((await db.doc('blackboxUsers/'+uid+'/verifiedCybertrace/'+caseId).get()).data().bestScore,70);
+    const third=await allocateGradingSession(db,FieldValue,uid,caseId);await submitVerifiedGrading(db,FieldValue,{...payload,sessionId:third.sessionId});
+    assert.equal((await db.doc('institutionalAttemptReceipts/cybertrace-'+third.sessionId).get()).exists,false);
+  });
   test('grading transaction rejects cross-user, replay, expiry, and preserves best score', async () => {
     const uid = `grading-${Date.now()}`;
     const caseId = 'INC-0456';
