@@ -139,8 +139,8 @@ html[data-bb-motion=reduce] #content.bb-screen-enter,html[data-bb-motion=reduce]
 .bb-assessment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem;margin-block:1rem}.bb-assessment-grid article{min-width:0;border:1px solid var(--line);border-radius:.65rem;padding:.8rem;overflow-wrap:anywhere}.bb-assessment-grid h3{margin:.2rem 0}.bb-assessment-grid .link-btn{display:inline-flex;align-items:center;min-height:44px;white-space:normal}@media(max-width:800px){.bb-assessment-grid{grid-template-columns:1fr}}
 
 /* Task-first dashboard: verified completion is the leading metric; supporting counts stay secondary. */
-.training-home>.resume-card h2 {font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;line-height:1.5}
-.training-home>.resume-card .resume-button {min-height:44px}
+.training-home>.resume-card h2 {font-size:var(--bb-ui-task-title);font-weight:700;line-height:1.5}
+.training-home>.resume-card .resume-button {min-height:var(--bb-ui-control-height)}
 .training-home .compact-progress .compact-stats {gap:clamp(.75rem,2vw,1.5rem);align-items:start}
 .training-home .compact-progress [data-stat="completed"] {font-size:clamp(1.75rem,3.5vw,2.5rem);font-weight:700;line-height:1.4;font-variant-numeric:tabular-nums}
 .training-home .compact-progress :is([data-stat="checks"],[data-stat="notes"]) {font-size:clamp(1.25rem,2.5vw,1.5rem);line-height:1.5;font-variant-numeric:tabular-nums}
