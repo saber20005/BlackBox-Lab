@@ -198,5 +198,10 @@ body { background:var(--bg); font-family:var(--font-sans); font-size:1rem; line-
 .stage-row :is(strong,small) {overflow-wrap:anywhere}
 .step:focus-within {outline:2px solid var(--green);outline-offset:2px}
 .notearea:focus-visible {outline:2px solid var(--green);outline-offset:2px}
-.exercise .confirm {min-height:44px}
+.exercise .confirm {min-height:var(--bb-ui-control-height)}
 @media(max-width:700px){.exercise {grid-template-columns:minmax(0,1fr)}.exercise .check-card {position:static}.exercise .save-line {flex-wrap:wrap;gap:.75rem}}
+
+/* Align hierarchy with the companion training dashboard, not its brand palette. */
+.training-home .section-head h2,.task-brief h2,.exercise-main #stageAnswerTitle {font-size:var(--bb-ui-section-title);line-height:1.65}
+.training-home .compact-stats dt,.stage-row .stage-detail,.workflow-step {font-size:var(--bb-ui-label)}
+.task-brief .hints-disclosure {margin-block-start:var(--bb-ui-task-gap)}
