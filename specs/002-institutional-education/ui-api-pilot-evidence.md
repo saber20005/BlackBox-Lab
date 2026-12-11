@@ -1,0 +1,7 @@
+# Local UI/API pilot v0.3 — 2026-12-10
+
+Local reference artifact adds same-origin HTML/CSS/JavaScript served by loopback API, using session tokens issued by the local operator. No localStorage or sessionStorage use in implementation. Dashboard and role-dependent controls consume server responses; invites, redemption, assignment and revocation use the API. No direct client grade writes. Tokens are not real identity proof; logout clears browser state only, not the server token. Revoked membership denies subsequent requests; already rendered data disappears upon refresh or authorization denial, not via realtime push.
+
+Verification: 28/28 local Python tests passed (16 core, 12 HTTP), including Host/Origin restrictions, same-origin assignment, static path allowlist and CSP headers. JavaScript syntax check passed. Six Playwright browser tests were prepared but navigation to loopback was blocked by environment policy ERR_BLOCKED_BY_ADMINISTRATOR; end-to-end browser interactions and responsive rendering remain unverified. Do not claim browser acceptance or Firebase security parity.
+
+Runtime code is in a separate local v0.3 archive, not this PR. No production deployment, no real identities or student records, no Firebase changes. Dedicated private repo, staging Firebase, Auth/App Check, Firestore emulator tests, center onboarding and verified cross-platform results remain pending. Commercial name remains unresolved.
