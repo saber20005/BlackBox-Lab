@@ -39,3 +39,12 @@
 @media(max-width:720px){.bb-sp-lamp{scale:.85}.bb-sp-beam{opacity:.8}}
 @media(prefers-reduced-motion:reduce){.bb-sp-lamp,.bb-sp-beam{transition:none!important}}
 @media print{.bb-sp-lamp,.bb-sp-beam{display:none!important}}
+
+/* Spotlight v2: retain the directional beam; make guide controls readable and reachable. */
+.bb-sp-panel p,.bb-sp-desc {font-size:.875rem;line-height:1.8}
+.bb-sp-actions {flex-wrap:wrap;gap:.5rem}
+.bb-sp-actions button {min-height:44px;flex:1 1 7rem;font-size:.8125rem}
+.bb-sp-actions button[hidden] {display:none!important}
+.bb-sp-replay {min-height:44px}
+@media(max-width:720px){.bb-sp-panel {padding:.875rem;max-height:55dvh}}
+html[data-bb-motion="reduce"] :is(.bb-sp-hole,.bb-sp-lamp,.bb-sp-beam,.bb-sp-panel *) {transition:none!important;animation:none!important}
