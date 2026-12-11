@@ -100,7 +100,10 @@
         ? [[(innerWidth-w)/2,r.top-h-16],[(innerWidth-w)/2,r.bottom+16],[r.left-w-16,r.top],[r.right+16,r.top]]
         : [[r.left-w-24,r.top+r.height/2-h/2],[r.right+24,r.top+r.height/2-h/2],[r.left,r.top-h-16],[r.left,r.bottom+16]];
       const area=([x,y])=>Math.max(0,Math.min(x+w,r.right+pad)-Math.max(x,r.left-pad))*Math.max(0,Math.min(y+h,r.bottom+pad)-Math.max(y,r.top-pad));
-      const [x,y]=candidates.map(([x,y])=>[clamp(x,innerWidth-w-12),clamp(y,innerHeight-h-12)]).sort((a,b)=>area(a)-area(b))[0];
+      if(innerWidth<720)candidates.push([(innerWidth-w)/2,12],[(innerWidth-w)/2,innerHeight-h-12]);
+      const lampOverlap=([x,y])=>Math.max(0,Math.min(x+w,originX+36)-Math.max(x,originX-36))*Math.max(0,Math.min(y+h,originY+36)-Math.max(y,originY-36));
+      const score=point=>area(point)*100+lampOverlap(point);
+      const [x,y]=candidates.map(([x,y])=>[clamp(x,innerWidth-w-12),clamp(y,innerHeight-h-12)]).sort((a,b)=>score(a)-score(b))[0];
       Object.assign(panel.style,{left:x+"px",top:y+"px",visibility:"visible"});
     });
   }
@@ -124,7 +127,7 @@
       return;
     }
     event.preventDefault();event.stopImmediatePropagation();
-    if(target)hint.textContent="اضغط داخل الإطار المضيء لتكمل الجولة.";
+    if(target){hint.hidden=false;hint.textContent="اضغط داخل الإطار المضيء لتكمل الجولة.";onResize();}
   }
   function onKey(e){if(e.key==="Escape"){e.preventDefault();e.stopPropagation();stop();}}
   function onResize(){if(frame)cancelAnimationFrame(frame);frame=requestAnimationFrame(position);}
