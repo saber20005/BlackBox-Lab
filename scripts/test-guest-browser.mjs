@@ -342,12 +342,15 @@ async function runViewport(viewport) {
       if (view === 'tracks') {
         const pathCard=page.locator('.paths .path').first();
         await pathCard.waitFor({state:'visible'});
-        const initial=await pathCard.evaluate(el=>({pseudo:getComputedStyle(el,'::before').content,overflow:getComputedStyle(el).overflow,before:getComputedStyle(el,'::before').pointerEvents}));
-        assert.notEqual(initial.pseudo,'none','training path has a lightweight glow layer');
-        assert.equal(initial.before,'none','decorative layer does not block clicks');
-        assert.equal(initial.overflow,'hidden','path glow is clipped inside card edges');
+        const initial=await pathCard.evaluate(el=>({pseudo:getComputedStyle(el,'::before').content,shadow:getComputedStyle(el).boxShadow,image:getComputedStyle(el).backgroundImage}));
+        assert.equal(initial.pseudo,'none','training card has no decorative pseudo-element');
+        assert.equal(initial.shadow,'none','training card has no decorative glow');
+        assert.equal(initial.image,'none','training card uses a flat surface');
+        await pathCard.click({trial:true});
+        await page.keyboard.press('Tab');
         await pathCard.focus();
         assert.equal(await pathCard.evaluate(el=>document.activeElement===el),true,'training card remains keyboard focusable');
+        assert.equal(await pathCard.evaluate(el=>{const s=getComputedStyle(el);return el.matches(':focus-visible')&&s.outlineStyle==='solid'&&parseFloat(s.outlineWidth)>=2;}),true,'keyboard focus has a visible outline');
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${view} must fit the viewport`);
     }
