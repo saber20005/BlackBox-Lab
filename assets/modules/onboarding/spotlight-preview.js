@@ -132,7 +132,8 @@
     removeEventListener("resize",onResize);removeEventListener("scroll",onResize,true);
     if(frame)cancelAnimationFrame(frame);cancelAnimationFrame(panelFrame);clearTimeout(advanceTimer);advanceTimer=0;watcher?.disconnect();watcher=null;
     const restore=lastFocus;lastFocus=null;
-    if(restore?.isConnected&&visible(restore))restore.focus({preventScroll:true});
+    if(restore?.isConnected&&restore!==document.body&&visible(restore))restore.focus({preventScroll:true});
+    else replay.focus({preventScroll:true});
   }
   function start(){
     if(document.querySelector("dialog[open]"))return;
@@ -140,7 +141,7 @@
     active=true;hole.style.opacity="1";host.hidden=false;lamp.hidden=false;beam.hidden=false;
     document.addEventListener("click",onClick,true);document.addEventListener("keydown",onKey,true);
     addEventListener("resize",onResize);addEventListener("scroll",onResize,true);
-    watcher=new MutationObserver(onResize);const app=query(".app");if(app)watcher.observe(app,{childList:true,subtree:true});
+    watcher=new MutationObserver(onResize);const app=query(".app");if(app)watcher.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","open"]});
     position();panel.querySelector(".bb-sp-skip").focus({preventScroll:true});
   }
   replay.addEventListener("click",start);panel.querySelector(".bb-sp-skip").addEventListener("click",stop);
