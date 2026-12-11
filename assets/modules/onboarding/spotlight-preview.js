@@ -18,7 +18,7 @@
     {selector:'#nav [data-view="progress"]',title:"راجع تقدّمك",text:"اضغط «تقدّمي» في الشريط السفلي لترى لوحة الإنجازات. هذه المعاينة لا تغيّر بياناتك."},
     {selector:"#workspace-tools > summary",title:"أدوات ومساعدة",text:"افتح أدوات المساعدة. ستجد التقارير ودليل التدريب وإعادة الجولة هنا."}
   ];
-  let steps=[],index=0,active=false,target=null,lastFocus=null,frame=0;
+  let steps=[],index=0,active=false,target=null,lastFocus=null,frame=0,panelFrame=0,advanceTimer=0,watcher=null;
   const host=document.createElement("div");
   host.className="bb-sp-preview";host.hidden=true;
   host.innerHTML='<div class="bb-sp-hole" aria-hidden="true"></div>'+
@@ -27,14 +27,15 @@
     '<section class="bb-sp-panel" role="dialog" aria-modal="false" aria-labelledby="bb-sp-title" dir="rtl">'+
     '<div class="bb-sp-meta"><span>◈ BLACKBOX / INTERACTIVE GUIDE</span><span class="bb-sp-count">01 / 03</span></div>'+
     '<div class="bb-sp-meter"><i></i></div><h2 id="bb-sp-title"></h2><p class="bb-sp-desc"></p>'+
-    '<p class="bb-sp-hint">اضغط العنصر المضيء للمتابعة، أو اختر التخطي.</p>'+
+    '<p class="bb-sp-hint" role="status">اضغط العنصر المضيء للمتابعة، أو اختر التخطي.</p>'+
     '<div class="bb-sp-actions"><button type="button" class="bb-sp-skip">تخطي الجولة</button>'+
-    '<button type="button" class="bb-sp-next" hidden>إنهاء الجولة</button></div>'+
+    '<button type="button" class="bb-sp-restart">من البداية</button><button type="button" class="bb-sp-focus" hidden>انتقل إلى العنصر</button><button type="button" class="bb-sp-retry" hidden>إعادة البحث</button><button type="button" class="bb-sp-next" hidden>إنهاء الجولة</button></div>'+
     '<small>معاينة تفاعلية • بدون حفظ بيانات أو تغيير إنجازات</small></section>';
   const hole=host.querySelector(".bb-sp-hole"),panel=host.querySelector(".bb-sp-panel");
   const beam=host.querySelector(".bb-sp-beam"),lamp=host.querySelector(".bb-sp-lamp");
   const meter=host.querySelector(".bb-sp-meter i"),counter=host.querySelector(".bb-sp-count");
   const nextButton=host.querySelector(".bb-sp-next"),hint=host.querySelector(".bb-sp-hint");
+  const focusButton=host.querySelector(".bb-sp-focus"),retryButton=host.querySelector(".bb-sp-retry"),restartButton=host.querySelector(".bb-sp-restart");
   const replay=document.createElement("button");
   replay.type="button";replay.className="bb-sp-replay";replay.textContent="◈ إعادة الجولة الضوئية";
   replay.setAttribute("aria-label","إعادة تجربة الكشاف الضوئي");
@@ -46,12 +47,23 @@
   }
   function position(){
     if(!active)return;
-    if(index>=steps.length){complete();return;}
+    if(index>=steps.length)return;
     const item=steps[index],node=query(item.selector);
-    if(!visible(node)){complete();return;}
+    if(!visible(node)){
+      target=null;hole.style.opacity="0";lamp.hidden=true;beam.hidden=true;
+      panel.querySelector("#bb-sp-title").textContent=item.title;
+      panel.querySelector(".bb-sp-desc").textContent=item.text;
+      counter.textContent=String(index+1).padStart(2,"0")+" / "+String(steps.length).padStart(2,"0");
+      meter.style.width=((index+1)/steps.length*100)+"%";
+      hint.hidden=false;hint.textContent="العنصر غير ظاهر الآن. أعد البحث أو ابدأ الجولة من جديد.";
+      focusButton.hidden=true;retryButton.hidden=false;nextButton.hidden=true;
+      Object.assign(panel.style,{visibility:"visible",left:Math.max(12,(innerWidth-panel.offsetWidth)/2)+"px",top:Math.max(12,(innerHeight-panel.offsetHeight)/2)+"px"});
+      return;
+    }
+    hole.style.opacity="1";
     target=node;
     const first=node.getBoundingClientRect();
-    if(first.bottom<0||first.top>innerHeight)node.scrollIntoView({block:"center",behavior:"instant"});
+    if(first.bottom<=0||first.top>=innerHeight)node.scrollIntoView({block:"center",behavior:"instant"});
     const r=node.getBoundingClientRect(),pad=7;
     Object.assign(hole.style,{left:Math.max(3,r.left-pad)+"px",top:Math.max(3,r.top-pad)+"px",
       width:Math.min(innerWidth-6,r.width+pad*2)+"px",height:Math.min(innerHeight-6,r.height+pad*2)+"px"});
@@ -74,16 +86,20 @@
     panel.querySelector(".bb-sp-desc").textContent=item.text;
     counter.textContent=String(index+1).padStart(2,"0")+" / "+String(steps.length).padStart(2,"0");
     meter.style.width=((index+1)/steps.length*100)+"%";hint.hidden=false;nextButton.hidden=true;
+    hint.textContent="اضغط العنصر المضيء للمتابعة، أو انتقل إليه بلوحة المفاتيح.";
+    focusButton.hidden=false;retryButton.hidden=true;
     panel.style.visibility="hidden";
-    requestAnimationFrame(()=>{
-      if(!active||index>=steps.length)return;
+    cancelAnimationFrame(panelFrame);
+    const placedIndex=index;
+    panelFrame=requestAnimationFrame(()=>{
+      if(!active||index!==placedIndex||target!==node)return;
       const w=panel.getBoundingClientRect().width,h=panel.getBoundingClientRect().height;
-      let x=innerWidth<720?Math.max(12,(innerWidth-w)/2):r.left-w-24;
-      if(x<12)x=r.right+22;
-      x=Math.max(12,Math.min(innerWidth-w-12,x));
-      let y=innerWidth<720?Math.max(12,innerHeight-h-12):(r.top+r.height/2-h/2);
-      y=Math.max(12,Math.min(innerHeight-h-12,y));
-      if(innerWidth<720&&r.top>innerHeight/2)y=12;
+      const clamp=(v,max)=>Math.max(12,Math.min(Math.max(12,max),v));
+      const candidates=innerWidth<720
+        ? [[(innerWidth-w)/2,r.top-h-16],[(innerWidth-w)/2,r.bottom+16],[r.left-w-16,r.top],[r.right+16,r.top]]
+        : [[r.left-w-24,r.top+r.height/2-h/2],[r.right+24,r.top+r.height/2-h/2],[r.left,r.top-h-16],[r.left,r.bottom+16]];
+      const area=([x,y])=>Math.max(0,Math.min(x+w,r.right+pad)-Math.max(x,r.left-pad))*Math.max(0,Math.min(y+h,r.bottom+pad)-Math.max(y,r.top-pad));
+      const [x,y]=candidates.map(([x,y])=>[clamp(x,innerWidth-w-12),clamp(y,innerHeight-h-12)]).sort((a,b)=>area(a)-area(b))[0];
       Object.assign(panel.style,{left:x+"px",top:y+"px",visibility:"visible"});
     });
   }
@@ -93,7 +109,7 @@
     panel.querySelector("#bb-sp-title").textContent="عرفت طريقك داخل BLACKBOX";
     panel.querySelector(".bb-sp-desc").textContent="انتقلت بين الأقسام الحقيقية بنفسك. تابع التدريب أو أعد الجولة من الزر الصغير. لم يتغير تقدّمك.";
     counter.textContent="COMPLETE";meter.style.width="100%";
-    hint.hidden=true;nextButton.hidden=false;
+    hint.hidden=true;nextButton.hidden=false;focusButton.hidden=true;retryButton.hidden=true;
     Object.assign(panel.style,{visibility:"visible",left:Math.max(12,(innerWidth-panel.offsetWidth)/2)+"px",
       top:Math.max(12,(innerHeight-panel.offsetHeight)/2)+"px"});
     nextButton.focus({preventScroll:true});
@@ -101,7 +117,7 @@
   function onClick(event){
     if(!active||panel.contains(event.target))return;
     if(target&&(event.target===target||target.contains(event.target))){
-      setTimeout(()=>{if(!active)return;index++;position();},70);
+      if(!advanceTimer){const at=index;advanceTimer=setTimeout(()=>{advanceTimer=0;if(!active||index!==at)return;index++;if(index>=steps.length)complete();else position();},70);}
       return;
     }
     event.preventDefault();event.stopImmediatePropagation();
@@ -114,7 +130,7 @@
     active=false;host.hidden=true;target=null;
     document.removeEventListener("click",onClick,true);document.removeEventListener("keydown",onKey,true);
     removeEventListener("resize",onResize);removeEventListener("scroll",onResize,true);
-    if(frame)cancelAnimationFrame(frame);
+    if(frame)cancelAnimationFrame(frame);cancelAnimationFrame(panelFrame);clearTimeout(advanceTimer);advanceTimer=0;watcher?.disconnect();watcher=null;
     const restore=lastFocus;lastFocus=null;
     if(restore?.isConnected&&visible(restore))restore.focus({preventScroll:true});
   }
@@ -124,9 +140,13 @@
     active=true;hole.style.opacity="1";host.hidden=false;lamp.hidden=false;beam.hidden=false;
     document.addEventListener("click",onClick,true);document.addEventListener("keydown",onKey,true);
     addEventListener("resize",onResize);addEventListener("scroll",onResize,true);
+    watcher=new MutationObserver(onResize);const app=query(".app");if(app)watcher.observe(app,{childList:true,subtree:true});
     position();panel.querySelector(".bb-sp-skip").focus({preventScroll:true});
   }
   replay.addEventListener("click",start);panel.querySelector(".bb-sp-skip").addEventListener("click",stop);
+  restartButton.addEventListener("click",()=>{clearTimeout(advanceTimer);advanceTimer=0;index=0;position();});
+  retryButton.addEventListener("click",position);
+  focusButton.addEventListener("click",()=>{if(visible(target))target.focus({preventScroll:true});});
   nextButton.addEventListener("click",stop);addEventListener("pagehide",stop);
   addEventListener("load",()=>{if(!document.querySelector("dialog[open]"))requestAnimationFrame(start);},{once:true});
 })();
