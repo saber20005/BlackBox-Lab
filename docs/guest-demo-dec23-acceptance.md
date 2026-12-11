@@ -13,11 +13,11 @@ Do not advertise either candidate as ready until production and device checks pa
 4. If the new exercise fails the acceptance gate, verify the unchanged terminal and INC-0417 fallback journey instead.
 
 ## Acceptance checklist
-- Entry opens without login; five existing terminal tasks can be completed (pwd, ls, cd lab, cat README.txt, grep FAILED logs/auth.log).
-- Before five tasks, no demo handoff; after completion, handoff visible. Reset hides it again. Ordinary entry without query retains original link.
+- Entry opens without login; complete the nine mission tasks, including cat logs/auth.log, grep -c FAILED logs/auth.log, grep SUCCESS logs/auth.log and handoff, in addition to the five foundation commands.
+- Before completing all nine tasks and running handoff, no demo handoff; after completion, handoff visible. Reset hides it again. Ordinary entry without query retains original five tasks and link.
 - Open CyberTrace with no login/account linking. Both cases have the same alert and independent context.
-- Hint is opt-in. Blank or whitespace-only answer, missing evidence or decision cannot submit. Feedback only appears on valid submission.
-- Both cases can be submitted in order; final screen says completion, not verified proficiency. Restart returns to case 1 with empty fields.
+- CyberTrace command-only entry: ls, cat auth.log, cat context.log, grep FAILED auth.log, evidence, note supports, note limits, decide, submit, next, report. Hint is opt-in. Missing or unread evidence, blank notes or missing decision cannot submit. Feedback only appears on valid submission. No multiple-choice UI.
+- Both cases can be submitted in order; next completes the mission and report displays local explanations and decisions. Reset returns to case 1 with empty state. No verified proficiency claim.
 - No horizontal overflow, trapped focus or obstructed controls on phone/desktop. Check back, reload and fallback. Reload restarts the session by design.
 - No learner answers or identifying information are transmitted or persisted by the exercise; inspect network/storage.
 - Verify fallback separately: https://blackboxlab.dev/training-kit/browser-terminal/ and https://www.cybertracelab.dev/?case=INC-0417.
@@ -25,3 +25,5 @@ Do not advertise either candidate as ready until production and device checks pa
 - Dec 21–23: fix blockers only; re-run failed and full end-to-end checks; freeze verified links. External IEEE appointment is independent. No announcement before approval.
 
 Evidence status: pending CI, deployed SHA, physical phone, desktop guest run, optional student pilot. No claim of production readiness yet.
+
+The handoff is a learning transition between synthetic scenarios, not a transfer of actual evidence, account data or trusted results. Keep the previous form at /demo/dec23/form.html only as a fallback; the default demo entry must be the command terminal.
