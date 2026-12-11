@@ -48,3 +48,28 @@
 .bb-sp-replay {min-height:44px}
 @media(max-width:720px){.bb-sp-panel {padding:.875rem;max-height:55dvh}}
 html[data-bb-motion="reduce"] :is(.bb-sp-hole,.bb-sp-lamp,.bb-sp-beam,.bb-sp-panel *) {transition:none!important;animation:none!important}
+
+/* Compact guide; reserve the dock and keep the directional light above the card. */
+.bb-sp-meta {font-size:11px;letter-spacing:0}
+.bb-sp-meta span:last-child {direction:ltr;unicode-bidi:isolate}
+.bb-sp-lamp {z-index:5}
+.bb-sp-replay {bottom:calc(7.5rem + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 24px)}
+.bb-sp-panel {background:#14243a;box-shadow:0 8px 28px #0006}
+.bb-sp-panel h2 {margin:0 0 .35rem;line-height:1.45}
+.bb-sp-panel p {margin:0 0 .5rem;line-height:1.65}
+.bb-sp-panel>small {margin-top:.5rem}
+.bb-sp-actions {margin-top:.5rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.bb-sp-actions button {min-width:0;padding:6px 8px;min-height:44px}
+.bb-sp-actions button:only-child {grid-column:1/-1}
+.bb-sp-panel[data-finished] .bb-sp-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:720px){
+ .bb-sp-panel {width:min(340px,calc(100vw - 20px));padding:12px;max-height:40dvh;border-radius:12px}
+ .bb-sp-panel h2 {font-size:1rem}
+ .bb-sp-panel p {font-size:.8125rem}
+ .bb-sp-panel>small {font-size:.6875rem}
+ .bb-sp-meter {margin:6px 0 8px}
+ .bb-sp-meta {font-size:10px}
+ .bb-sp-actions button {font-size:.75rem}
+}
+
+.bb-sp-replay[hidden],.bb-sp-hint[hidden]{display:none!important}
