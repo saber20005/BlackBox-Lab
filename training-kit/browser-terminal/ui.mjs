@@ -5,6 +5,9 @@ let tutorStep=null;
 function updateTutor(step){const context=getTutorContext("blackbox",step);if(tutorStep!==step){tutorStep=step;tutor.open=false;tutorAnswer.textContent="";}tutor.hidden=!context;tutorContext.textContent=context?.label??"";}
 for(const button of tutor.querySelectorAll("[data-tutor-intent]"))button.addEventListener("click",()=>{tutorAnswer.textContent=getTutorHint("blackbox",tutorStep,button.dataset.tutorIntent)??"";});
 const form=document.querySelector("#terminal-form"), input=document.querySelector("#command"), output=document.querySelector("#output"), progress=document.querySelector("#task-progress"), prompt=document.querySelector("#prompt");
+const demoMode=new URLSearchParams(location.search).get("demo")==="dec23";
+const demoJourney=document.querySelector("#demo-journey"), demoContinue=document.querySelector("#demo-continue"), demoStatus=document.querySelector("#demo-status"), existingLink=document.querySelector("#existing-investigation-link");
+if(demoMode)demoJourney.hidden=false;
 let terminal=createTerminal();
 let activeTask=null;
 const write=(line)=>{const row=document.createElement("div");row.textContent=line;output.append(row);while(output.childElementCount>100)output.firstElementChild.remove();output.scrollTop=output.scrollHeight;};
@@ -25,6 +28,12 @@ function render(state){
   updateTutor(key);
   if(next)document.querySelector('[data-task="'+key+'"]').setAttribute("aria-current","step");
   progress.value=completed.size;
+  if(demoMode){
+    const ready=completed.size===5;
+    demoContinue.hidden=!ready;
+    existingLink.hidden=!ready;
+    demoStatus.textContent=ready?"أنهيت الطرفية. انتقل إلى الخطوة الثانية، أو استخدم القضية البديلة إذا تعذّر فتح التمرين.":"أكمل المهام الخمس، ثم انتقل إلى تحليل الأدلة في CyberTrace.";
+  }
   document.querySelector("#progress-label").textContent=completed.size+" / 5 مهام"+(completed.size===5?" — أنهيت التمرين التعليمي!":"");
 }
 function reset(){
