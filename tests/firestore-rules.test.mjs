@@ -548,4 +548,12 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     }
   });
 
+  test('institutional attempt receipts are private even to their subject',async()=>{
+    const path='institutionalAttemptReceipts/blackbox-test';
+    await environment.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),path),{externalUid:'alice',score:70}));
+    for(const context of [environment.authenticatedContext('alice'),environment.authenticatedContext('bob'),environment.unauthenticatedContext()]){
+      const db=context.firestore(),ref=doc(db,path);await assertFails(getDoc(ref));await assertFails(getDocs(collection(db,'institutionalAttemptReceipts')));await assertFails(setDoc(ref,{score:100}));await assertFails(deleteDoc(ref));await assertFails(setDoc(doc(db,'institutionalAttemptReceipts/forged'),{score:100}));
+    }
+  });
+
 }

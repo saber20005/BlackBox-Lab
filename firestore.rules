@@ -238,6 +238,8 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Institutional attempt receipts are private to a future separately authorized server reader.
+    match /institutionalAttemptReceipts/{receiptId} { allow read, write: if false; }
     match /{document=**} {
       allow read, write: if false;
     }

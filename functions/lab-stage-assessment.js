@@ -1,3 +1,4 @@
+import { recordInstitutionalAttempt } from './institutional-attempt-receipts.js';
 import { randomUUID } from 'node:crypto';
 
 // Only server-curated evaluation items, never browser checkboxes or notes,
@@ -82,7 +83,7 @@ export async function beginLabStageAssessment(db,FieldValue,{uid,stageKey},now=(
     return {sessionId,expiresAtMs:current+LAB_STAGE_TTL_MS,challenge};
   });
 }
-export async function submitLabStageAssessment(db,FieldValue,{uid,stageKey,sessionId,responses},now=()=>Date.now()){
+export async function submitLabStageAssessment(db,FieldValue,{uid,stageKey,sessionId,responses},now=()=>Date.now(),{recordAttempt=false}={}){
   if(!uidOK(uid))throw Error('unauthenticated');
   requireLabStageKey(stageKey);
   if(!validUuid(sessionId))throw Error('invalid-session-id');
@@ -105,6 +106,7 @@ export async function submitLabStageAssessment(db,FieldValue,{uid,stageKey,sessi
        stageKey,bestScore:score,rubricVersion:1,
        firstVerifiedAt:prior?prior.firstVerifiedAt:FieldValue.serverTimestamp(),
        updatedAt:FieldValue.serverTimestamp()});
+    if(recordAttempt===true)recordInstitutionalAttempt(db,tx,FieldValue,{source:'blackbox',uid,sessionId,assessmentId:stageKey,score,maxScore:70,rubricVersion:challenge.version});
     return {stageKey,score,maxScore:70,bestScore:Math.max(score,priorScore),
       verifiedByServer:true,credentialEligible:false};
   });
