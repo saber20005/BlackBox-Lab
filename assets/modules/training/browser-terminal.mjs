@@ -4,7 +4,11 @@ export function createTerminal({mission=false,independent=false}={}) {
   if(mission){
     files.set("/home/student/lab/README.txt","BLACKBOX SOC mission (synthetic)\nFind the failed login events, count them and identify the subsequent successful login.\nRead the complete auth.log before preparing the handoff.");
   }
-  if(independent)files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
+  if(independent){
+    files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
+    // Match the first CyberTrace DEC23 case; the context record is investigated there.
+    files.set("/home/student/lab/logs/auth.log","09:01 demo login FAILED src=192.0.2.10\n09:02 demo login FAILED src=192.0.2.10\n09:03 demo login SUCCESS src=192.0.2.10");
+  }
   const home="/home/student";
   let cwd=home, tasks=new Set();
   const absolute = (value) => {
