@@ -46,4 +46,23 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
  console.log('PASS independent network evidence '+width+'px');
+ for(const [scenario,files,target] of [
+ ['linux',['files.log','audit.log','change.log'],'forensics'],
+ ['web',['access.log','authorization.log','application.log'],'web']
+ ]){
+ await page.goto(origin+'/training-kit/browser-terminal/index.html?scenario='+scenario);
+ assert.equal(await page.locator('.next-task').isVisible(),false);
+ await page.locator('#findings').fill('تقرير تحليلي مستقل يربط الأدلة المتاحة ويحدد حدود الاستنتاج.');
+ for(const file of files.slice(0,2))await run('cat ~/lab/logs/'+file);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ await run('cat ~/lab/logs/'+files[2]);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/لم تُقيّم/);
+ assert.match(await page.locator('#demo-continue a').getAttribute('href'),new RegExp('scenario='+target+'}}finally{await browser?.close();await new Promise(r=>server.close(r));}
+));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS independent '+scenario+' '+width+'px');
+ }
  }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}
