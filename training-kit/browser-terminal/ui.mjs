@@ -6,10 +6,11 @@ function updateTutor(step){const context=getTutorContext("blackbox",step);if(tut
 for(const button of tutor.querySelectorAll("[data-tutor-intent]"))button.addEventListener("click",()=>{tutorAnswer.textContent=getTutorHint("blackbox",tutorStep,button.dataset.tutorIntent)??"";});
 const form=document.querySelector("#terminal-form"), input=document.querySelector("#command"), output=document.querySelector("#output"), progress=document.querySelector("#task-progress"), prompt=document.querySelector("#prompt");
 const params=new URLSearchParams(location.search);
-const networkMode=params.get("scenario")==="network";
-const demoMode=params.get("demo")==="dec23"||networkMode;
+const scenario=["network","linux","web"].includes(params.get("scenario"))?params.get("scenario"):"auth";
+const networkMode=scenario==="network",extended=scenario==="linux"||scenario==="web";
+const demoMode=params.get("demo")==="dec23"||networkMode||extended;
 const demoJourney=document.querySelector("#demo-journey"), demoContinue=document.querySelector("#demo-continue"), demoStatus=document.querySelector("#demo-status"), existingLink=document.querySelector("#existing-investigation-link");
-const guided=!networkMode&&params.get("guided")==="1";
+const guided=scenario==="auth"&&params.get("guided")==="1";
 const report=document.querySelector("#independent-report"), findings=document.querySelector("#findings"), reportStatus=document.querySelector("#report-status");
 let inspected=false,submitted=false,history=[],cursor=0;
 document.querySelector(".next-task").hidden=!guided;
@@ -34,8 +35,16 @@ if(networkMode){
  demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";
  const link=demoContinue.querySelector("a");link.href="https://www.cybertracelab.dev/demo/dec23/index.html?scenario=network";link.textContent="تابع التحقيق الموسع في CyberTrace ←";
 }
+if(extended){
+ const linux=scenario==="linux";
+ document.querySelector("#lab-title").textContent=linux?"Linux · Permission Audit":"Web · Authorization Audit";
+ document.querySelector("#lab-description").textContent=linux?"ورد تنبيه عن تغييرات على خادم Linux اصطناعي.":"ورد تنبيه عن وصول غير معتاد إلى تقارير تطبيق ويب اصطناعي.";
+ document.querySelector("#tasks-title").textContent=linux?"تحقيق صلاحيات Linux":"تحقيق التحكم في الوصول";
+ document.querySelector("#independent-brief > p").textContent="حلّل الملفات المتاحة بنفسك. اربط الأحداث، حدّد الأدلة والحدود، واقترح إجراءً دفاعيًا مبررًا. اذكر مراجع الأدلة في تقريرك.";
+ const link=demoContinue.querySelector("a");link.href="https://www.cybertracelab.dev/demo/dec23/index.html?scenario="+(linux?"forensics":"web");link.textContent="تابع التحقيق الموسع في CyberTrace ←";
+}
 progress.max=total;
-let terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario:networkMode?"network":"auth"});
+let terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario});
 let activeTask=null;
 const write=(line)=>{const row=document.createElement("div");row.textContent=line;output.append(row);while(output.childElementCount>100)output.firstElementChild.remove();output.scrollTop=output.scrollHeight;};
 function render(state){
@@ -66,8 +75,8 @@ function render(state){
 }
 function reset(){
   tutorStep=null; tutor.open=false; tutorAnswer.textContent="";
-  inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;if(networkMode)demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";else if(demoMode)demoStatus.textContent="حلّل الأدلة وسلّم تقريرك المستقل."; }
-  terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario:networkMode?"network":"auth"}); output.replaceChildren(); input.value="";
+  inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;if(networkMode||extended)demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";else if(demoMode)demoStatus.textContent="حلّل الأدلة وسلّم تقريرك المستقل."; }
+  terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario}); output.replaceChildren(); input.value="";
   if(!guided)write("BLACKBOX independent training shell — simulated / read-only");else write(demoMode?"BLACKBOX SOC mission — simulated. Type help.\nمهمتك استخراج الأدلة لا إثبات الاختراق.":"BLACKBOX training shell — simulated, read-only. Type help.");
   render({cwd:"/home/student",completed:[]});
 }
@@ -77,7 +86,7 @@ form.addEventListener("submit",event=>{
   history.push(command);if(history.length>60)history.shift();cursor=history.length;
   write(prompt.textContent+" "+command);
   const state=terminal.run(command);
-  if(!guided)inspected=networkMode?["dns.log","flow.log","change.log"].every(name=>state.inspected.includes(name)):state.inspected.includes("auth.log");
+  if(!guided){const required={network:["dns.log","flow.log","change.log"],linux:["files.log","audit.log","change.log"],web:["access.log","authorization.log","application.log"],auth:["auth.log"]}[scenario];inspected=required.every(name=>state.inspected.includes(name));}
   if(state.clear)output.replaceChildren();
   if(state.output)write(state.output);
   render(state);
