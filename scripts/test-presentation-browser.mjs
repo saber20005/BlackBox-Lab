@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{try{let pathname=decodeURIComponent(n
 await new Promise(y=>server.listen(0,'127.0.0.1',y));const origin=`http://127.0.0.1:${server.address().port}`;
 const browser=await chromium.launch({executablePath:process.env.BLACKBOX_CHROMIUM_PATH || undefined,headless:true,args:['--no-sandbox']});
 const report={phase,root,origin,externalRequests:[],pages:[]};
-const paths=[['landing','/?intro=1'],['home','/?view=home'],['tracks','/?view=tracks'],['exercise','/?track=logs&stage=0'],['settings','/?view=settings'],['mission','/mission-mode.html'],['portfolio','/portfolio.html'],['certificates','/certificates.html'],['evidence','/evidence-labs.html'],['catalogue','/labs.html'],['guide','/training-guide.html'],['journeys','/?view=journeys'],['pro','/pro.html'],['defense','/defense-final.html'],['vm-report','/vm-report.html']];
+const paths=[['landing','/?intro=1'],['default-home','/'],['home','/?view=home'],['tracks','/?view=tracks'],['exercise','/?track=logs&stage=0'],['settings','/?view=settings'],['mission','/mission-mode.html'],['portfolio','/portfolio.html'],['certificates','/certificates.html'],['evidence','/evidence-labs.html'],['catalogue','/labs.html'],['guide','/training-guide.html'],['journeys','/?view=journeys'],['pro','/pro.html'],['defense','/defense-final.html'],['vm-report','/vm-report.html']];
 try{
 for(const width of (process.env.BB_REVIEW_WIDTHS || '1440,390,320,768').split(',').map(Number)){
  const context=await browser.newContext({viewport:{width,height:width===1440?1000:844},deviceScaleFactor:1});
@@ -27,7 +27,18 @@ for(const width of (process.env.BB_REVIEW_WIDTHS || '1440,390,320,768').split(',
  const page=await context.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));
  for(const [name,path] of paths.filter(([name])=>!process.env.BB_REVIEW_PAGES || process.env.BB_REVIEW_PAGES.split(',').includes(name))){
   await page.goto(origin+path,{waitUntil:'domcontentloaded'});await page.waitForFunction(({theme,textSize,density})=>document.documentElement.dataset.bbTheme===theme&&document.documentElement.dataset.bbText===textSize&&document.documentElement.dataset.bbDensity===density,{theme,textSize,density});
-  if(path.startsWith('/?view=')||name==='exercise')await page.locator('#content h1').first().waitFor({timeout:10000});
+  if(path.startsWith('/?view=')||name==='exercise'||name==='default-home')await page.locator('#content h1').first().waitFor({timeout:10000});
+  if(name==='home'||name==='default-home'){
+   await page.locator('[data-home-refresh]').waitFor({state:'visible'});
+   assert.equal(await page.locator('#landing-page').isVisible(),false,'real workspace is shown, not introduction');
+   assert.equal(await page.locator('[data-home-terminal]').getAttribute('href'),'./training-kit/browser-terminal/?demo=dec23');
+   assert.equal(await page.locator('.bb-home-card-icon').count(),3);
+   assert.equal(await page.locator('.compact-progress').isVisible(),true,'existing progress remains visible');
+   assert.equal(await page.locator('.resume-button').isVisible(),true,'existing resume action remains visible');
+   const nav=await page.locator('#nav').boundingBox();
+   if(width>=1100)assert.ok(nav.y<10&&nav.height>=page.viewportSize().height-5,'desktop home uses side navigation');
+   else assert.ok(nav.y>page.viewportSize().height/2,'mobile home retains bottom navigation');
+  }
   const info=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,scrollWidth:document.documentElement.scrollWidth,bodyFont:getComputedStyle(document.body).fontSize,title:document.title,preferences:document.documentElement.dataset.bbTheme||null,textSize:document.documentElement.dataset.bbText||null,density:document.documentElement.dataset.bbDensity||null,bodyBackground:getComputedStyle(document.body).backgroundColor,bodyColor:getComputedStyle(document.body).color,visibleHeading:[...document.querySelectorAll('h1')].filter(e=>e.getClientRects().length).map(e=>e.textContent.trim())}));
   assert.equal(info.overflow,false,`${name} fits ${width}px in ${theme}`);
   assert.equal(info.preferences,theme,`${name} shares the selected theme`);
