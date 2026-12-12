@@ -12,4 +12,21 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  await page.locator('#context-tutor summary').click();await page.getByRole('button',{name:'تلميح متدرج',exact:true}).click();assert.match(await page.locator('#tutor-context').innerText(),/مسار العمل/);assert((await page.locator('#tutor-answer').innerText()).length>10);const count=requests.length;const old=await page.locator('#tutor-answer').innerText();const run=async command=>{await page.locator('#command').fill(command);await page.locator('#terminal-form button').click();};
  await run('pwd');assert.equal(await page.locator('#context-tutor').evaluate(n=>n.open),false);assert.equal(await page.locator('#tutor-answer').textContent(),'');await page.locator('#context-tutor summary').click();await page.getByRole('button',{name:'تلميح متدرج',exact:true}).click();assert.notEqual(await page.locator('#tutor-answer').innerText(),old);
  await page.locator('#reset').click();assert.equal(await page.locator('#tutor-answer').textContent(),'');assert.match(await page.locator('#tutor-context').textContent(),/مسار العمل/);for(const cmd of ['pwd','ls','cd lab','cat README.txt','grep FAILED logs/auth.log'])await run(cmd);assert.equal(await page.locator('#task-progress').evaluate(n=>n.value),5);assert.equal(await page.locator('#context-tutor').isVisible(),false);assert.equal(requests.length,count);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);console.log('PASS contextual terminal coach '+width+'px: step transition, reset, no network and no grading mutation');
+ await page.goto(origin+'/training-kit/browser-terminal/index.html?demo=dec23');
+ await page.locator('#terminal-form button').waitFor({state:'visible'});
+ assert.equal(await page.locator('.next-task').isVisible(),false);
+ assert.equal(await page.locator('[data-command="pwd"]').isVisible(),false);
+ assert.equal(await page.locator('#guided-tasks').isVisible(),false);
+ await page.locator('#findings').fill('لاحظت أحداث المصادقة وسأوثق حدود الدليل دون الجزم بهوية صاحب الجلسة.');
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ await run('cat ~/lab/logs/auth.log');
+ await run('handoff');
+ assert.doesNotMatch(await page.locator('#output').innerText(),/EVIDENCE SUMMARY/);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/لم تُقيّم/);
+ assert.equal(await page.locator('#demo-continue a').isVisible(),true);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS independent terminal '+width+'px: no visible hints, evidence before written submission and handoff');
  }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}
