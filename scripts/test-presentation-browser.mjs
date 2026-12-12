@@ -29,6 +29,12 @@ for(const width of (process.env.BB_REVIEW_WIDTHS || '1440,390,320,768').split(',
   await page.goto(origin+path,{waitUntil:'domcontentloaded'});await page.waitForFunction(({theme,textSize,density})=>document.documentElement.dataset.bbTheme===theme&&document.documentElement.dataset.bbText===textSize&&document.documentElement.dataset.bbDensity===density,{theme,textSize,density});
   if(path.startsWith('/?view=')||name==='exercise'||name==='default-home')await page.locator('#content h1').first().waitFor({timeout:10000});
   if(name==='catalogue'){
+   // The first-visit lab guide intentionally blocks the catalogue until dismissed.
+   const guide=page.locator('#lab-intro');
+   if(await guide.evaluate(node=>node.open)){
+    await page.locator('#lab-intro-close').click();
+    await guide.waitFor({state:'hidden'});
+   }
    const quick=page.locator('.catalog-quick-links');
    await quick.waitFor({state:'visible'});
    assert.equal(await quick.locator('a[href="./training-kit/browser-terminal/?demo=dec23"]').count(),1);
