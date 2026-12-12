@@ -4,7 +4,10 @@ export function createTerminal({mission=false,independent=false,scenario='auth'}
   if(mission){
     files.set("/home/student/lab/README.txt","BLACKBOX SOC mission (synthetic)\nFind the failed login events, count them and identify the subsequent successful login.\nRead the complete auth.log before preparing the handoff.");
   }
-  if(independent)files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
+  if(independent){
+    files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
+    if(scenario==="auth")files.set("/home/student/lab/logs/auth.log","09:01 demo login FAILED src=192.0.2.10\n09:02 demo login FAILED src=192.0.2.10\n09:03 demo login SUCCESS src=192.0.2.10");
+  }
   const network=independent&&scenario==="network";
   if(network){
     files.delete("/home/student/lab/logs/auth.log");
@@ -25,8 +28,16 @@ export function createTerminal({mission=false,independent=false,scenario='auth'}
     };
     for(const [name,value] of Object.entries(data))files.set("/home/student/lab/logs/"+name,value);
   }
-  const inspected=new Set();
-  const markRead=(path,rows)=>{if(independent&&rows.length&&path.includes("/lab/logs/"))inspected.add(path.split("/").at(-1));};
+  const inspected=new Set(),authRows=new Set();
+  const markRead=(path,rows)=>{
+    if(!independent||!rows.length||!path.includes("/lab/logs/"))return;
+    const name=path.split("/").at(-1);
+    if(name==="auth.log"){
+      for(const item of rows)authRows.add(typeof item==="string"?item:item.row);
+      if(!files.get(path).split("\n").every(row=>authRows.has(row)))return;
+    }
+    inspected.add(name);
+  };
   const home="/home/student";
   let cwd=home, tasks=new Set();
   const absolute = (value) => {
