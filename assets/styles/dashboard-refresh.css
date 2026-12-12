@@ -31,3 +31,18 @@
 @media(max-width:700px){.training-home>.bb-workspace-hero{margin:0;padding:1rem}.training-home>.bb-workspace-hero h1{font-size:1.8rem}.training-home .bb-home-destinations{grid-template-columns:repeat(2,minmax(0,1fr))}.training-home .bb-home-destinations>:last-child{grid-column:1/-1}.training-home .bb-home-destinations :is(a,button){padding:.8rem}.bb-workspace-hero-actions a{flex:1 1 100%}}
 @media(max-width:340px){.training-home .bb-home-destinations{grid-template-columns:1fr}}
 @media print{.bb-workspace-hero-actions,.bb-home-terminal{display:none!important}}
+
+/* On phones keep the real resume action above the dock. The log is a decorative
+   sample, not the terminal itself; both training destinations remain reachable. */
+@media(max-width:700px){
+ .training-home>.bb-workspace-hero{padding:.8rem 1rem;gap:0}
+ .training-home>.bb-workspace-hero :is(.eyebrow,p,.workspace-tag,.bb-home-terminal){display:none}
+ .training-home>.bb-workspace-hero h1{margin:0 0 .5rem;font-size:1.65rem;line-height:1.4}
+ .bb-workspace-hero-actions{gap:.4rem}
+ .bb-workspace-hero-actions a{flex:1 1 100%;padding:.45rem .65rem;min-height:44px}
+ .bb-workspace-hero-actions .secondary{display:none}
+}
+@media(max-width:380px){
+ .training-home>.resume-card{padding:.85rem}
+ .training-home>.resume-card .resume-button{margin-top:.6rem}
+}
