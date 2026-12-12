@@ -1129,7 +1129,7 @@ try {
         return {contrast:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05),overflow:document.documentElement.scrollWidth>innerWidth,font:getComputedStyle(el).fontFamily};
       });
       assert(pro.contrast>=4.5,'Pro Arabic copy has readable contrast '+JSON.stringify(pro));assert.equal(pro.overflow,false);
-      await navigate(page,'/training-kit/browser-terminal/index.html');
+      await navigate(page,'/training-kit/browser-terminal/index.html?guided=1');
       await page.locator('#terminal-form button:enabled').waitFor();
       const terminal=await page.locator('#command').evaluate(el=>({font:getComputedStyle(el).fontFamily,placeholder:getComputedStyle(el,'::placeholder').fontFamily,direction:getComputedStyle(el).direction,align:getComputedStyle(el).textAlign,placeholderDirection:getComputedStyle(el,'::placeholder').direction,overflow:document.documentElement.scrollWidth>innerWidth}));
       assert.match(terminal.font,/IBM Plex Sans Arabic/);assert.match(terminal.placeholder,/IBM Plex Sans Arabic/);assert.equal(terminal.direction,'rtl');assert.equal(terminal.align,'right');assert.equal(terminal.placeholderDirection,'rtl');assert.equal(terminal.overflow,false);
