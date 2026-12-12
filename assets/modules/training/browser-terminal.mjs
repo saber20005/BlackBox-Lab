@@ -1,9 +1,10 @@
-export function createTerminal({mission=false}={}) {
+export function createTerminal({mission=false,independent=false}={}) {
   const dirs = new Set(["/","/home","/home/student","/home/student/lab","/home/student/lab/logs"]);
   const files = new Map([["/home/student/lab/README.txt","BLACKBOX fictional training lab\nRead logs/auth.log and find failed login events."],["/home/student/lab/logs/auth.log","09:01 demo login FAILED\n09:02 demo login FAILED\n09:03 demo login SUCCESS\n09:04 scheduled update OK"]]);
   if(mission){
     files.set("/home/student/lab/README.txt","BLACKBOX SOC mission (synthetic)\nFind the failed login events, count them and identify the subsequent successful login.\nRead the complete auth.log before preparing the handoff.");
   }
+  if(independent)files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
   const home="/home/student";
   let cwd=home, tasks=new Set();
   const absolute = (value) => {
@@ -26,7 +27,7 @@ export function createTerminal({mission=false}={}) {
       const args=words;
       const usage = syntax => state("الاستخدام: "+syntax);
       switch (cmd) {
-        case "help": return args.length ? usage("help") : state("help  pwd  ls [path]  cd [path]  cat <file>\ngrep <word> <file>  whoami  clear"+(mission?"\ngrep -c <word> <file>  handoff":"")+"\nالأوامر محاكاة محلية فقط؛ لا توجد شبكة أو ملفات حقيقية.");
+        case "help": return args.length ? usage("help") : state("help  pwd  ls [path]  cd [path]  cat <file>\ngrep <word> <file>  whoami  clear"+(mission?"\ngrep -c <word> <file>"+(independent?"":"  handoff"):"")+"\nالأوامر محاكاة محلية فقط؛ لا توجد شبكة أو ملفات حقيقية.");
         case "whoami": return args.length ? usage("whoami") : state("student");
         case "pwd":
           if(args.length) return usage("pwd");
@@ -72,7 +73,7 @@ export function createTerminal({mission=false}={}) {
           return state(result.join("\n")||"لا توجد نتائج مطابقة.");
         }
         case "handoff":
-          if(!mission)return state("أمر غير مدعوم: handoff. استخدم help.");
+          if(!mission||independent)return state("أمر غير مدعوم: handoff. استخدم help.");
           if(args.length)return usage("handoff");
           if(!["pwd","ls","cd","cat","grep","read-auth","count-failed","find-success"].every(id=>tasks.has(id)))return state("أكمل استخراج الأدلة أولًا. راجع قائمة المهمة.");
           tasks.add("handoff");
