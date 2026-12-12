@@ -20,6 +20,11 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  await page.locator('#findings').fill('لاحظت أحداث المصادقة وسأوثق حدود الدليل دون الجزم بهوية صاحب الجلسة.');
  await page.locator('#independent-report button').click();
  assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ assert.doesNotMatch(await page.locator('#lab-description').innerText(),/احسب المحاولات الفاشلة/);
+ await run('grep FAILED ~/lab/logs/auth.log');
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ assert.equal(await page.locator('#demo-continue a').isVisible(),false);
  await run('cat ~/lab/logs/auth.log');
  await run('handoff');
  assert.doesNotMatch(await page.locator('#output').innerText(),/EVIDENCE SUMMARY/);
