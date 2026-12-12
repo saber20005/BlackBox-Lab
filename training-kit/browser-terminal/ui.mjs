@@ -7,6 +7,14 @@ for(const button of tutor.querySelectorAll("[data-tutor-intent]"))button.addEven
 const form=document.querySelector("#terminal-form"), input=document.querySelector("#command"), output=document.querySelector("#output"), progress=document.querySelector("#task-progress"), prompt=document.querySelector("#prompt");
 const demoMode=new URLSearchParams(location.search).get("demo")==="dec23";
 const demoJourney=document.querySelector("#demo-journey"), demoContinue=document.querySelector("#demo-continue"), demoStatus=document.querySelector("#demo-status"), existingLink=document.querySelector("#existing-investigation-link");
+const guided=new URLSearchParams(location.search).get("guided")==="1";
+const report=document.querySelector("#independent-report"), findings=document.querySelector("#findings"), reportStatus=document.querySelector("#report-status");
+let inspected=false,submitted=false,history=[],cursor=0;
+document.querySelector(".next-task").hidden=!guided;
+document.querySelector('[aria-label="مساعدة في كتابة الأوامر"]').hidden=!guided;
+document.querySelector("#guided-tasks").hidden=!guided;
+document.querySelector("#independent-brief").hidden=guided;
+existingLink.hidden=!guided;
 const total=demoMode?9:5;
 if(demoMode){
   demoJourney.hidden=false;
@@ -16,11 +24,12 @@ if(demoMode){
   for(const key of ["read-auth","count-failed","find-success","handoff"])document.querySelector('[data-task="'+key+'"]').hidden=false;
 }
 progress.max=total;
-let terminal=createTerminal({mission:demoMode});
+let terminal=createTerminal({mission:demoMode||!guided,independent:!guided});
 let activeTask=null;
 const write=(line)=>{const row=document.createElement("div");row.textContent=line;output.append(row);while(output.childElementCount>100)output.firstElementChild.remove();output.scrollTop=output.scrollHeight;};
 function render(state){
   prompt.textContent="student@blackbox:"+state.cwd+" $";
+  if(!guided)return;
   const completed=new Set(state.completed);
   for(const item of document.querySelectorAll("[data-task]")){
     item.querySelector("span").textContent=completed.has(item.dataset.task)?"✓ تم":"○ لم يتم";
@@ -46,20 +55,31 @@ function render(state){
 }
 function reset(){
   tutorStep=null; tutor.open=false; tutorAnswer.textContent="";
-  terminal=createTerminal({mission:demoMode}); output.replaceChildren(); input.value="";
-  write(demoMode?"BLACKBOX SOC mission — simulated. Type help.\nمهمتك استخراج الأدلة لا إثبات الاختراق.":"BLACKBOX training shell — simulated, read-only. Type help.");
+  inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;}
+  terminal=createTerminal({mission:demoMode||!guided,independent:!guided}); output.replaceChildren(); input.value="";
+  if(!guided)write("BLACKBOX independent training shell — simulated / read-only");else write(demoMode?"BLACKBOX SOC mission — simulated. Type help.\nمهمتك استخراج الأدلة لا إثبات الاختراق.":"BLACKBOX training shell — simulated, read-only. Type help.");
   render({cwd:"/home/student",completed:[]});
 }
 form.addEventListener("submit",event=>{
   event.preventDefault();const command=input.value; input.value="";
   if(!command.trim())return;
+  history.push(command);if(history.length>60)history.shift();cursor=history.length;
   write(prompt.textContent+" "+command);
   const state=terminal.run(command);
+  if(!guided&&state.completed.some(key=>["read-auth","grep","find-success"].includes(key)))inspected=true;
   if(state.clear)output.replaceChildren();
   if(state.output)write(state.output);
   render(state);
 });
-document.querySelector("#reset").addEventListener("click",reset);
+input.addEventListener("keydown",event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();cursor=Math.max(0,Math.min(history.length,cursor+(event.key==="ArrowUp"?-1:1)));input.value=history[cursor]||"";}});
+report.addEventListener("submit",event=>{
+ event.preventDefault();if(guided||submitted)return;
+ if(!inspected){reportStatus.textContent="افحص الأدلة المتاحة في الطرفية قبل التسليم.";return;}
+ if(findings.value.trim().length<30||findings.value.length>2000){reportStatus.textContent="اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.";return;}
+ submitted=true;findings.disabled=true;report.querySelector("button").disabled=true;reportStatus.textContent="تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
+ demoContinue.hidden=!demoMode;existingLink.hidden=demoMode;demoStatus.textContent="تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
+});
+document.querySelector("#reset").addEventListener("click",()=>{if(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))reset();});
 for(const button of document.querySelectorAll("[data-command]")){
   button.addEventListener("click",()=>{input.value=button.dataset.command;input.focus();});
 }
