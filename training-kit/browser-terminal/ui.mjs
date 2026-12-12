@@ -19,7 +19,7 @@ const total=demoMode?9:5;
 if(demoMode){
   demoJourney.hidden=false;
   document.querySelector("#lab-title").textContent="SOC Mission · Evidence Collection";
-  document.querySelector("#lab-description").textContent="استخرج أدلة المصادقة، احسب المحاولات الفاشلة وحدد النجاح التالي، ثم جهّز ملخص التحقيق.";
+  document.querySelector("#lab-description").textContent=guided?"استخرج أدلة المصادقة، احسب المحاولات الفاشلة وحدد النجاح التالي، ثم جهّز ملخص التحقيق.":"وصل تنبيه من بيئة تدريبية. افحص الأدلة واكتب استنتاجك المستقل قبل الانتقال إلى التحقيق.";
   document.querySelector("#tasks-title").textContent="مهمة استخراج الأدلة";
   for(const key of ["read-auth","count-failed","find-success","handoff"])document.querySelector('[data-task="'+key+'"]').hidden=false;
 }
@@ -66,7 +66,7 @@ form.addEventListener("submit",event=>{
   history.push(command);if(history.length>60)history.shift();cursor=history.length;
   write(prompt.textContent+" "+command);
   const state=terminal.run(command);
-  if(!guided&&state.completed.some(key=>["read-auth","grep","find-success"].includes(key)))inspected=true;
+  if(!guided&&(state.completed.includes("read-auth")||(state.completed.includes("grep")&&state.completed.includes("find-success"))))inspected=true;
   if(state.clear)output.replaceChildren();
   if(state.output)write(state.output);
   render(state);
@@ -74,10 +74,10 @@ form.addEventListener("submit",event=>{
 input.addEventListener("keydown",event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();cursor=Math.max(0,Math.min(history.length,cursor+(event.key==="ArrowUp"?-1:1)));input.value=history[cursor]||"";}});
 report.addEventListener("submit",event=>{
  event.preventDefault();if(guided||submitted)return;
- if(!inspected){reportStatus.textContent="افحص الأدلة المتاحة في الطرفية قبل التسليم.";return;}
+ if(!inspected){reportStatus.textContent="افحص الأدلة الكافية في الطرفية قبل التسليم.";return;}
  if(findings.value.trim().length<30||findings.value.length>2000){reportStatus.textContent="اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.";return;}
  submitted=true;findings.disabled=true;report.querySelector("button").disabled=true;reportStatus.textContent="تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
- demoContinue.hidden=!demoMode;existingLink.hidden=demoMode;demoStatus.textContent="تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
+ demoContinue.hidden=!demoMode;existingLink.hidden=demoMode;demoStatus.textContent="تابع التحقيق في CyberTrace. احتفظ بتقريرك للمقارنة؛ لا يُرسل نصه إلى الموقع الآخر.";
 });
 document.querySelector("#reset").addEventListener("click",()=>{if(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))reset();});
 for(const button of document.querySelectorAll("[data-command]")){
