@@ -64,13 +64,7 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  await run('cat ~/lab/logs/'+files[2]);
  await page.locator('#independent-report button').click();
  assert.match(await page.locator('#report-status').innerText(),/لم تُقيّم/);
- assert.match(await page.locator('#demo-continue a').getAttribute('href'),new RegExp('scenario='+target+'
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- assert.deepEqual(errors,[]);
- console.log('PASS independent '+scenario+' '+width+'px');
- }
- }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}
-));
+ assert.equal(new URL(await page.locator('#demo-continue a').getAttribute('href')).searchParams.get('scenario'),target);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
  console.log('PASS independent '+scenario+' '+width+'px');
