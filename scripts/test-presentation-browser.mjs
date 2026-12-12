@@ -28,6 +28,23 @@ for(const width of (process.env.BB_REVIEW_WIDTHS || '1440,390,320,768').split(',
  for(const [name,path] of paths.filter(([name])=>!process.env.BB_REVIEW_PAGES || process.env.BB_REVIEW_PAGES.split(',').includes(name))){
   await page.goto(origin+path,{waitUntil:'domcontentloaded'});await page.waitForFunction(({theme,textSize,density})=>document.documentElement.dataset.bbTheme===theme&&document.documentElement.dataset.bbText===textSize&&document.documentElement.dataset.bbDensity===density,{theme,textSize,density});
   if(path.startsWith('/?view=')||name==='exercise'||name==='default-home')await page.locator('#content h1').first().waitFor({timeout:10000});
+  if(name==='catalogue'){
+   // The first-visit lab guide intentionally blocks the catalogue until dismissed.
+   const guide=page.locator('#lab-intro');
+   if(await guide.evaluate(node=>node.open)){
+    await page.locator('#lab-intro-close').click();
+    await guide.waitFor({state:'hidden'});
+   }
+   const quick=page.locator('.catalog-quick-links');
+   await quick.waitFor({state:'visible'});
+   assert.equal(await quick.locator('a[href="./training-kit/browser-terminal/?demo=dec23"]').count(),1);
+   assert.equal(await page.locator('.catalog-lab-icon').count(),4);
+   await quick.locator('a[href="#catalog-filters"]').click();
+   assert.equal(new URL(page.url()).hash,'#catalog-filters');
+   await page.locator('#category').selectOption('network');
+   assert.ok(await page.locator('#catalog [data-lab-start]').count()>0,'network filter returns actual labs');
+   await page.locator('#category').selectOption('');
+  }
   if(name==='home'||name==='default-home'){
    await page.locator('[data-home-refresh]').waitFor({state:'visible'});
    assert.equal(await page.locator('#landing-page').isVisible(),false,'real workspace is shown, not introduction');
