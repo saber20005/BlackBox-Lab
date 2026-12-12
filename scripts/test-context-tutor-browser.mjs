@@ -29,4 +29,21 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
  console.log('PASS independent terminal '+width+'px: no visible hints, evidence before written submission and handoff');
+ await page.goto(origin+'/training-kit/browser-terminal/index.html?scenario=network');
+ await page.locator('#terminal-form button').waitFor({state:'visible'});
+ assert.equal(await page.locator('.next-task').isVisible(),false);
+ await page.locator('#findings').fill('قرأت بيانات الشبكة وربطت المصدر والوجهة وسأراجع حدود الاستنتاج.');
+ await run('wc -l ~/lab/logs/flow.log');
+ await run('head -n 1 ~/lab/logs/dns.log');
+ await run('tail -n 1 ~/lab/logs/flow.log');
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ await run('grep -n CHG ~/lab/logs/change.log');
+ assert.match(await page.locator('#output').innerText(),/1:09:50 CHG-205/);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/لم تُقيّم/);
+ assert.match(await page.locator('#demo-continue a').getAttribute('href'),/scenario=network$/);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS independent network evidence '+width+'px');
  }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}
