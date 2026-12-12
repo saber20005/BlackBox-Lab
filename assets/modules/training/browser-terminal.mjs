@@ -1,10 +1,19 @@
-export function createTerminal({mission=false,independent=false}={}) {
+export function createTerminal({mission=false,independent=false,scenario='auth'}={}) {
   const dirs = new Set(["/","/home","/home/student","/home/student/lab","/home/student/lab/logs"]);
   const files = new Map([["/home/student/lab/README.txt","BLACKBOX fictional training lab\nRead logs/auth.log and find failed login events."],["/home/student/lab/logs/auth.log","09:01 demo login FAILED\n09:02 demo login FAILED\n09:03 demo login SUCCESS\n09:04 scheduled update OK"]]);
   if(mission){
     files.set("/home/student/lab/README.txt","BLACKBOX SOC mission (synthetic)\nFind the failed login events, count them and identify the subsequent successful login.\nRead the complete auth.log before preparing the handoff.");
   }
   if(independent)files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
+  const network=independent&&scenario==="network";
+  if(network){
+    files.delete("/home/student/lab/logs/auth.log");
+    files.set("/home/student/lab/logs/dns.log","10:00 client=192.0.2.15 query=updates.example answer=198.51.100.20\n10:01 client=192.0.2.15 query=sync-check.example answer=198.51.100.21\n10:02 client=192.0.2.30 query=updates.example answer=198.51.100.20");
+    files.set("/home/student/lab/logs/flow.log","10:00 src=192.0.2.15 dst=198.51.100.20 port=443 bytes_out=280 bytes_in=8800\n10:01 src=192.0.2.15 dst=198.51.100.21 port=443 bytes_out=48000 bytes_in=620\n10:02 src=192.0.2.30 dst=198.51.100.20 port=443 bytes_out=310 bytes_in=9200\n10:03 src=192.0.2.15 dst=198.51.100.21 port=443 bytes_out=51000 bytes_in=640");
+    files.set("/home/student/lab/logs/change.log","09:50 CHG-205 approved destination=updates.example purpose=software-update\n10:05 analyst-note destination=sync-check.example owner=unknown approval=not-found");
+  }
+  const inspected=new Set();
+  const markRead=(path,rows)=>{if(independent&&rows.length&&path.includes("/lab/logs/"))inspected.add(path.split("/").at(-1));};
   const home="/home/student";
   let cwd=home, tasks=new Set();
   const absolute = (value) => {
@@ -16,7 +25,7 @@ export function createTerminal({mission=false,independent=false}={}) {
     }
     return "/" + parts.join("/");
   };
-  const state = (output="",clear=false) => ({output,clear,cwd,completed:[...tasks]});
+  const state = (output="",clear=false) => ({output,clear,cwd,completed:[...tasks],inspected:[...inspected]});
   return {
     run(raw) {
       if (typeof raw !== "string" || raw.length > 256) return state("الأمر غير صالح أو طويل جدًا.");
@@ -27,7 +36,7 @@ export function createTerminal({mission=false,independent=false}={}) {
       const args=words;
       const usage = syntax => state("الاستخدام: "+syntax);
       switch (cmd) {
-        case "help": return args.length ? usage("help") : state("help  pwd  ls [path]  cd [path]  cat <file>\ngrep <word> <file>  whoami  clear"+(mission?"\ngrep -c <word> <file>"+(independent?"":"  handoff"):"")+"\nالأوامر محاكاة محلية فقط؛ لا توجد شبكة أو ملفات حقيقية.");
+        case "help": return args.length ? usage("help") : state("help  pwd  ls [path]  cd [path]  cat <file>\ngrep <word> <file>  whoami  clear"+(mission?"\ngrep -c <word> <file>"+(independent?"":"  handoff"):"")+(independent?"\nhead [ -n N ] <file>  tail [ -n N ] <file>  wc -l <file>  grep -n <word> <file>":"")+"\nالأوامر محاكاة محلية فقط؛ لا توجد شبكة أو ملفات حقيقية.");
         case "whoami": return args.length ? usage("whoami") : state("student");
         case "pwd":
           if(args.length) return usage("pwd");
@@ -54,9 +63,27 @@ export function createTerminal({mission=false,independent=false}={}) {
           if(!files.has(path)) return state("الملف غير موجود: "+path);
           if(path===home+"/lab/README.txt") tasks.add("cat");
           if(mission&&path===home+"/lab/logs/auth.log")tasks.add("read-auth");
+          markRead(path,files.get(path).split("\n"));
           return state(files.get(path));
         }
+        case "head": case "tail": case "wc": {
+          if(!independent)return state("أمر غير مدعوم: "+cmd);
+          let path,n=10;
+          if(cmd==="wc"){if(args.length!==2||args[0]!=="-l")return usage("wc -l <file>");path=absolute(args[1]);}
+          else if(args.length===1)path=absolute(args[0]);
+          else if(args.length===3&&args[0]==="-n"&&/^[1-9][0-9]?$/.test(args[1])){n=Number(args[1]);path=absolute(args[2]);}
+          else return usage(cmd+" [-n N] <file>");
+          if(!files.has(path))return state("الملف غير موجود: "+path);
+          const rows=files.get(path).split("\n");
+          if(cmd==="wc")return state(String(rows.length));
+          const visible=cmd==="head"?rows.slice(0,n):rows.slice(-n);markRead(path,visible);return state(visible.join("\n"));
+        }
         case "grep": {
+          if(independent&&args.length===3&&args[0]==="-n"&&!args[1].startsWith("-")){
+            const path=absolute(args[2]);if(!files.has(path))return state("الملف غير موجود: "+path);
+            const rows=files.get(path).split("\n").map((row,i)=>({row,i})).filter(x=>x.row.includes(args[1]));
+            markRead(path,rows);return state(rows.map(x=>(x.i+1)+":"+x.row).join("\n")||"لا توجد نتائج مطابقة.");
+          }
           if(mission&&args.length===3&&args[0]==="-c"&&!args[1].startsWith("-")){
             const path=absolute(args[2]);
             if(!files.has(path))return state("الملف غير موجود: "+path);
@@ -68,6 +95,7 @@ export function createTerminal({mission=false,independent=false}={}) {
           const path=absolute(args[1]);
           if(!files.has(path)) return state("الملف غير موجود: "+path);
           const result=files.get(path).split("\n").filter(row=>row.includes(args[0]));
+          markRead(path,result);
           if(path===home+"/lab/logs/auth.log"&&args[0]==="FAILED") tasks.add("grep");
           if(mission&&path===home+"/lab/logs/auth.log"&&args[0]==="SUCCESS")tasks.add("find-success");
           return state(result.join("\n")||"لا توجد نتائج مطابقة.");
