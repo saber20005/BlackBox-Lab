@@ -20,7 +20,12 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  await page.locator('#findings').fill('لاحظت أحداث المصادقة وسأوثق حدود الدليل دون الجزم بهوية صاحب الجلسة.');
  await page.locator('#independent-report button').click();
  assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
- await run('cat ~/lab/logs/auth.log');
+ await run('grep FAILED ~/lab/logs/auth.log');
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ assert.equal(await page.locator('#demo-continue a').isVisible(),false);
+ await run('grep SUCCESS ~/lab/logs/auth.log');
+ assert.match(await page.locator('#output').innerText(),/09:03 demo login SUCCESS src=192\.0\.2\.10/);
  await run('handoff');
  assert.doesNotMatch(await page.locator('#output').innerText(),/EVIDENCE SUMMARY/);
  await page.locator('#independent-report button').click();
@@ -46,4 +51,22 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
  console.log('PASS independent network evidence '+width+'px');
+ for(const [scenario,files,target] of [
+ ['linux',['files.log','audit.log','change.log'],'forensics'],
+ ['web',['access.log','authorization.log','application.log'],'web']
+ ]){
+ await page.goto(origin+'/training-kit/browser-terminal/index.html?scenario='+scenario);
+ assert.equal(await page.locator('.next-task').isVisible(),false);
+ await page.locator('#findings').fill('تقرير تحليلي مستقل يربط الأدلة المتاحة ويحدد حدود الاستنتاج.');
+ for(const file of files.slice(0,2))await run('cat ~/lab/logs/'+file);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ await run('cat ~/lab/logs/'+files[2]);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/لم تُقيّم/);
+ assert.equal(new URL(await page.locator('#demo-continue a').getAttribute('href')).searchParams.get('scenario'),target);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS independent '+scenario+' '+width+'px');
+ }
  }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}
