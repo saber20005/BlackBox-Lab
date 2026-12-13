@@ -4,7 +4,10 @@ export function createTerminal({mission=false,independent=false,scenario='auth'}
   if(mission){
     files.set("/home/student/lab/README.txt","BLACKBOX SOC mission (synthetic)\nFind the failed login events, count them and identify the subsequent successful login.\nRead the complete auth.log before preparing the handoff.");
   }
-  if(independent)files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
+  if(independent){
+    files.set("/home/student/lab/README.txt","Synthetic training environment. Review the available evidence and write your own findings. No real system access.");
+    if(scenario==="auth")files.set("/home/student/lab/logs/auth.log","09:01 demo login FAILED src=192.0.2.10\n09:02 demo login FAILED src=192.0.2.10\n09:03 demo login SUCCESS src=192.0.2.10");
+  }
   const network=independent&&scenario==="network";
   if(network){
     files.delete("/home/student/lab/logs/auth.log");
@@ -12,8 +15,29 @@ export function createTerminal({mission=false,independent=false,scenario='auth'}
     files.set("/home/student/lab/logs/flow.log","10:00 src=192.0.2.15 dst=198.51.100.20 port=443 bytes_out=280 bytes_in=8800\n10:01 src=192.0.2.15 dst=198.51.100.21 port=443 bytes_out=48000 bytes_in=620\n10:02 src=192.0.2.30 dst=198.51.100.20 port=443 bytes_out=310 bytes_in=9200\n10:03 src=192.0.2.15 dst=198.51.100.21 port=443 bytes_out=51000 bytes_in=640");
     files.set("/home/student/lab/logs/change.log","09:50 CHG-205 approved destination=updates.example purpose=software-update\n10:05 analyst-note destination=sync-check.example owner=unknown approval=not-found");
   }
-  const inspected=new Set();
-  const markRead=(path,rows)=>{if(independent&&rows.length&&path.includes("/lab/logs/"))inspected.add(path.split("/").at(-1));};
+  if(independent&&["linux","web"].includes(scenario)){
+    files.delete("/home/student/lab/logs/auth.log");
+    const data=scenario==="linux"?{
+      "files.log":"2026-12-12T08:10Z path=/srv/reports/weekly.csv owner=reports group=analysts mode=0640\n2026-12-12T08:16Z path=/srv/reports/weekly.csv owner=reports group=analysts mode=0666\n2026-12-12T08:17Z path=/srv/reports/archive.csv owner=reports group=analysts mode=0640",
+      "audit.log":"08:15 session=svc-maint action=login result=success\n08:16 session=svc-maint action=mode-change target=/srv/reports/weekly.csv old=0640 new=0666\n08:20 session=svc-maint action=logout result=success",
+      "change.log":"CHG-310 approved scope=/srv/reports/archive.csv action=backup window=08:00-08:30\n08:25 weekly.csv permission-change approval=not-found"
+    }:{
+      "access.log":"11:00 request=R101 method=GET path=/reports/17 status=200 session=S1\n11:01 request=R102 method=GET path=/reports/18 status=200 session=S1\n11:02 request=R103 method=GET path=/reports/19 status=403 session=S1",
+      "authorization.log":"R101 user=alice resource=17 owner=alice policy=owner-check decision=allow\nR102 user=alice resource=18 owner=bob policy=owner-check decision=missing\nR103 user=alice resource=19 owner=carol policy=owner-check decision=deny",
+      "application.log":"R101 route=report-view records_returned=1\nR102 route=report-view records_returned=1\nR103 route=report-view records_returned=0\n11:04 incident-note response-content=not-retained"
+    };
+    for(const [name,value] of Object.entries(data))files.set("/home/student/lab/logs/"+name,value);
+  }
+  const inspected=new Set(),authRows=new Set();
+  const markRead=(path,rows)=>{
+    if(!independent||!rows.length||!path.includes("/lab/logs/"))return;
+    const name=path.split("/").at(-1);
+    if(name==="auth.log"){
+      for(const item of rows)authRows.add(typeof item==="string"?item:item.row);
+      if(!files.get(path).split("\n").every(row=>authRows.has(row)))return;
+    }
+    inspected.add(name);
+  };
   const home="/home/student";
   let cwd=home, tasks=new Set();
   const absolute = (value) => {
