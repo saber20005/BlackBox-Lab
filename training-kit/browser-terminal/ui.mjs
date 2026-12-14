@@ -7,10 +7,11 @@ for(const button of tutor.querySelectorAll("[data-tutor-intent]"))button.addEven
 const form=document.querySelector("#terminal-form"), input=document.querySelector("#command"), output=document.querySelector("#output"), progress=document.querySelector("#task-progress"), prompt=document.querySelector("#prompt");
 const params=new URLSearchParams(location.search);
 const scenario=["network","linux","web"].includes(params.get("scenario"))?params.get("scenario"):"auth";
+const exam=params.get("exam")==="1";
 const networkMode=scenario==="network",extended=scenario==="linux"||scenario==="web";
-const demoMode=params.get("demo")==="dec23"||networkMode||extended;
+const demoMode=params.get("demo")==="dec23"||networkMode||extended||exam;
 const demoJourney=document.querySelector("#demo-journey"), demoContinue=document.querySelector("#demo-continue"), demoStatus=document.querySelector("#demo-status"), existingLink=document.querySelector("#existing-investigation-link");
-const guided=scenario==="auth"&&params.get("guided")==="1";
+const guided=!exam&&scenario==="auth"&&params.get("guided")==="1";
 const report=document.querySelector("#independent-report"), findings=document.querySelector("#findings"), reportStatus=document.querySelector("#report-status");
 let inspected=false,submitted=false,history=[],cursor=0;
 document.querySelector(".next-task").hidden=!guided;
@@ -43,8 +44,14 @@ if(extended){
  document.querySelector("#independent-brief > p").textContent="حلّل الملفات المتاحة بنفسك. اربط الأحداث، حدّد الأدلة والحدود، واقترح إجراءً دفاعيًا مبررًا. اذكر مراجع الأدلة في تقريرك.";
  const link=demoContinue.querySelector("a");link.href="https://www.cybertracelab.dev/demo/dec23/index.html?scenario="+(linux?"forensics":"web");link.textContent="تابع التحقيق الموسع في CyberTrace ←";
 }
+if(exam){
+ document.querySelector("#lab-title").textContent+=" · Practical rehearsal";
+ document.querySelector("#lab-description").textContent="امتحان تدريبي محلي: افحص جميع سجلات المهمة واكتب تقريرًا مستقلًا. لا توجد درجة معتمدة أو مراقبة خادمية.";
+ document.querySelector("#independent-brief > p").textContent="قدّم تسلسل الأحداث، الأدلة، استنتاجك وحدود الثقة والإجراء الدفاعي. عليك فحص كامل مصادر الأدلة المتاحة.";
+ const link=demoContinue.querySelector("a"),target=new URL(link.href);target.searchParams.set("exam","1");link.href=target.href;
+}
 progress.max=total;
-let terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario});
+let terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario,exam});
 let activeTask=null;
 const write=(line)=>{const row=document.createElement("div");row.textContent=line;output.append(row);while(output.childElementCount>100)output.firstElementChild.remove();output.scrollTop=output.scrollHeight;};
 function render(state){
@@ -75,8 +82,8 @@ function render(state){
 }
 function reset(){
   tutorStep=null; tutor.open=false; tutorAnswer.textContent="";
-  inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;if(networkMode||extended)demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";else if(demoMode)demoStatus.textContent="حلّل الأدلة وسلّم تقريرك المستقل."; }
-  terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario}); output.replaceChildren(); input.value="";
+  inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;findings.readOnly=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;if(networkMode||extended)demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";else if(demoMode)demoStatus.textContent="حلّل الأدلة وسلّم تقريرك المستقل."; }
+  terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario,exam}); output.replaceChildren(); input.value="";
   if(!guided)write("BLACKBOX independent training shell — simulated / read-only");else write(demoMode?"BLACKBOX SOC mission — simulated. Type help.\nمهمتك استخراج الأدلة لا إثبات الاختراق.":"BLACKBOX training shell — simulated, read-only. Type help.");
   render({cwd:"/home/student",completed:[]});
 }
@@ -96,8 +103,8 @@ report.addEventListener("submit",event=>{
  event.preventDefault();if(guided||submitted)return;
  if(!inspected){reportStatus.textContent="افحص الأدلة المتاحة في الطرفية قبل التسليم.";return;}
  if(findings.value.trim().length<30||findings.value.length>2000){reportStatus.textContent="اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.";return;}
- submitted=true;findings.disabled=true;report.querySelector("button").disabled=true;reportStatus.textContent="تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
- demoContinue.hidden=!demoMode;existingLink.hidden=demoMode;demoStatus.textContent="تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
+ submitted=true;findings.readOnly=exam;findings.disabled=!exam;report.querySelector("button").disabled=true;reportStatus.textContent=exam?"تم تسليم التقرير محليًا. انسخ نصه إلى المدرب؛ لم تُقيّم دقته آليًا.":"تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
+ demoContinue.hidden=!demoMode;existingLink.hidden=demoMode;demoStatus.textContent=exam?"انسخ تقريرك للمراجعة اليدوية، ثم تابع الامتحان التدريبي.":"تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
 });
 document.querySelector("#reset").addEventListener("click",()=>{if(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))reset();});
 for(const button of document.querySelectorAll("[data-command]")){

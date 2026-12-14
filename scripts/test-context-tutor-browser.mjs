@@ -69,4 +69,20 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  assert.deepEqual(errors,[]);
  console.log('PASS independent '+scenario+' '+width+'px');
  }
+ await page.goto(origin+'/training-kit/browser-terminal/index.html?scenario=linux&exam=1&guided=1');
+ assert.equal(await page.locator('.next-task').isVisible(),false);
+ await page.locator('#findings').fill('تقرير تدريبي عن صلاحيات الملف والسجلات المتاحة وحدود الاستنتاج.');
+ for(const file of ['files.log','audit.log','change.log'])await run('head -n 1 ~/lab/logs/'+file);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+ for(const file of ['files.log','audit.log','change.log'])await run('cat ~/lab/logs/'+file);
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/لم تُقيّم/);
+ assert.equal(await page.locator('#findings').evaluate(n=>n.readOnly&&!n.disabled),true);
+ const examLink=new URL(await page.locator('#demo-continue a').getAttribute('href'));
+ assert.equal(examLink.searchParams.get('scenario'),'forensics');
+ assert.equal(examLink.searchParams.get('exam'),'1');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS practical exam rehearsal '+width+'px');
  }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}
