@@ -1,4 +1,4 @@
-export function createTerminal({mission=false,independent=false,scenario='auth'}={}) {
+export function createTerminal({mission=false,independent=false,scenario='auth',exam=false}={}) {
   const dirs = new Set(["/","/home","/home/student","/home/student/lab","/home/student/lab/logs"]);
   const files = new Map([["/home/student/lab/README.txt","BLACKBOX fictional training lab\nRead logs/auth.log and find failed login events."],["/home/student/lab/logs/auth.log","09:01 demo login FAILED\n09:02 demo login FAILED\n09:03 demo login SUCCESS\n09:04 scheduled update OK"]]);
   if(mission){
@@ -28,13 +28,14 @@ export function createTerminal({mission=false,independent=false,scenario='auth'}
     };
     for(const [name,value] of Object.entries(data))files.set("/home/student/lab/logs/"+name,value);
   }
-  const inspected=new Set(),authRows=new Set();
+  const inspected=new Set(),readRows=new Map();
   const markRead=(path,rows)=>{
     if(!independent||!rows.length||!path.includes("/lab/logs/"))return;
     const name=path.split("/").at(-1);
-    if(name==="auth.log"){
-      for(const item of rows)authRows.add(typeof item==="string"?item:item.row);
-      if(!files.get(path).split("\n").every(row=>authRows.has(row)))return;
+    if(name==="auth.log"||exam){
+      if(!readRows.has(path))readRows.set(path,new Set());
+      for(const item of rows)readRows.get(path).add(typeof item==="string"?item:item.row);
+      if(!files.get(path).split("\n").every(row=>readRows.get(path).has(row)))return;
     }
     inspected.add(name);
   };
