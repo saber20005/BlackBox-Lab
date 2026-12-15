@@ -29,13 +29,14 @@ const validAssignment=a=>a?.schemaVersion===1&&a.enabled===true&&idOK(a.centerId
 const linked=(a,b,uid,ct)=>[a,b].every(v=>v?.schemaVersion===1&&v.status==='linked'&&v.provider==='cybertrace-48ab0'&&v.blackboxUid===uid&&v.cybertraceUid===ct);
 function snapshot(s){return s.exists?s.data():null;}
 function view(a,r,role,now){
- return {schemaVersion:1,scenario:a.scenario,role,state:!r?'not_started':r.state==='graded'?'graded':r.state==='submitted'?'submitted':now>=r.deadlineMs?'expired':r.state,deadlineMs:r?.deadlineMs??null,blackbox:r?.blackbox??null,cybertrace:r?.cybertrace??null,review:r?.review??null,provenance:'student-authored-unverified-execution'};
+ return {schemaVersion:1,scenario:a.scenario,role,state:!r?'not_started':r.state==='graded'?'graded':r.state==='submitted'?'submitted':now>=r.deadlineMs?'expired':r.state,deadlineMs:r?.deadlineMs??null,blackbox:r?.blackbox??null,cybertrace:r?.cybertrace??null,review:r?.review?{score:r.review.score,feedback:r.review.feedback,reviewedAtMs:r.review.reviewedAtMs,method:r.review.method}:null,provenance:'student-authored-unverified-execution'};
 }
-export async function institutionalReportOperation(db,{uid,data,cybertraceUid=null,now=Date.now()}){
+export async function institutionalReportOperation(db,{uid,data,cybertraceUid=null,now:fixedNow}){
  validateInstitutionalRequest(data);
- if(!uidOK(uid)||!Number.isSafeInteger(now))fail('permission-denied');
+ if(!uidOK(uid)||(fixedNow!==undefined&&!Number.isSafeInteger(fixedNow)))fail('permission-denied');
  const {action,attemptId}=data;
  return db.runTransaction(async tx=>{
+  const now=fixedNow??Date.now();
   const a=snapshot(await tx.get(db.doc('institutionalPilotAssignments/'+attemptId)));
   if(!validAssignment(a))fail('permission-denied');
   const memberPath=u=>'institutionalPilotCenters/'+a.centerId+'/members/'+u;
