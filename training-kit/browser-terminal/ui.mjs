@@ -1,3 +1,4 @@
+import {accountConfig} from "../../account-config.js";
 import {createTerminal,nextTerminalTask} from "../../assets/modules/training/browser-terminal.mjs";
 import {getTutorContext,getTutorHint} from "../../experience/context-tutor.mjs";
 const tutor=document.querySelector("#context-tutor"), tutorContext=document.querySelector("#tutor-context"), tutorAnswer=document.querySelector("#tutor-answer");
@@ -14,6 +15,7 @@ const demoJourney=document.querySelector("#demo-journey"), demoContinue=document
 const guided=!exam&&scenario==="auth"&&params.get("guided")==="1";
 const report=document.querySelector("#independent-report"), findings=document.querySelector("#findings"), reportStatus=document.querySelector("#report-status");
 let inspected=false,submitted=false,history=[],cursor=0;
+let institutionalPanel=null;
 document.querySelector(".next-task").hidden=!guided;
 document.querySelector('[aria-label="مساعدة في كتابة الأوامر"]').hidden=!guided;
 document.querySelector("#guided-tasks").hidden=!guided;
@@ -85,7 +87,7 @@ function reset(){
   inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;findings.readOnly=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;if(networkMode||extended)demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";else if(demoMode)demoStatus.textContent="حلّل الأدلة وسلّم تقريرك المستقل."; }
   terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario,exam}); output.replaceChildren(); input.value="";
   if(!guided)write("BLACKBOX independent training shell — simulated / read-only");else write(demoMode?"BLACKBOX SOC mission — simulated. Type help.\nمهمتك استخراج الأدلة لا إثبات الاختراق.":"BLACKBOX training shell — simulated, read-only. Type help.");
-  render({cwd:"/home/student",completed:[]});
+  render({cwd:"/home/student",completed:[]});institutionalPanel?.refresh();
 }
 form.addEventListener("submit",event=>{
   event.preventDefault();const command=input.value; input.value="";
@@ -105,6 +107,7 @@ report.addEventListener("submit",event=>{
  if(findings.value.trim().length<30||findings.value.length>2000){reportStatus.textContent="اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.";return;}
  submitted=true;findings.readOnly=exam;findings.disabled=!exam;report.querySelector("button").disabled=true;reportStatus.textContent=exam?"تم تسليم التقرير محليًا. انسخ نصه إلى المدرب؛ لم تُقيّم دقته آليًا.":"تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
  demoContinue.hidden=!demoMode;existingLink.hidden=demoMode;demoStatus.textContent=exam?"انسخ تقريرك للمراجعة اليدوية، ثم تابع الامتحان التدريبي.":"تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
+ institutionalPanel?.refresh();
 });
 document.querySelector("#reset").addEventListener("click",()=>{if(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))reset();});
 for(const button of document.querySelectorAll("[data-command]")){
@@ -112,3 +115,9 @@ for(const button of document.querySelectorAll("[data-command]")){
 }
 reset();
 form.querySelector("button").disabled=false;
+
+if(exam&&accountConfig.institutionalPilot?.enabled===true){
+ import("./institutional.mjs").then(({mountInstitutionalPanel})=>{
+  institutionalPanel=mountInstitutionalPanel({config:accountConfig,scenario,findings,isSubmitted:()=>submitted});
+ }).catch(()=>{const p=document.querySelector("#institutional-panel");p.hidden=false;p.querySelectorAll("button,input").forEach(el=>el.disabled=true);document.querySelector("#institutional-status").textContent="خدمة التسليم المؤسسي غير متاحة. لم يُرسل أي تقرير.";});
+}
