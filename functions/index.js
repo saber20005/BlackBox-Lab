@@ -24,6 +24,8 @@ import { requireVerifiedSocId } from './soc-verified-core.js';
 
 import { requirePurpleAssessment, beginPurpleAssessment, submitPurpleAssessment } from './purple-assessment-service.js';
 
+import { institutionalReportOperation, validateInstitutionalRequest } from './institutional-report-service.js';
+
 initializeApp();
 const db = getFirestore();
 const REGION = 'us-central1';
@@ -445,4 +447,33 @@ export const getAdminTrainingOverview = onCall({
   }
   if (process.env.ADMIN_TRAINING_OVERVIEW_ENABLED !== 'true') return {status:'data_source_not_configured',metrics:null};
   return buildBlackBoxTrainingOverview();
+});
+
+// Disabled by default; requires server-provisioned assignments and membership.
+// Auth and App Check are not evidence of lab execution.
+export const institutionalPilotAttempt = onCall({
+ region: REGION, enforceAppCheck: true, maxInstances: 5, timeoutSeconds: 30,
+}, async request=>{
+ const uid=authUid(request);
+ if(process.env.INSTITUTIONAL_PILOT_ENABLED!=='true')
+  throw new HttpsError('failed-precondition','Institutional pilot is not enabled.');
+ try{validateInstitutionalRequest(request.data);}catch{
+  throw new HttpsError('invalid-argument','Invalid institutional request.');
+ }
+ const jwt=/^Bearer ([A-Za-z0-9._-]{1,8192})$/.exec(request.rawRequest?.headers?.authorization||'')?.[1];
+ let cybertraceUid=null;
+ try{
+  if(!jwt||(await getAuth().verifyIdToken(jwt,true)).uid!==uid)throw Error('invalid identity');
+  if(request.data.action==='cybertrace'){
+   const claims=await cybertraceVerifier().verifyIdToken(request.data.cybertraceIdToken,true);
+   if(claims.aud!=='cybertrace-48ab0')throw Error('invalid project');
+   cybertraceUid=claims.uid;
+  }
+ }catch{throw new HttpsError('unauthenticated','Refresh the linked account authentication.');}
+ try{return await institutionalReportOperation(db,{uid,data:request.data,cybertraceUid});}
+ catch(error){
+  const codes=['invalid-argument','permission-denied','failed-precondition'];
+  if(codes.includes(error?.message))throw new HttpsError(error.message,'Institutional request rejected.');
+  throw new HttpsError('unavailable','Institutional service unavailable.');
+ }
 });
