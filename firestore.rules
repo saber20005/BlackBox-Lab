@@ -238,7 +238,13 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Institutional attempt receipts are private to a future separately authorized server reader.
+    // All pilot memberships, assignments and reports are server-only.
+    match /institutionalPilotCenters/{centerId} {
+      allow read, write: if false;
+      match /members/{uid} { allow read, write: if false; }
+    }
+    match /institutionalPilotAssignments/{attemptId} { allow read, write: if false; }
+    // Institutional attempt receipts remain private; the callable rechecks membership.
     match /institutionalAttemptReceipts/{receiptId} { allow read, write: if false; }
     match /{document=**} {
       allow read, write: if false;
