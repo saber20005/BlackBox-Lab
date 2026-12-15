@@ -1188,9 +1188,11 @@ try {
       for(const cmd of ['check old-employee','revoke employee','check old-employee','check other-user']){await page.locator('#command').fill(cmd);await page.getByRole('button',{name:'تنفيذ',exact:true}).click();}
       await page.getByRole('button',{name:'تابع المرحلة التالية'}).click();
       if(viewport.width===320){
-        for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.locator('input[value='+id+']').check();
-        for(const id of ['E01','E02','E03','E04','E05','E06','E07'])await page.getByRole('button',{name:'أضف '+id,exact:true}).click();
-        await page.locator('#conclusion').selectOption('suspected');
+        assert.equal(await page.locator('#stage-body select, #stage-body input[type=checkbox]').count(),0);
+        for(const cmd of ['sources','logs file-service','find mfa_denied','collect E01 E02 E03 E04 E05 E06 E07','timeline E01 E02 E03 E04 E05 E06 E07','conclude suspected']){
+          await page.locator('#evidence-command').fill(cmd);
+          await page.getByRole('button',{name:'تنفيذ أمر التحقيق',exact:true}).click();
+        }
       }else{
         await page.getByText('استيراد إجابات الأدلة من CyberTrace',{exact:true}).click();
         const ids=['E01','E02','E03','E04','E05','E06','E07'];
@@ -1204,6 +1206,9 @@ try {
         assert.equal(await page.locator('#evidence-packet').inputValue(),'');
         assert.equal(await page.locator('#progress').evaluate(n=>n.value),3);
       }
+      await page.getByRole('button',{name:'راجع الأدلة والتحليل'}).click();
+      assert.match(await page.locator('#feedback').innerText(),/20 حرفًا/);
+      await page.locator('#evidence-note').fill('The evidence supports suspicion but cannot prove external transfer.');
       await page.getByRole('button',{name:'راجع الأدلة والتحليل'}).click();
       await page.getByRole('button',{name:'انتقل إلى التقرير'}).click();
       for(const k of ['scope','evidence','analysis','response'])await page.locator('#report-'+k).fill('Synthetic training report section for browser verification.');
