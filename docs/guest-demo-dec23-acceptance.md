@@ -1,29 +1,33 @@
 # December 23 guest demonstration acceptance
 
-Scope: one guest journey only. No accounts, sync, XP, certificates, AI, billing or Institutional Core changes.
+Scope: one independent guest journey only. No accounts, sync, XP, verified certificates, AI, billing or Institutional Core changes.
 
 Candidate entry: https://blackboxlab.dev/training-kit/browser-terminal/?demo=dec23
 Candidate destination: https://www.cybertracelab.dev/demo/dec23/index.html
-Do not advertise either candidate as ready until production and device checks pass.
+The current default is independent free-text investigation, NOT the older guided checklist. Guided mode (`guided=1`) is a separate regression path.
 
 ## Release order
-1. CyberTrace guest-demo PR: review, CI, deploy and verify the destination returns the actual exercise (not the SPA fallback).
-2. BLACKBOX guest-demo PR: review, CI, deploy and verify exact deployed SHA on both projects.
-3. Guest browser tests on real phone and desktop, clean/incognito sessions. Record device type, deployment SHA, pass/fail and blocker only.
-4. If the new exercise fails the acceptance gate, verify the unchanged terminal and INC-0417 fallback journey instead.
+1. Verify exact deployed production SHA against reviewed main in both repositories; ensure CyberTrace serves the actual exercise (not the SPA fallback).
+2. Verify BLACKBOX default guest report gate and both onward links. Then complete both CyberTrace cases without signing in.
+3. Run mobile and desktop browser regression; repeat on a physical phone and desktop with clean/incognito guest sessions. Record device type, deployed SHA, results and blockers.
+4. If the destination fails, verify the unchanged INC-0417 fallback independently; do not equate a fallback-only run with full demo readiness.
 
 ## Acceptance checklist
-- Entry opens without login; complete the nine mission tasks, including cat logs/auth.log, grep -c FAILED logs/auth.log, grep SUCCESS logs/auth.log and handoff, in addition to the five foundation commands.
-- Before completing all nine tasks and running handoff, no demo handoff; after completion, handoff visible. Reset hides it again. Ordinary entry without query retains original five tasks and link.
-- Open CyberTrace with no login/account linking. Both cases have the same alert and independent context.
-- CyberTrace command-only entry: ls, cat auth.log, cat context.log, grep FAILED auth.log, evidence, note supports, note limits, decide, submit, next, report. Hint is opt-in. Missing or unread evidence, blank notes or missing decision cannot submit. Feedback only appears on valid submission. No multiple-choice UI.
-- Both cases can be submitted in order; next completes the mission and report displays local explanations and decisions. Reset returns to case 1 with empty state. No verified proficiency claim.
-- No horizontal overflow, trapped focus or obstructed controls on phone/desktop. Check back, reload and fallback. Reload restarts the session by design.
-- No learner answers or identifying information are transmitted or persisted by the exercise; inspect network/storage.
-- Verify fallback separately: https://blackboxlab.dev/training-kit/browser-terminal/ and https://www.cybertracelab.dev/?case=INC-0417.
+- BLACKBOX entry opens without login. Discover files using commands (`pwd`, `ls`, `cd lab`, `cat logs/auth.log`, `grep -c FAILED logs/auth.log`, `grep SUCCESS logs/auth.log`).
+- Default mode hides the guided checklist and requires inspection of the authentication log plus an independent report of 30–2000 characters. The report states events, evidence and limits; no required multiple-choice decisions or `handoff` command.
+- Both the main investigation link and the explicit INC-0417 fallback are hidden before valid local submission and visible afterward. Reset cancellation preserves the report; confirmed reset hides both again.
+- The older guided route remains separately available at `?guided=1` (legacy five tasks, or nine in guided demo mode); it is not the presentation's default path.
+- CyberTrace opens as a guest. Use `ls`, `cat auth.log`, `cat context.log`, `grep FAILED auth.log` and free-text reports. Both sources must be examined in each case; missing evidence or too-short text must not permit submission.
+- Submit both cases in sequence. Only after submission show the reference reasoning, via final report/self-review. No automated proficiency claim and no multiple-choice question.
+- No horizontal overflow, trapped focus or obstructed controls at 320/390/1440px and on real phone/desktop. Inspect reset cancel/confirm, back, reload and fallback. Reload restarts the session by design.
+- Neither submitted answers nor identifying information should be transmitted or persisted by the guest exercise; inspect network/storage. The handoff is a transition between synthetic scenarios, not transfer of trusted evidence.
 - If five students are available, collect aggregate only: started (0–5), completed (0–5), justified both cases according to human review (0–5), blocker counts by step. Do not equate nonempty text with correct reasoning.
-- Dec 21–23: fix blockers only; re-run failed and full end-to-end checks; freeze verified links. External IEEE appointment is independent. No announcement before approval.
+- Dec 21–23: fix blockers only; re-run failed and full end-to-end checks; freeze verified links. No announcement before approval.
 
-Evidence status: pending CI, deployed SHA, physical phone, desktop guest run, optional student pilot. No claim of production readiness yet.
+## Evidence as of 2026-12-16
+- Production Vercel READY and matching main at the observed check: BLACKBOX `6a9b1f5fec3a3bc1e7342aa440526b56b9c58a5c`; CyberTrace `0ae36ecc9bc3c11cdf6a8dd580830c6ec1b71bfd`.
+- A cloud desktop guest browser successfully read BLACKBOX synthetic logs, submitted a free-text report, then opened the CyberTrace destination directly and completed both cases with independent reports and local self-review. This does not establish the link click end-to-end (the browser did not navigate on that click), physical-device readiness, fallback functionality, storage/network inspection or a student pilot.
+- Found: BLACKBOX advertised a fallback but hid it in default demo mode after submission. The corresponding UI fix and browser regression in this candidate must pass CI and live verification before approval.
+- Firebase Functions production parity remains a separate blocker (#110); guest demo work does not close it or authorize billing/activation.
 
-The handoff is a learning transition between synthetic scenarios, not a transfer of actual evidence, account data or trusted results. Keep the previous form at /demo/dec23/form.html only as a fallback; the default demo entry must be the command terminal.
+The previous form at /demo/dec23/form.html is a legacy fallback; default remains the independent command terminal.

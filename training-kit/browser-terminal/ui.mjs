@@ -30,6 +30,9 @@ if(demoMode){
   for(const key of ["read-auth","count-failed","find-success","handoff"])document.querySelector('[data-task="'+key+'"]').hidden=false;
 }
 if(!guided&&demoMode)document.querySelector("#lab-description").textContent="افحص الأدلة المتاحة واكتب تقريرًا مستقلًا قبل متابعة التحقيق.";
+// The authentication demo has a real fallback; other scenarios should not advertise it.
+if(demoMode&&scenario==="auth"&&!exam)existingLink.querySelector("a").textContent="القضية البديلة INC-0417 في CyberTrace ←";
+if(demoMode&&(scenario!=="auth"||exam))demoJourney.querySelector("small").textContent="محاكاة تدريبية محلية؛ لا نقاط أو شهادة معتمدة.";
 if(networkMode){
  document.querySelector("#lab-title").textContent="Network Evidence · Independent Lab";
  document.querySelector("#lab-description").textContent="ورد تنبيه متعلق بحركة شبكة في بيئة تدريبية اصطناعية. حقق فيه دون افتراض مسبق.";
@@ -106,7 +109,7 @@ report.addEventListener("submit",event=>{
  if(!inspected){reportStatus.textContent="افحص الأدلة المتاحة في الطرفية قبل التسليم.";return;}
  if(findings.value.trim().length<30||findings.value.length>2000){reportStatus.textContent="اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.";return;}
  submitted=true;findings.readOnly=exam;findings.disabled=!exam;report.querySelector("button").disabled=true;reportStatus.textContent=exam?"تم تسليم التقرير محليًا. انسخ نصه إلى المدرب؛ لم تُقيّم دقته آليًا.":"تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
- demoContinue.hidden=!demoMode;existingLink.hidden=demoMode;demoStatus.textContent=exam?"انسخ تقريرك للمراجعة اليدوية، ثم تابع الامتحان التدريبي.":"تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
+ demoContinue.hidden=!demoMode;existingLink.hidden=demoMode&&(scenario!=="auth"||exam);demoStatus.textContent=exam?"انسخ تقريرك للمراجعة اليدوية، ثم تابع الامتحان التدريبي.":"تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
  institutionalPanel?.refresh();
 });
 document.querySelector("#reset").addEventListener("click",()=>{if(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))reset();});
