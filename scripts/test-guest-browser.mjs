@@ -1163,7 +1163,7 @@ try {
       assert.match(await page.locator('#progress-label').innerText(),/0 \/ 5/);
       console.log('PASS Arabic maintenance standalone '+viewport.width+'px: '+JSON.stringify({pro,terminal,compact,shortcuts}));
       // Exercise the actual default guest demonstration, not only ?guided=1.
-      await navigate(page,'/training-kit/browser-terminal/?demo=dec23');
+      await navigate(page,'/training-kit/browser-terminal/index.html?demo=dec23');
       await page.locator('#terminal-form button:enabled').waitFor();
       const draft='Synthetic login evidence suggests a sequence requiring corroboration; it does not prove compromise.';
       const findings=page.locator('#findings');
