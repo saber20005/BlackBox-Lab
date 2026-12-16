@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
+import {acceptAttempt} from '../training-kit/browser-terminal/institutional.mjs';
+const receipt={schemaVersion:1,role:'student',scenario:'linux',state:'blackbox_submitted',deadlineMs:1797310000000,provenance:'student-authored-unverified-execution'};
+assert.equal(acceptAttempt(receipt,'linux',['blackbox_submitted']),receipt);
+for(const invalid of [{...receipt,role:'reviewer'},{...receipt,scenario:'web'},{...receipt,state:'expired'},{...receipt,provenance:'verified-execution'}])assert.throws(()=>acceptAttempt(invalid,'linux',['blackbox_submitted']));
 const {chromium}=await import(process.env.BLACKBOX_PLAYWRIGHT_MODULE||'playwright');
 const root=resolve('.');
-const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://localhost').pathname;const file=resolve(root,'.'+path);if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}try{const data=await readFile(file);res.setHeader('Content-Type',extname(file)==='.html'?'text/html':extname(file)==='.mjs'?'text/javascript':'image/svg+xml');res.end(data);}catch{res.writeHead(404).end();}});
+const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://localhost').pathname;const file=resolve(root,'.'+path);if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}try{const data=await readFile(file);res.setHeader('Content-Type',extname(file)==='.html'?'text/html':['.mjs','.js'].includes(extname(file))?'text/javascript':'image/svg+xml');res.end(data);}catch{res.writeHead(404).end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;let browser;
 try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(const width of [320,390,1440]){
  const ctx=await browser.newContext({viewport:{width,height:844}});try{const page=await ctx.newPage();const errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(r.url()));await page.goto(origin+'/training-kit/browser-terminal/index.html?guided=1');
@@ -84,5 +88,7 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  assert.equal(examLink.searchParams.get('exam'),'1');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
+ assert.equal(await page.locator('#institutional-panel').isVisible(),false);
+ assert.equal(requests.some(url=>url.includes('/institutional.mjs')||url.includes('institutionalPilotAttempt')),false);
  console.log('PASS practical exam rehearsal '+width+'px');
  }finally{await ctx.close();}}}finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -18,5 +18,7 @@ export const accountConfig = Object.freeze({
   // Release gate: keep grading disabled until Functions deployment and end-to-end production verification.
   grading: Object.freeze({ enabled: false, appCheckSiteKey: '6Le83x8uAAAAACsU1HBgr_omCXlPcBubyd0OBffI' }),
   purpleAssessment: Object.freeze({ enabled: false }),
+  // Independent staging gate; never enable before deployed callable and pilot access are verified.
+  institutionalPilot: Object.freeze({ enabled: false }),
   emulators: null,
 });
