@@ -17,28 +17,58 @@ export async function makeInstitutionalClient(config){
  const assertUser=()=>{if(auth.currentUser!==user)throw Error('account changed');};
  return {assertUser,watch:callback=>authSdk.onAuthStateChanged(auth,current=>{if(current!==user)callback();}),async call(data){assertUser();if(!idOK(data.attemptId))throw Error('invalid attempt');const response=await invoke(data);assertUser();return response.data;}};
 }
-export function mountInstitutionalPanel({config,scenario,findings,isSubmitted,makeClient=makeInstitutionalClient}){
+export function mountInstitutionalPanel({config,scenario,findings,isSubmitted,resetButton,makeClient=makeInstitutionalClient}){
  const panel=document.querySelector('#institutional-panel'),id=panel.querySelector('#institutional-attempt'),start=panel.querySelector('#institutional-start'),send=panel.querySelector('#institutional-send'),consent=panel.querySelector('#institutional-consent'),status=panel.querySelector('#institutional-status');
  panel.hidden=false;
- let client=null,attempt=null,busy=false,invalidated=false;
- const update=()=>{start.disabled=busy||invalidated||!!attempt;id.disabled=busy||invalidated||!!attempt;send.disabled=busy||invalidated||!attempt||!isSubmitted()||!consent.checked;};
- const fail=()=>{invalidated=true;status.textContent='تغيّر الحساب. أعد تحميل الصفحة بعد التأكد من الهوية؛ لا ترسل تقرير حساب آخر.';update();};
- const operate=async fn=>{if(busy||invalidated)return;busy=true;update();try{await fn();}catch{if(!invalidated)status.textContent='لم يؤكد الخادم العملية. تحقق من تسجيل الدخول والتكليف ثم أعد المحاولة.';}finally{busy=false;update();}};
+ let client=null,attempt=null,busy=false,invalidated=false,saved=false,pendingReport=null;
+ const eligible=()=>!busy&&!invalidated&&!!attempt&&!saved&&isSubmitted();
+ const update=()=>{
+  start.disabled=busy||invalidated||!!attempt;
+  id.disabled=start.disabled;
+  consent.disabled=!eligible();
+  if(!attempt||saved||invalidated||!isSubmitted())consent.checked=false;
+  send.disabled=!eligible()||!consent.checked;
+  resetButton.disabled=busy||pendingReport!==null;
+ };
+ const fail=()=>{invalidated=true;pendingReport=null;consent.checked=false;status.textContent='تغيّر الحساب. أعد تحميل الصفحة بعد التأكد من الهوية؛ لا ترسل تقرير حساب آخر.';update();};
+ const operate=async fn=>{if(busy||invalidated)return;busy=true;update();try{await fn();}catch{if(!invalidated)status.textContent=pendingReport!==null?'لم يؤكد الخادم التسليم. أعد محاولة إرسال التقرير نفسه دون تغييره، أو أعد فتح المحاولة للتحقق من الإيصال.':'لم يؤكد الخادم العملية. تحقق من تسجيل الدخول والتكليف ثم أعد المحاولة.';}finally{busy=false;update();}};
+ const markSaved=result=>{
+  if(result.blackbox?.executionVerified!==false)throw Error('invalid receipt');
+  saved=true;pendingReport=null;consent.checked=false;
+  status.textContent=result.state==='expired'?'تقرير BLACKBOX محفوظ، لكن انتهى وقت المحاولة. راجع المركز.':'تقرير BLACKBOX محفوظ خادميًا. استخدم رقم المحاولة نفسه في التحقيق المؤسسي في CyberTrace. هذا ليس إثبات تنفيذ المختبر.';
+ };
  start.addEventListener('click',()=>void operate(async()=>{
   const value=id.value.trim();if(!idOK(value))throw Error('invalid attempt');
-  if(!client){client=await makeClient(config);client.watch(fail);}
+  if(!client){client=await makeClient(config);if(invalidated)return;client.watch(fail);}
   const read=await client.call({action:'read',attemptId:value});
-  if(read?.role!=='student'||read?.scenario!==scenario||!['not_started','started','blackbox_submitted'].includes(read.state))throw Error('assignment mismatch');
-  if(read.state==='not_started'&&!confirm('بدء المحاولة المؤسسية الآن؟ سيحدد الخادم موعد انتهائها.'))return;
-  acceptAttempt(await client.call({action:'start',attemptId:value}),scenario,['started','blackbox_submitted']);
-  attempt=value;status.textContent='تم تأكيد المحاولة. أكمل التقرير المحلي ثم أرسله بموافقتك.';
+  if(invalidated)return;
+  if(read?.schemaVersion!==1||read.role!=='student'||read.scenario!==scenario||read.provenance!=='student-authored-unverified-execution')throw Error('assignment mismatch');
+  if(['blackbox_submitted','submitted','graded','expired'].includes(read.state)){
+   markSaved(acceptAttempt(read,scenario,['blackbox_submitted','submitted','graded','expired']));
+   attempt=value;return;
+  }
+  if(read.state==='not_started'){
+   if(!confirm('بدء المحاولة المؤسسية الآن؟ سيحدد الخادم موعد انتهائها.'))return;
+  }else if(read.state!=='started')throw Error('assignment mismatch');
+  const result=acceptAttempt(await client.call({action:'start',attemptId:value}),scenario,['started','blackbox_submitted','submitted','graded','expired']);
+  if(invalidated)return;
+  if(result.state!=='started')markSaved(result);
+  else status.textContent='تم تأكيد المحاولة. أكمل التقرير المحلي ثم أرسله بموافقتك.';
+  attempt=value;
  }));
- send.addEventListener('click',()=>void operate(async()=>{
-  if(!attempt||!isSubmitted()||!consent.checked)return;
-  const result=acceptAttempt(await client.call({action:'blackbox',attemptId:attempt,report:findings.value,consent:true}),scenario,['blackbox_submitted','submitted','graded']);
-  if(result.blackbox?.executionVerified!==false)throw Error('invalid receipt');
-  status.textContent='حُفظ تقرير BLACKBOX خادميًا. استخدم رقم المحاولة نفسه في CyberTrace. هذا ليس إثبات تنفيذ المختبر.';
+ send.addEventListener('click',()=>{
+  if(!eligible()||!consent.checked)return;
+  const report=pendingReport??findings.value;
+  pendingReport=report;
   consent.checked=false;
- }));
- consent.addEventListener('change',update);update();return {refresh:update};
+  void operate(async()=>{
+   const result=acceptAttempt(await client.call({action:'blackbox',attemptId:attempt,report,consent:true}),scenario,['blackbox_submitted','submitted','graded','expired']);
+   if(!invalidated)markSaved(result);
+  });
+ });
+ consent.addEventListener('change',update);update();
+ return {refresh:update,beforeReset(){
+  if(busy||pendingReport!==null)return false;
+  consent.checked=false;return true;
+ }};
 }
