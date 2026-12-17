@@ -83,7 +83,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Install emulator test dependencies
         run: |
           mkdir -p /tmp/blackbox-firebase-rules-test
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
       - name: Install Functions and Firebase CLI dependencies
         run: |
           npm ci --prefix functions --no-audit --no-fund
