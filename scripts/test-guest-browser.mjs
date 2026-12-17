@@ -1168,6 +1168,14 @@ try {
       const draft='Synthetic login evidence suggests a sequence requiring corroboration; it does not prove compromise.';
       const findings=page.locator('#findings');
       const submit=page.locator('#independent-report button[type=submit]');
+      const question=page.locator('#lab-description');
+      assert.match(await question.innerText(),/كم محاولة دخول فشلت؟.*متى؟.*إثبات اختراق الحساب؟/);
+      assert.match(await page.locator('#investigation-start').innerText(),/تقريرك التحليلي/);
+      assert.equal(await question.evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        return rect.height>0 && rect.bottom<=innerHeight && rect.bottom<=document.querySelector('#output').getBoundingClientRect().top;
+      }),true,'show the investigation question before the shell without scrolling');
+      assert.equal(await page.locator('#findings').getAttribute('aria-describedby'),'lab-description');
       const primary=page.locator('#demo-continue');
       const fallback=page.locator('#existing-investigation-link');
       assert.equal(await page.locator('#guided-tasks').isVisible(),false);
