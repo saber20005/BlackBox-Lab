@@ -1162,6 +1162,53 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
       assert.match(await page.locator('#progress-label').innerText(),/0 \/ 5/);
       console.log('PASS Arabic maintenance standalone '+viewport.width+'px: '+JSON.stringify({pro,terminal,compact,shortcuts}));
+      // Exercise the actual default guest demonstration, not only ?guided=1.
+      await navigate(page,'/training-kit/browser-terminal/index.html?demo=dec23');
+      await page.locator('#terminal-form button:enabled').waitFor();
+      const draft='Synthetic login evidence suggests a sequence requiring corroboration; it does not prove compromise.';
+      const findings=page.locator('#findings');
+      const submit=page.locator('#independent-report button[type=submit]');
+      const primary=page.locator('#demo-continue');
+      const fallback=page.locator('#existing-investigation-link');
+      assert.equal(await page.locator('#guided-tasks').isVisible(),false);
+      assert.equal(await primary.isVisible(),false);
+      assert.equal(await fallback.isVisible(),false);
+      await findings.fill(draft);
+      await submit.click();
+      assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
+      assert.equal(await primary.isVisible(),false);
+      for(const cmd of ['cd lab','cat logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
+      await findings.fill('short');await submit.click();
+      assert.equal(await primary.isVisible(),false);
+      assert.equal(await fallback.isVisible(),false);
+      await findings.fill(draft);await submit.click();
+      assert.match(await page.locator('#report-status').innerText(),/تم استلام التقرير/);
+      assert.equal(await primary.isVisible(),true);
+      assert.equal(await fallback.isVisible(),true);
+      assert.equal(await primary.locator('a').getAttribute('href'),'https://www.cybertracelab.dev/demo/dec23/index.html');
+      assert.equal(await fallback.locator('a').getAttribute('href'),'https://cybertracelab.dev/?case=INC-0417');
+      // Wrapped inline text can leave the center of a link outside its hit area.
+      for (const container of [primary, fallback]) {
+        const link = container.locator('a');
+        await link.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        assert.equal(await link.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.height >= 44 && el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }), true, 'guest handoff link center must be clickable at '+viewport.width+'px');
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      page.once('dialog',dialog=>dialog.dismiss());
+      await page.locator('#reset').click();
+      assert.equal(await findings.inputValue(),draft);
+      assert.equal(await fallback.isVisible(),true);
+      page.once('dialog',dialog=>dialog.accept());
+      await page.locator('#reset').click();
+      assert.equal(await findings.inputValue(),'');
+      assert.equal(await primary.isVisible(),false);
+      assert.equal(await fallback.isVisible(),false);
+      assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+      console.log('PASS default independent guest demo '+viewport.width+'px: report gate, primary and fallback, reset, no storage or network');
     }finally{await ctx.close();}
   }
   for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]){
