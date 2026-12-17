@@ -1187,6 +1187,15 @@ try {
       assert.equal(await fallback.isVisible(),true);
       assert.equal(await primary.locator('a').getAttribute('href'),'https://www.cybertracelab.dev/demo/dec23/index.html');
       assert.equal(await fallback.locator('a').getAttribute('href'),'https://cybertracelab.dev/?case=INC-0417');
+      // Wrapped inline text can leave the center of a link outside its hit area.
+      for (const container of [primary, fallback]) {
+        const link = container.locator('a');
+        await link.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+        assert.equal(await link.evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return r.height >= 44 && el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }), true, 'guest handoff link center must be clickable at '+viewport.width+'px');
+      }
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       page.once('dialog',dialog=>dialog.dismiss());
       await page.locator('#reset').click();
