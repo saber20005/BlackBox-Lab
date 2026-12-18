@@ -29,7 +29,17 @@ if(demoMode){
   document.querySelector("#tasks-title").textContent="مهمة استخراج الأدلة";
   for(const key of ["read-auth","count-failed","find-success","handoff"])document.querySelector('[data-task="'+key+'"]').hidden=false;
 }
-if(!guided&&demoMode)document.querySelector("#lab-description").textContent="افحص الأدلة المتاحة واكتب تقريرًا مستقلًا قبل متابعة التحقيق.";
+if(!guided&&!exam&&scenario==="auth"){
+  document.querySelector("#lab-title").textContent="تحقيق في تنبيه تسجيل دخول";
+  document.querySelector("#lab-description").textContent="كم محاولة دخول فشلت؟ هل نجح الدخول لاحقًا، ومتى؟ هل يكفي السجل لإثبات اختراق الحساب؟";
+  const start=document.createElement("p");
+  start.id="investigation-start";
+  start.textContent="استخدم الطرفية لفحص الملفات، ثم اكتب إجابتك في خانة «تقريرك التحليلي».";
+  document.querySelector("#lab-description").after(start);
+  input.setAttribute("aria-describedby","lab-description investigation-start");
+  findings.setAttribute("aria-describedby","lab-description");
+  document.querySelector("#independent-brief > p").textContent="اذكر عدد المحاولات الفاشلة ونتيجة الدخول اللاحق ووقته إن وُجد. استشهد بأسطر من السجل ووضّح ما تستطيع إثباته وما يحتاج إلى تحقق.";
+}
 // The authentication demo has a real fallback; other scenarios should not advertise it.
 if(demoMode&&scenario==="auth"&&!exam)existingLink.querySelector("a").textContent="القضية البديلة INC-0417 في CyberTrace ←";
 if(demoMode&&(scenario!=="auth"||exam))demoJourney.querySelector("small").textContent="محاكاة تدريبية محلية؛ لا نقاط أو شهادة معتمدة.";
