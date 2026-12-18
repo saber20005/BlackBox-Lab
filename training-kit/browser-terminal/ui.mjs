@@ -122,7 +122,8 @@ report.addEventListener("submit",event=>{
  demoContinue.hidden=!demoMode;existingLink.hidden=demoMode&&(scenario!=="auth"||exam);demoStatus.textContent=exam?"انسخ تقريرك للمراجعة اليدوية، ثم تابع الامتحان التدريبي.":"تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
  institutionalPanel?.refresh();
 });
-document.querySelector("#reset").addEventListener("click",()=>{if(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))reset();});
+const resetButton=document.querySelector("#reset");
+resetButton.addEventListener("click",()=>{if((!institutionalPanel||!resetButton.disabled)&&(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))&&(!institutionalPanel||institutionalPanel.beforeReset()))reset();});
 for(const button of document.querySelectorAll("[data-command]")){
   button.addEventListener("click",()=>{input.value=button.dataset.command;input.focus();});
 }
@@ -131,6 +132,6 @@ form.querySelector("button").disabled=false;
 
 if(exam&&accountConfig.institutionalPilot?.enabled===true){
  import("./institutional.mjs").then(({mountInstitutionalPanel})=>{
-  institutionalPanel=mountInstitutionalPanel({config:accountConfig,scenario,findings,isSubmitted:()=>submitted});
+  institutionalPanel=mountInstitutionalPanel({config:accountConfig,scenario,findings,isSubmitted:()=>submitted,resetButton});
  }).catch(()=>{const p=document.querySelector("#institutional-panel");p.hidden=false;p.querySelectorAll("button,input").forEach(el=>el.disabled=true);document.querySelector("#institutional-status").textContent="خدمة التسليم المؤسسي غير متاحة. لم يُرسل أي تقرير.";});
 }
