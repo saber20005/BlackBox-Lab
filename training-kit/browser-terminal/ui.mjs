@@ -65,10 +65,28 @@ if(extended){
  const link=demoContinue.querySelector("a");link.href="https://www.cybertracelab.dev/demo/dec23/index.html?scenario="+(linux?"forensics":"web");link.textContent="تابع التحقيق الموسع في CyberTrace ←";
 }
 if(exam){
- document.querySelector("#lab-title").textContent+=" · Practical rehearsal";
- document.querySelector("#lab-description").textContent="امتحان تدريبي محلي: افحص جميع سجلات المهمة واكتب تقريرًا مستقلًا. لا توجد درجة معتمدة أو مراقبة خادمية.";
- document.querySelector("#independent-brief > p").textContent="قدّم تسلسل الأحداث، الأدلة، استنتاجك وحدود الثقة والإجراء الدفاعي. عليك فحص كامل مصادر الأدلة المتاحة.";
+ if(scenario==="auth")document.querySelector("#lab-title").textContent="تحقيق في تنبيه تسجيل دخول";
+ document.querySelector("#lab-title").textContent+=" · امتحان تدريبي";
  const link=demoContinue.querySelector("a"),target=new URL(link.href);target.searchParams.set("exam","1");link.href=target.href;
+}
+// Keep the main guest auth journey unchanged. Other independent scenarios and exams
+// must also give the student a concrete question, without an answer or guided choices.
+if(!guided&&(exam||scenario!=="auth")){
+ const questions={
+  auth:"ما تسلسل محاولات الدخول ونتائجها؟ ما الذي يدعمه السجل وما الذي لا تستطيع إثباته؟ وما خطوة التحقق التالية؟",
+  network:"ما الاتصال الذي يستحق التحقيق؟ كيف تربط استعلامات DNS بالتدفقات وسجل التغيير؟ وما الدليل الإضافي الذي تحتاجه قبل اتخاذ إجراء؟",
+  linux:"ما التغيير الذي طرأ على صلاحيات الملفات؟ أي أحداث التدقيق والتغيير ترتبط به؟ وما حدود الاستنتاج والإجراء الدفاعي المناسب؟",
+  web:"أي طلب يستحق التحقيق في صلاحية الوصول؟ كيف تربط سجلات الطلب والتفويض والتطبيق؟ وما الذي يمكنك إثباته عن البيانات المعروضة؟"
+ };
+ const question=document.querySelector("#lab-description");
+ question.textContent=questions[scenario];
+ const start=document.createElement("p");start.id="investigation-start";
+ start.textContent=exam?"افحص جميع السجلات كاملة ثم اكتب تقريرك التحليلي. امتحان تدريبي محلي للمراجعة البشرية، دون درجة معتمدة أو مراقبة خادمية.":"افحص الأدلة من كل مصدر باستخدام الطرفية، ثم اكتب تقريرك التحليلي.";
+ question.after(start);
+ const task=document.querySelector("#independent-brief > p");
+ task.textContent=questions[scenario]+" وثّق مراجع الأدلة وحدود الثقة والإجراء المقترح.";
+ input.setAttribute("aria-describedby","lab-description investigation-start");
+ findings.setAttribute("aria-describedby","lab-description");
 }
 progress.max=total;
 let terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario,exam});

@@ -1227,6 +1227,28 @@ try {
       assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
       assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
       console.log('PASS default independent guest demo '+viewport.width+'px: report gate, primary and fallback, reset, no storage or network');
+      // All independently assigned scenarios, including exam rehearsal, need a question before the shell.
+      for(const [scenario,expected] of [['auth',/تسلسل محاولات الدخول/],['network',/أي? ?اتصال|ما الاتصال/],['linux',/صلاحيات الملفات/],['web',/صلاحية الوصول/]]){
+        for(const exam of [false,true]){
+          if(scenario==='auth'&&!exam)continue;
+          await navigate(page,'/training-kit/browser-terminal/index.html?scenario='+scenario+(exam?'&exam=1':''));
+          await page.locator('#terminal-form button:enabled').waitFor();
+          const q=page.locator('#lab-description');
+          assert.match(await q.innerText(),expected);assert.match(await q.innerText(),/؟/);
+          assert.match(await page.locator('#investigation-start').innerText(),/تقريرك التحليلي/);
+          assert.equal(await q.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#output').getBoundingClientRect().top),true);
+          assert.equal(await findings.getAttribute('aria-describedby'),'lab-description');
+          assert.equal(await page.locator('#guided-tasks').isVisible(),false);
+          assert.equal(await page.locator('#fact-fields').isVisible(),false);
+          assert.equal(await primary.isVisible(),false);
+          assert.equal(await page.locator('#institutional-panel').isVisible(),false);
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+          assert.doesNotMatch(await q.innerText(),/09:03|192\.0\.2\.15|R102|0666/);
+          if(exam)assert.match(await page.locator('#investigation-start').innerText(),/دون درجة معتمدة/);
+        }
+      }
+      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+      console.log('PASS specific independent/exam questions, all scenarios '+viewport.width+'px');
     }finally{await ctx.close();}
   }
   for(const viewport of [{width:320,height:740},{width:390,height:844},{width:1440,height:1000}]){
