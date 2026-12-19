@@ -8,7 +8,7 @@ if (!endpoint) {
   test('Callable integration requires Functions emulator', { skip: true }, () => {});
 } else {
   const base = `http://${endpoint}/${project}/us-central1`;
-  for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics', 'getAdminTrainingOverview']) {
+  for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics', 'getAdminTrainingOverview', 'institutionalPilotAttempt']) {
     test(`${fn} rejects requests without Firebase Auth`, async () => {
       const response = await fetch(`${base}/${fn}`, {
         method: 'POST',
@@ -39,7 +39,7 @@ if (!endpoint) {
     const { idToken } = await signup.json();
     assert.ok(idToken);
     // Exercise both callable handlers with a real Auth-emulator identity but no App Check.
-    for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics', 'getAdminTrainingOverview']) {
+    for (const fn of ['startGradingSession', 'submitGradingAnswer', 'startVerifiedSocShift', 'submitVerifiedSocShift', 'beginVerifiedPurpleAssessment', 'submitVerifiedPurpleAssessment', 'getAdminAuthMetrics', 'getSuitePremiumSoc', 'beginSuitePremiumSoc', 'submitSuitePremiumSoc', 'getAdminBusinessMetrics', 'getAdminTrainingOverview', 'institutionalPilotAttempt']) {
       const response = await fetch(`${base}/${fn}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
@@ -167,6 +167,20 @@ if (!endpoint) {
       assert.notEqual(replay.status,200);
       assert.equal((await db.doc('blackboxUsers/'+localId+'/verifiedPurpleAssessments/'+id).get()).data().bestScore,30);
     }finally{await deleteApp(app);}
+  });
+
+  test('institutional callable stays disabled even for an authenticated emulator user with synthetic App Check',async()=>{
+    assert.notEqual(process.env.INSTITUTIONAL_PILOT_ENABLED,'true');
+    assert.match(endpoint,/^(127\.0\.0\.1|localhost):\d+$/);
+    assert.match(process.env.FIREBASE_AUTH_EMULATOR_HOST??'',/^(127\.0\.0\.1|localhost):\d+$/);
+    const signup=await fetch('http://'+process.env.FIREBASE_AUTH_EMULATOR_HOST+'/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+    assert.equal(signup.status,200);const {idToken}=await signup.json();assert.ok(idToken);
+    const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
+    const token=[encode({alg:'none',typ:'JWT'}),encode({aud:['projects/'+project],iss:'https://firebaseappcheck.googleapis.com/'+project,sub:'demo-blackbox-app',app_id:'demo-blackbox-app',exp:Math.floor(Date.now()/1000)+3600}),'emulator-signature'].join('.');
+    const response=await fetch(base+'/institutionalPilotAttempt',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+idToken,'X-Firebase-AppCheck':token},body:JSON.stringify({data:{action:'start',attemptId:'disabled-test'}})});
+    assert.equal(response.status,400);
+    const body=await response.json();assert.equal(body.error?.status,'FAILED_PRECONDITION');
+    assert.match(body.error?.message??'',/not enabled/);
   });
 
 }

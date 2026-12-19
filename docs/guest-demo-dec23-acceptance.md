@@ -31,3 +31,12 @@ The current default is independent free-text investigation, NOT the older guided
 - Firebase Functions production parity remains a separate blocker (#110); guest demo work does not close it or authorize billing/activation.
 
 The previous form at /demo/dec23/form.html is a legacy fallback; default remains the independent command terminal.
+
+
+## Evidence update — 2026-12-19 (post-merge)
+- [BLACKBOX PR #181](https://github.com/saber20005/BlackBox-Lab/pull/181) and [CyberTrace PR #151](https://github.com/saber20005/CyberTrace/pull/151) merged after quality gates. Production observed READY at BLACKBOX `b7aa20e0bf1719455f8460788548a590ef0680fd` and CyberTrace `b9e9974d70221e4e61488c69e8c0b7a958c7976a` on both deployment and main.
+- Live cloud desktop guest test performed on those builds: read synthetic BLACKBOX auth evidence, submitted original report with correct count and intentionally incorrect success time, observed factual feedback, clicked the actual primary link (not direct navigation), then read both CyberTrace sources in each case, typed answers, completed the two cases and observed appropriate factual feedback for correct and incorrect values plus distinct reference reasoning. No sign-in required. This supersedes the Dec 16 primary-link uncertainty for those exact SHAs.
+- CI tested 320/390/1440px simulated viewports and local browser reset/guest flows, not physical hardware. Actual phone/PC independent sessions, production fallback opening, live storage/network inspection and five-student pilot remain pending. A protected Institutional Core static preview is not evidence of live receipt transfer; staged flags remain off.
+- For physical-device confirmation, record date, OS/browser, entry and destination URLs, guest status, case 1/2 completion, fact feedback, reset cancel/confirm, fallback, overflow and any blocking error. Use synthetic data only. Report aggregate human-review findings; do not claim an official score or persist guest identities.
+
+- The BLACKBOX Firebase Functions console on Dec 19 displayed the Blaze billing upgrade requirement rather than a deployed revision listing. This prevents substantiation of a live cloud report workflow; do not upgrade billing to unblock the independent guest demonstration.
