@@ -548,11 +548,19 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     }
   });
 
-  test('institutional attempt receipts are private even to their subject',async()=>{
-    const path='institutionalAttemptReceipts/blackbox-test';
-    await environment.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),path),{externalUid:'alice',score:70}));
-    for(const context of [environment.authenticatedContext('alice'),environment.authenticatedContext('bob'),environment.unauthenticatedContext()]){
-      const db=context.firestore(),ref=doc(db,path);await assertFails(getDoc(ref));await assertFails(getDocs(collection(db,'institutionalAttemptReceipts')));await assertFails(setDoc(ref,{score:100}));await assertFails(deleteDoc(ref));await assertFails(setDoc(doc(db,'institutionalAttemptReceipts/forged'),{score:100}));
+  test('all institutional provisioning and receipts are server-only even for members and client admin claims',async()=>{
+    const paths=['institutionalPilotCenters/center','institutionalPilotCenters/center/members/alice','institutionalPilotAssignments/blackbox-test','institutionalAttemptReceipts/blackbox-test'];
+    await environment.withSecurityRulesDisabled(async ctx=>{
+      for(const path of paths)await setDoc(doc(ctx.firestore(),path),{active:true,studentUid:'alice',score:70});
+    });
+    for(const context of [environment.authenticatedContext('alice'),environment.authenticatedContext('bob'),environment.authenticatedContext('admin',{admin:true}),environment.unauthenticatedContext()]){
+      const db=context.firestore();
+      for(const path of paths){
+        const ref=doc(db,path),parent=path.slice(0,path.lastIndexOf('/'));
+        await assertFails(getDoc(ref));await assertFails(getDocs(collection(db,parent)));
+        await assertFails(setDoc(ref,{score:100}));await assertFails(updateDoc(ref,{score:100}));await assertFails(deleteDoc(ref));
+        await assertFails(setDoc(doc(db,parent+'/forged'),{score:100}));
+      }
     }
   });
 
