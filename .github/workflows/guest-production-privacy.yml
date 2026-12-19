@@ -1,0 +1,27 @@
+name: Guest production privacy verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/test-live-guest-privacy.mjs'
+      - '.github/workflows/guest-production-privacy.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-guest-privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned browser dependency
+        run: npm install --prefix /tmp/blackbox-playwright --no-audit --no-fund --no-package-lock playwright@1.62.1
+      - name: Install isolated Chromium
+        run: node /tmp/blackbox-playwright/node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify fixed production guest routes without login
+        env:
+          BLACKBOX_PLAYWRIGHT_MODULE: /tmp/blackbox-playwright/node_modules/playwright/index.mjs
+        run: node scripts/test-live-guest-privacy.mjs
