@@ -14,7 +14,7 @@ The current default is independent free-text investigation, NOT the older guided
 
 ## Acceptance checklist
 - BLACKBOX entry opens without login. Discover files using commands (`pwd`, `ls`, `cd lab`, `cat logs/auth.log`, `grep -c FAILED logs/auth.log`, `grep SUCCESS logs/auth.log`).
-- Default mode hides the guided checklist and requires inspection of the authentication log plus an independent report of 30–2000 characters. The report states events, evidence and limits; no required multiple-choice decisions or `handoff` command.
+- Default mode hides the guided checklist and requires inspection of the authentication log plus an independent report of 30–2000 characters and typed factual answers (failed count and success time). Compare objective facts only after submission; wrong values do not lock progression or assert an official grade. The report states events, evidence and limits; no required multiple-choice decisions or `handoff` command.
 - Both the main investigation link and the explicit INC-0417 fallback are hidden before valid local submission and visible afterward. Reset cancellation preserves the report; confirmed reset hides both again.
 - The older guided route remains separately available at `?guided=1` (legacy five tasks, or nine in guided demo mode); it is not the presentation's default path.
 - CyberTrace opens as a guest. Use `ls`, `cat auth.log`, `cat context.log`, `grep FAILED auth.log` and free-text reports. Both sources must be examined in each case; missing evidence or too-short text must not permit submission.

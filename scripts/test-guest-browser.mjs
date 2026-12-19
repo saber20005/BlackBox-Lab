@@ -1190,6 +1190,13 @@ try {
       assert.equal(await primary.isVisible(),false);
       assert.equal(await fallback.isVisible(),false);
       await findings.fill(draft);await submit.click();
+      assert.match(await page.locator('#report-status').innerText(),/أجب عن عدد/);
+      assert.equal(await page.locator('#fact-review').isVisible(),false);
+      await page.locator('#fact-count').fill('٢');
+      await page.locator('#fact-time').fill(viewport.width===320?'09:04':'٠٩:٠٣');
+      await submit.click();
+      assert.match(await page.locator('#fact-review').innerText(),/عدد المحاولات الفاشلة: مطابق للسجل/);
+      assert.match(await page.locator('#fact-review').innerText(),viewport.width===320?/وقت الدخول الناجح: راجع السجل/:/وقت الدخول الناجح: مطابق للسجل/);
       assert.match(await page.locator('#report-status').innerText(),/تم استلام التقرير/);
       assert.equal(await primary.isVisible(),true);
       assert.equal(await fallback.isVisible(),true);
@@ -1212,6 +1219,9 @@ try {
       page.once('dialog',dialog=>dialog.accept());
       await page.locator('#reset').click();
       assert.equal(await findings.inputValue(),'');
+      assert.equal(await page.locator('#fact-count').inputValue(),'');
+      assert.equal(await page.locator('#fact-time').inputValue(),'');
+      assert.equal(await page.locator('#fact-review').isVisible(),false);
       assert.equal(await primary.isVisible(),false);
       assert.equal(await fallback.isVisible(),false);
       assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
