@@ -171,8 +171,8 @@ if (!endpoint) {
 
   test('institutional callable stays disabled even for an authenticated emulator user with synthetic App Check',async()=>{
     assert.notEqual(process.env.INSTITUTIONAL_PILOT_ENABLED,'true');
-    assert.match(endpoint,/^(127\\.0\\.0\\.1|localhost):\\d+$/);
-    assert.match(process.env.FIREBASE_AUTH_EMULATOR_HOST??'',/^(127\\.0\\.0\\.1|localhost):\\d+$/);
+    assert.match(endpoint,/^(127\.0\.0\.1|localhost):\d+$/);
+    assert.match(process.env.FIREBASE_AUTH_EMULATOR_HOST??'',/^(127\.0\.0\.1|localhost):\d+$/);
     const signup=await fetch('http://'+process.env.FIREBASE_AUTH_EMULATOR_HOST+'/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
     assert.equal(signup.status,200);const {idToken}=await signup.json();assert.ok(idToken);
     const encode=v=>Buffer.from(JSON.stringify(v)).toString('base64url');
