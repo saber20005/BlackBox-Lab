@@ -1,5 +1,6 @@
 import {accountConfig} from "../../account-config.js";
 import {createTerminal,nextTerminalTask} from "../../assets/modules/training/browser-terminal.mjs";
+import {authenticationFacts,reviewFacts,formatFactReview} from "./fact-review.mjs";
 import {getTutorContext,getTutorHint} from "../../experience/context-tutor.mjs";
 const tutor=document.querySelector("#context-tutor"), tutorContext=document.querySelector("#tutor-context"), tutorAnswer=document.querySelector("#tutor-answer");
 let tutorStep=null;
@@ -14,6 +15,10 @@ const demoMode=params.get("demo")==="dec23"||networkMode||extended||exam;
 const demoJourney=document.querySelector("#demo-journey"), demoContinue=document.querySelector("#demo-continue"), demoStatus=document.querySelector("#demo-status"), existingLink=document.querySelector("#existing-investigation-link");
 const guided=!exam&&scenario==="auth"&&params.get("guided")==="1";
 const report=document.querySelector("#independent-report"), findings=document.querySelector("#findings"), reportStatus=document.querySelector("#report-status");
+const factFields=document.querySelector("#fact-fields"), factReview=document.querySelector("#fact-review"), factCount=document.querySelector("#fact-count"), factTime=document.querySelector("#fact-time");
+const checkFacts=!guided&&!exam&&scenario==="auth";
+factFields.hidden=!checkFacts;
+if(checkFacts)document.querySelector("#report-note").textContent="تحقّق من حقائق السجل بعد التسليم، ثم قارن استنتاجك بالمرجع. لا تُمنح درجات معتمدة.";
 let inspected=false,submitted=false,history=[],cursor=0;
 let institutionalPanel=null;
 document.querySelector(".next-task").hidden=!guided;
@@ -97,6 +102,7 @@ function render(state){
 }
 function reset(){
   tutorStep=null; tutor.open=false; tutorAnswer.textContent="";
+  factCount.value="";factTime.value="";factCount.disabled=false;factTime.disabled=false;factReview.hidden=true;factReview.textContent="";
   inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;findings.readOnly=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;if(networkMode||extended)demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";else if(demoMode)demoStatus.textContent="حلّل الأدلة وسلّم تقريرك المستقل."; }
   terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario,exam}); output.replaceChildren(); input.value="";
   if(!guided)write("BLACKBOX independent training shell — simulated / read-only");else write(demoMode?"BLACKBOX SOC mission — simulated. Type help.\nمهمتك استخراج الأدلة لا إثبات الاختراق.":"BLACKBOX training shell — simulated, read-only. Type help.");
@@ -118,12 +124,15 @@ report.addEventListener("submit",event=>{
  event.preventDefault();if(guided||submitted)return;
  if(!inspected){reportStatus.textContent="افحص الأدلة المتاحة في الطرفية قبل التسليم.";return;}
  if(findings.value.trim().length<30||findings.value.length>2000){reportStatus.textContent="اكتب تقريرًا تحليليًا من 30 إلى 2000 محرف.";return;}
- submitted=true;findings.readOnly=exam;findings.disabled=!exam;report.querySelector("button").disabled=true;reportStatus.textContent=exam?"تم تسليم التقرير محليًا. انسخ نصه إلى المدرب؛ لم تُقيّم دقته آليًا.":"تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
+ const facts=checkFacts?reviewFacts(authenticationFacts,{count:factCount.value,time:factTime.value}):null;
+ if(checkFacts&&!facts){reportStatus.textContent="أجب عن عدد المحاولات ووقت الدخول الناجح قبل التسليم.";return;}
+ if(facts){factCount.disabled=true;factTime.disabled=true;factReview.textContent=formatFactReview(facts)+"\nمرجع التحليل: فشلان عند 09:01 و09:02 ثم نجاح عند 09:03 من المصدر 192.0.2.10. هذا لا يثبت اختراق الحساب؛ يلزم التحقق من هوية المستخدم وسياق الجلسة.";factReview.hidden=false;}
+ submitted=true;findings.readOnly=exam;findings.disabled=!exam;report.querySelector("button").disabled=true;reportStatus.textContent=exam?"تم تسليم التقرير محليًا. انسخ نصه إلى المدرب؛ لم تُقيّم دقته آليًا.":checkFacts?"تم استلام التقرير. راجع مطابقة الحقائق والمرجع التحليلي أدناه.":"تم استلام التقرير في هذه الجلسة فقط. لم تُقيّم دقته آليًا.";
  demoContinue.hidden=!demoMode;existingLink.hidden=demoMode&&(scenario!=="auth"||exam);demoStatus.textContent=exam?"انسخ تقريرك للمراجعة اليدوية، ثم تابع الامتحان التدريبي.":"تقريرك جاهز للمراجعة الذاتية. تابع التحقيق في CyberTrace.";
  institutionalPanel?.refresh();
 });
 const resetButton=document.querySelector("#reset");
-resetButton.addEventListener("click",()=>{if((!institutionalPanel||!resetButton.disabled)&&(guided||!findings.value.trim()||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))&&(!institutionalPanel||institutionalPanel.beforeReset()))reset();});
+resetButton.addEventListener("click",()=>{if((!institutionalPanel||!resetButton.disabled)&&(guided||(!findings.value.trim()&&!factCount.value.trim()&&!factTime.value.trim())||confirm("إعادة المختبر ومسح تقريرك المحلي؟"))&&(!institutionalPanel||institutionalPanel.beforeReset()))reset();});
 for(const button of document.querySelectorAll("[data-command]")){
   button.addEventListener("click",()=>{input.value=button.dataset.command;input.focus();});
 }

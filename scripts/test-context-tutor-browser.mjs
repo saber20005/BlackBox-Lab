@@ -33,7 +33,13 @@ try{browser=await chromium.launch({headless:true,args:['--no-sandbox']});for(con
  await run('handoff');
  assert.doesNotMatch(await page.locator('#output').innerText(),/EVIDENCE SUMMARY/);
  await page.locator('#independent-report button').click();
- assert.match(await page.locator('#report-status').innerText(),/لم تُقيّم/);
+ assert.match(await page.locator('#report-status').innerText(),/أجب عن عدد/);
+ assert.equal(await page.locator('#fact-review').isVisible(),false);
+ await page.locator('#fact-count').fill('2');await page.locator('#fact-time').fill('9:03');
+ await page.locator('#independent-report button').click();
+ assert.match(await page.locator('#report-status').innerText(),/تم استلام التقرير/);
+ assert.match(await page.locator('#fact-review').innerText(),/وقت الدخول الناجح: مطابق للسجل/);
+ assert.match(await page.locator('#fact-review').innerText(),/ليس تقييمًا للاستنتاج/);
  assert.equal(await page.locator('#demo-continue a').isVisible(),true);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);
