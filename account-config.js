@@ -14,6 +14,9 @@ export const accountConfig = Object.freeze({
     appId: '1:277258714756:web:47b77d87e1462ae3da0cd1',
   }),
   providers: Object.freeze({ email: true, google: true }),
+  // Opt-in staging gate for ordinary account Auth/Firestore attestation.
+  // Do not enable before disposable-account and verified-request tests.
+  accountAppCheck: Object.freeze({ enabled: false }),
   // Public reCAPTCHA Enterprise site key registered in Firebase App Check.
   // Release gate: keep grading disabled until Functions deployment and end-to-end production verification.
   grading: Object.freeze({ enabled: false, appCheckSiteKey: '6Le83x8uAAAAACsU1HBgr_omCXlPcBubyd0OBffI' }),
