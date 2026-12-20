@@ -34,6 +34,30 @@ function readSnapshot(snapshot) {
   return { revision: value.revision, progress };
 }
 
+const accountAppCheckInitializations = new WeakMap();
+/** Staging-only account attestation. Keep enforcement and grading independent. */
+export async function prepareAccountAppCheck(app, config, loadSDK = () => import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-app-check.js`)) {
+  if (config.accountAppCheck?.enabled !== true) return false;
+  const key = config.grading?.appCheckSiteKey?.trim();
+  if (!key) throw Object.assign(new Error('لم تكتمل إعدادات App Check للحساب.'), { code: 'account/app-check-unconfigured' });
+  const existing = accountAppCheckInitializations.get(app);
+  if (existing && existing.key !== key) throw Object.assign(new Error('تغيّر مفتاح App Check للحساب.'), { code: 'account/app-check-key-changed' });
+  if (existing) { await existing.promise; return true; }
+  // Use the documented initializeAppCheck API; avoid duplicate initialization
+  // when several account callers restore the same named Firebase app.
+  const promise = Promise.resolve().then(loadSDK).then(sdk => sdk.initializeAppCheck(app, {
+    provider: new sdk.ReCaptchaEnterpriseProvider(key),
+    isTokenAutoRefreshEnabled: true,
+  }));
+  const entry = { key, promise };
+  accountAppCheckInitializations.set(app, entry);
+  try { await promise; return true; }
+  catch (error) {
+    if (accountAppCheckInitializations.get(app) === entry) accountAppCheckInitializations.delete(app);
+    throw error;
+  }
+}
+
 /** Real Firebase SDK adapter; no local-password or simulated account fallback. */
 export async function createFirebaseBackend(config = accountConfig) {
   if (!config.enabled || !config.firebase?.apiKey || !config.firebase?.projectId || !config.firebase?.authDomain) throw unavailable();
@@ -42,6 +66,8 @@ export async function createFirebaseBackend(config = accountConfig) {
     import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-auth.js`),
   ]);
   const app = appSDK.getApps().find(candidate => candidate.name === 'blackbox-accounts') ?? appSDK.initializeApp(config.firebase, 'blackbox-accounts');
+  const isLocal = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (!(config.emulators && isLocal)) await prepareAccountAppCheck(app, config);
   const auth = authSDK.getAuth(app);
   // Auth is needed for session restoration; Firestore is loaded only for signed-in work.
   let storePromise;
@@ -50,7 +76,6 @@ export async function createFirebaseBackend(config = accountConfig) {
     if (config.emulators && isLocal) storeSDK.connectFirestoreEmulator(database, config.emulators.firestoreHost, config.emulators.firestorePort);
     return { storeSDK, database };
   });
-  const isLocal = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
   if (config.emulators && isLocal) {
     authSDK.connectAuthEmulator(auth, config.emulators.authURL, { disableWarnings: true });
   }
