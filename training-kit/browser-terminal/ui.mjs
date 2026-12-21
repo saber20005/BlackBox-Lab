@@ -46,7 +46,11 @@ if(!guided&&!exam&&scenario==="auth"){
   document.querySelector("#independent-brief > p").textContent="اذكر عدد المحاولات الفاشلة ونتيجة الدخول اللاحق ووقته إن وُجد. استشهد بأسطر من السجل ووضّح ما تستطيع إثباته وما يحتاج إلى تحقق.";
 }
 // The authentication demo has a real fallback; other scenarios should not advertise it.
-if(demoMode&&scenario==="auth"&&!exam)existingLink.querySelector("a").textContent="القضية البديلة INC-0417 في CyberTrace ←";
+if(demoMode&&scenario==="auth"&&!exam){
+  const fallback=existingLink.querySelector("a");
+  fallback.href="https://www.cybertracelab.dev/demo/dec23/fallback.html";
+  fallback.textContent="القضية البديلة INC-0417 · تحقيق Terminal في CyberTrace ←";
+}
 if(demoMode&&(scenario!=="auth"||exam))demoJourney.querySelector("small").textContent="محاكاة تدريبية محلية؛ لا نقاط أو شهادة معتمدة.";
 if(networkMode){
  document.querySelector("#lab-title").textContent="Network Evidence · Independent Lab";

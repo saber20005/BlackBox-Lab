@@ -1201,7 +1201,8 @@ try {
       assert.equal(await primary.isVisible(),true);
       assert.equal(await fallback.isVisible(),true);
       assert.equal(await primary.locator('a').getAttribute('href'),'https://www.cybertracelab.dev/demo/dec23/index.html');
-      assert.equal(await fallback.locator('a').getAttribute('href'),'https://cybertracelab.dev/?case=INC-0417');
+      assert.equal(await fallback.locator('a').getAttribute('href'),'https://www.cybertracelab.dev/demo/dec23/fallback.html');
+      assert.match(await fallback.locator('a').innerText(),/INC-0417.*Terminal/);
       // Wrapped inline text can leave the center of a link outside its hit area.
       for (const container of [primary, fallback]) {
         const link = container.locator('a');
