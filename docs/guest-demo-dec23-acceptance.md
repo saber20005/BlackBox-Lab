@@ -4,13 +4,14 @@ Scope: one independent guest journey only. No accounts, sync, XP, verified certi
 
 Candidate entry: https://blackboxlab.dev/training-kit/browser-terminal/?demo=dec23
 Candidate destination: https://www.cybertracelab.dev/demo/dec23/index.html
+Candidate independent fallback (deploy CyberTrace first): https://www.cybertracelab.dev/demo/dec23/fallback.html
 The current default is independent free-text investigation, NOT the older guided checklist. Guided mode (`guided=1`) is a separate regression path.
 
 ## Release order
 1. Verify exact deployed production SHA against reviewed main in both repositories; ensure CyberTrace serves the actual exercise (not the SPA fallback).
 2. Verify BLACKBOX default guest report gate and both onward links. Then complete both CyberTrace cases without signing in.
 3. Run mobile and desktop browser regression; repeat on a physical phone and desktop with clean/incognito guest sessions. Record device type, deployed SHA, results and blockers.
-4. If the destination fails, verify the unchanged INC-0417 fallback independently; do not equate a fallback-only run with full demo readiness.
+4. If the destination fails, verify the standalone INC-0417 Terminal fallback independently (not the legacy choice-based case); do not equate a fallback-only run with full demo readiness.
 
 ## Acceptance checklist
 - BLACKBOX entry opens without login. Discover files using commands (`pwd`, `ls`, `cd lab`, `cat logs/auth.log`, `grep -c FAILED logs/auth.log`, `grep SUCCESS logs/auth.log`).
@@ -30,7 +31,7 @@ The current default is independent free-text investigation, NOT the older guided
 - Found: BLACKBOX advertised a fallback but hid it in default demo mode after submission. The corresponding UI fix and browser regression in this candidate must pass CI and live verification before approval.
 - Firebase Functions production parity remains a separate blocker (#110); guest demo work does not close it or authorize billing/activation.
 
-The previous form at /demo/dec23/form.html is a legacy fallback; default remains the independent command terminal.
+The previous form at /demo/dec23/form.html and the traditional `?case=INC-0417` investigation are legacy routes; neither is an equivalent independent fallback. The proposed independent fallback retains a distinct, synthetic training incident and requires reading both logs plus a free-text report with citations. Do not publish its BLACKBOX link before confirming the CyberTrace destination is live and works without login.
 
 
 ## Evidence update — 2026-12-19 (post-merge)
