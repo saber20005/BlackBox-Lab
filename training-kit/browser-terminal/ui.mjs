@@ -84,24 +84,42 @@ if(exam){
  document.querySelector("#lab-title").textContent+=" · امتحان تدريبي";
  const link=demoContinue.querySelector("a"),target=new URL(link.href);target.searchParams.set("exam","1");link.href=target.href;
 }
-// Keep the main guest auth journey unchanged. Other independent scenarios and exams
-// must also give the student a concrete question, without an answer or guided choices.
+// Independent drills and exam rehearsal share an explicit mission, but exams have no guided assistance or answer hints.
+const requiredEvidence={auth:["auth.log"],network:["dns.log","flow.log","change.log"],linux:["files.log","audit.log","change.log"],web:["access.log","authorization.log","application.log"]}[scenario];
 if(!guided&&(exam||scenario!=="auth")){
- const questions={
-  auth:"ما تسلسل محاولات الدخول ونتائجها؟ ما الذي يدعمه السجل وما الذي لا تستطيع إثباته؟ وما خطوة التحقق التالية؟",
-  network:"ما الاتصال الذي يستحق التحقيق؟ كيف تربط استعلامات DNS بالتدفقات وسجل التغيير؟ وما الدليل الإضافي الذي تحتاجه قبل اتخاذ إجراء؟",
-  linux:"ما التغيير الذي طرأ على صلاحيات الملفات؟ أي أحداث التدقيق والتغيير ترتبط به؟ وما حدود الاستنتاج والإجراء الدفاعي المناسب؟",
-  web:"أي طلب يستحق التحقيق في صلاحية الوصول؟ كيف تربط سجلات الطلب والتفويض والتطبيق؟ وما الذي يمكنك إثباته عن البيانات المعروضة؟"
+ const missions={
+  auth:{role:"أنت محلّل SOC. وصلك تنبيه مصادقة غير معتاد إلى حساب تدريبي.",goal:"تحقّق من تسلسل الدخول ونتيجته وحدود الاستنتاج.",questions:["ما تسلسل محاولات الدخول ونتائجها؟","ما الذي يدعمه السجل وما الذي لا تستطيع إثباته؟","ما خطوة التحقق التالية؟"]},
+  network:{role:"أنت محلّل شبكة. وصلك تنبيه عن حركة غير معتادة من جهاز تدريبي.",goal:"حدّد الاتصال الذي يحتاج متابعة بالربط بين سجلات الشبكة والتغييرات.",questions:["ما الاتصال الذي يستحق التحقيق؟","كيف تربط استعلامات DNS بالتدفقات وسجل التغيير؟","ما الدليل الإضافي الذي تحتاجه قبل اتخاذ إجراء؟"]},
+  linux:{role:"أنت محلّل أمن Linux. ورد تنبيه عن تغييرات في ملفات خادم تدريبي.",goal:"تحقّق من تغيّر الصلاحيات وسياق التدقيق والتغيير.",questions:["ما التغيير الذي طرأ على صلاحيات الملفات؟","أي أحداث التدقيق والتغيير ترتبط به؟","ما حدود الاستنتاج والإجراء الدفاعي المناسب؟"]},
+  web:{role:"أنت محلّل أمن تطبيقات الويب. ورد تنبيه عن وصول غير معتاد إلى تقارير تدريبية.",goal:"تحقّق من صلاحيات الوصول بربط سجلات الطلب والتفويض والتطبيق.",questions:["أي طلب يستحق التحقيق في صلاحية الوصول؟","كيف تربط سجلات الطلب والتفويض والتطبيق؟","ما الذي يمكنك إثباته عن البيانات المعروضة؟"]}
  };
- const question=document.querySelector("#lab-description");
- question.textContent=questions[scenario];
+ const m=missions[scenario];
+ document.body.classList.add("auth-question-mode");
+ document.querySelector("#lab-description").textContent=m.role+" "+m.goal;
  const start=document.createElement("p");start.id="investigation-start";
- start.textContent=exam?"افحص جميع السجلات كاملة ثم اكتب تقريرك التحليلي. امتحان تدريبي محلي للمراجعة البشرية، دون درجة معتمدة أو مراقبة خادمية.":"افحص الأدلة من كل مصدر باستخدام الطرفية، ثم اكتب تقريرك التحليلي.";
- question.after(start);
- const task=document.querySelector("#independent-brief > p");
- task.textContent=questions[scenario]+" وثّق مراجع الأدلة وحدود الثقة والإجراء المقترح.";
- input.setAttribute("aria-describedby","lab-description investigation-start");
- findings.setAttribute("aria-describedby","lab-description");
+ start.textContent="المطلوب: افحص مصادر الأدلة، ثم أجب عن الأسئلة الثلاثة بالترتيب في تقريرك التحليلي الواحد."+ (exam?" امتحان تدريبي للمراجعة البشرية، دون درجة معتمدة أو مراقبة خادمية.":"");
+ document.querySelector("#lab-description").after(start);
+ const overview=document.querySelector("#auth-question-overview"),reportPrompts=document.querySelector("#report-prompts");
+ for(const list of [overview.querySelector("ol"),reportPrompts]){
+   list.replaceChildren(...m.questions.map(text=>{const li=document.createElement("li");li.textContent=text;return li;}));
+ }
+ overview.hidden=false;reportPrompts.hidden=false;
+ document.querySelector("#auth-terminal-brief").hidden=false;
+ document.querySelector("#auth-terminal-heading").textContent=exam?"نطاق الامتحان":"كيف تبدأ المهمة؟";
+ document.querySelector("#auth-target").textContent="مصادر الأدلة المطلوبة: "+requiredEvidence.join("، ")+".";
+ document.querySelector("#auth-start-command").textContent=exam?"افحص جميع الأسطر في كل مصدر. الأوامر المسموح بها متاحة عبر help.":"ابدأ بكتابة ls، واستكشف المجلدات حتى تعثر على السجلات المطلوبة، ثم اقرأها.";
+ document.querySelector("#auth-method").hidden=exam;
+ document.querySelector("#auth-evidence-status").hidden=false;
+ const answerLink=document.querySelector("#answer-link");answerLink.href="#findings";answerLink.hidden=false;
+ document.querySelector("#tasks-title").textContent="الأسئلة والتقرير";
+ document.querySelector("#independent-brief > h3").textContent="أجب في تقرير واحد";
+ document.querySelector("#independent-brief > p").textContent="رتّب إجابتك بحسب الأسئلة التالية، واذكر مراجع الأدلة وحدود الثقة والإجراء المقترح.";
+ document.querySelector("#analysis-prompt").textContent="استشهد باسم السجل وسطر أو وقت الحدث عند تبرير كل استنتاج.";
+ document.querySelector("#analysis-prompt").hidden=false;
+ document.querySelector("#analysis-answer").classList.add("answer-card");
+ findings.placeholder="اكتب إجابة الأسئلة بالترتيب مع الأدلة وحدود استنتاجك.";
+ input.setAttribute("aria-describedby","auth-terminal-brief");
+ findings.setAttribute("aria-describedby","report-prompts analysis-prompt");
 }
 progress.max=total;
 let terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario,exam});
@@ -110,9 +128,9 @@ const write=(line)=>{const row=document.createElement("div");row.textContent=lin
 function render(state){
   prompt.textContent="student@blackbox:"+state.cwd+" $";
   if(!guided){
-    if(checkFacts){
+    {
       const evidenceStatus=document.querySelector("#auth-evidence-status");
-      const message=inspected?"تم فحص سجل المصادقة كاملًا. أجب عن الأسئلة اعتمادًا على الأدلة.":"الهدف الحالي: العثور على سجل المصادقة وقراءة جميع أسطره.";
+      const message=checkFacts?(inspected?"تم فحص سجل المصادقة كاملًا. أجب عن الأسئلة اعتمادًا على الأدلة.":"الهدف الحالي: العثور على سجل المصادقة وقراءة جميع أسطره."):inspected?"استوفيت شرط فحص المصادر. أجب عن الأسئلة في تقريرك.":"الهدف الحالي: فحص مصادر الأدلة المطلوبة"+(exam?" كاملة.":".");
       if(evidenceStatus.textContent!==message)evidenceStatus.textContent=message;
       evidenceStatus.dataset.ready=String(inspected);
     }
@@ -156,7 +174,7 @@ form.addEventListener("submit",event=>{
   history.push(command);if(history.length>60)history.shift();cursor=history.length;
   write(prompt.textContent+" "+command);
   const state=terminal.run(command);
-  if(!guided){const required={network:["dns.log","flow.log","change.log"],linux:["files.log","audit.log","change.log"],web:["access.log","authorization.log","application.log"],auth:["auth.log"]}[scenario];inspected=required.every(name=>state.inspected.includes(name));}
+  if(!guided)inspected=requiredEvidence.every(name=>state.inspected.includes(name));
   if(state.clear)output.replaceChildren();
   if(state.output)write(state.output);
   render(state);
