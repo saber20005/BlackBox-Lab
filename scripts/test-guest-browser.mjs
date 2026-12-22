@@ -1168,14 +1168,22 @@ try {
       const draft='Synthetic login evidence suggests a sequence requiring corroboration; it does not prove compromise.';
       const findings=page.locator('#findings');
       const submit=page.locator('#independent-report button[type=submit]');
-      const question=page.locator('#lab-description');
-      assert.match(await question.innerText(),/كم محاولة دخول فشلت؟.*متى؟.*إثبات اختراق الحساب؟/);
-      assert.match(await page.locator('#investigation-start').innerText(),/تقريرك التحليلي/);
+      const question=page.locator('#auth-question-overview');
+      const prompts=question.locator('ol li');
+      assert.deepEqual(await prompts.allTextContents(),['كم محاولة دخول فشلت؟','متى نجح الدخول؟','هل يكفي السجل لإثبات اختراق الحساب؟ ولماذا؟']);
+      assert.match(await page.locator('#investigation-start').innerText(),/بالترتيب/);
+      assert.equal(await page.locator('#answer-link').getAttribute('href'),'#fact-count');
+      assert.deepEqual(await page.locator('#independent-report .question-number').allTextContents(),['1','2','3']);
+      assert.match(await page.locator('label[for="fact-count"]').innerText(),/كم محاولة دخول فشلت؟/);
+      assert.match(await page.locator('label[for="fact-time"]').innerText(),/متى نجح الدخول؟/);
+      assert.match(await page.locator('#analysis-prompt').innerText(),/هل يكفي السجل لإثبات اختراق الحساب؟ ولماذا؟/);
+      assert.deepEqual(await page.locator('#independent-report input, #findings').evaluateAll(nodes=>nodes.map(n=>n.id)),['fact-count','fact-time','findings']);
+      assert.doesNotMatch(await question.innerText(),/09:03|192\.0\.2\.10/);
       assert.equal(await question.evaluate(el=>{
         const rect=el.getBoundingClientRect();
         return rect.height>0 && rect.bottom<=innerHeight && rect.bottom<=document.querySelector('#output').getBoundingClientRect().top;
       }),true,'show the investigation question before the shell without scrolling');
-      assert.equal(await page.locator('#findings').getAttribute('aria-describedby'),'lab-description');
+      assert.equal(await page.locator('#findings').getAttribute('aria-describedby'),'analysis-prompt');
       const primary=page.locator('#demo-continue');
       const fallback=page.locator('#existing-investigation-link');
       assert.equal(await page.locator('#guided-tasks').isVisible(),false);
@@ -1186,6 +1194,8 @@ try {
       assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
       assert.equal(await primary.isVisible(),false);
       for(const cmd of ['cd lab','cat logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
+      await page.locator('#answer-link').click();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'fact-count','the answer link focuses the first question');
       await findings.fill('short');await submit.click();
       assert.equal(await primary.isVisible(),false);
       assert.equal(await fallback.isVisible(),false);
@@ -1241,6 +1251,9 @@ try {
           assert.equal(await findings.getAttribute('aria-describedby'),'lab-description');
           assert.equal(await page.locator('#guided-tasks').isVisible(),false);
           assert.equal(await page.locator('#fact-fields').isVisible(),false);
+          assert.equal(await page.locator('#auth-question-overview').isVisible(),false);
+          assert.equal(await page.locator('#answer-link').isVisible(),false);
+          assert.equal(await page.locator('#analysis-prompt').isVisible(),false);
           assert.equal(await primary.isVisible(),false);
           assert.equal(await page.locator('#institutional-panel').isVisible(),false);
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

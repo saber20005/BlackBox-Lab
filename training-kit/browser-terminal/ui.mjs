@@ -36,14 +36,23 @@ if(demoMode){
 }
 if(!guided&&!exam&&scenario==="auth"){
   document.querySelector("#lab-title").textContent="تحقيق في تنبيه تسجيل دخول";
-  document.querySelector("#lab-description").textContent="كم محاولة دخول فشلت؟ هل نجح الدخول لاحقًا، ومتى؟ هل يكفي السجل لإثبات اختراق الحساب؟";
+  document.body.classList.add("auth-question-mode");
+  document.querySelector("#lab-description").textContent="وصل تنبيه عن نشاط تسجيل دخول في بيئة تدريبية. مهمتك التحقيق في السجل."; 
+  document.querySelector("#auth-question-overview").hidden=false;
+  document.querySelector("#answer-link").hidden=false;
+  document.querySelector("#analysis-number").hidden=false;
+  document.querySelector("#analysis-prompt").hidden=false;
+  document.querySelector("#analysis-answer").classList.add("answer-card");
+  document.querySelector("#tasks-title").textContent="الأسئلة والإجابات";
   const start=document.createElement("p");
   start.id="investigation-start";
-  start.textContent="استخدم الطرفية لفحص الملفات، ثم اكتب إجابتك في خانة «تقريرك التحليلي».";
+  start.textContent="اقرأ الأسئلة، افحص السجل بالطرفية، ثم أجب عنها بالترتيب أسفل الطرفية.";
   document.querySelector("#lab-description").after(start);
   input.setAttribute("aria-describedby","lab-description investigation-start");
-  findings.setAttribute("aria-describedby","lab-description");
-  document.querySelector("#independent-brief > p").textContent="اذكر عدد المحاولات الفاشلة ونتيجة الدخول اللاحق ووقته إن وُجد. استشهد بأسطر من السجل ووضّح ما تستطيع إثباته وما يحتاج إلى تحقق.";
+  findings.setAttribute("aria-describedby","analysis-prompt");
+  document.querySelector("#independent-brief > h3").textContent="أجب اعتمادًا على السجل";
+  document.querySelector("#independent-brief > p").textContent="أجب عن الأسئلة الثلاثة، ثم سلّم إجاباتك للمراجعة الذاتية.";
+  findings.placeholder="اكتب استنتاجك، الدليل الذي استندت إليه، وما تحتاج إلى التحقق منه.";
 }
 // The authentication demo has a real fallback; other scenarios should not advertise it.
 if(demoMode&&scenario==="auth"&&!exam){
