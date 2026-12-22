@@ -37,8 +37,10 @@ if(demoMode){
 if(!guided&&!exam&&scenario==="auth"){
   document.querySelector("#lab-title").textContent="تحقيق في تنبيه تسجيل دخول";
   document.body.classList.add("auth-question-mode");
-  document.querySelector("#lab-description").textContent="وصل تنبيه عن نشاط تسجيل دخول في بيئة تدريبية. مهمتك التحقيق في السجل."; 
+  document.querySelector("#lab-description").textContent="أنت محلّل أمن سيبراني في فريق SOC. وصلك تنبيه عن نشاط تسجيل دخول غير معتاد إلى حساب تدريبي. مهمتك تحديد ما إذا كان السجل يدعم الاشتباه باختراق الحساب."; 
   document.querySelector("#auth-question-overview").hidden=false;
+  document.querySelector("#auth-terminal-brief").hidden=false;
+  document.querySelector("#auth-evidence-status").hidden=false;
   document.querySelector("#answer-link").hidden=false;
   document.querySelector("#analysis-number").hidden=false;
   document.querySelector("#analysis-prompt").hidden=false;
@@ -46,12 +48,12 @@ if(!guided&&!exam&&scenario==="auth"){
   document.querySelector("#tasks-title").textContent="الأسئلة والإجابات";
   const start=document.createElement("p");
   start.id="investigation-start";
-  start.textContent="اقرأ الأسئلة، افحص السجل بالطرفية، ثم أجب عنها بالترتيب أسفل الطرفية.";
+  start.textContent="المطلوب منك: افحص سجل المصادقة بالطرفية، ثم اكتب العدد والوقت واستنتاجك المدعوم بالأدلة في الأسئلة التالية بالترتيب.";
   document.querySelector("#lab-description").after(start);
-  input.setAttribute("aria-describedby","lab-description investigation-start");
+  input.setAttribute("aria-describedby","auth-terminal-brief");
   findings.setAttribute("aria-describedby","analysis-prompt");
   document.querySelector("#independent-brief > h3").textContent="أجب اعتمادًا على السجل";
-  document.querySelector("#independent-brief > p").textContent="أجب عن الأسئلة الثلاثة، ثم سلّم إجاباتك للمراجعة الذاتية.";
+  document.querySelector("#independent-brief > p").textContent="اكتب عدد المحاولات، وقت الحدث، ثم تقريرًا مدعومًا بالسجل. لا يكفي تنفيذ الأوامر وحدها؛ سلّم إجاباتك للمراجعة الذاتية.";
   findings.placeholder="اكتب استنتاجك، الدليل الذي استندت إليه، وما تحتاج إلى التحقق منه.";
 }
 // The authentication demo has a real fallback; other scenarios should not advertise it.
@@ -107,7 +109,15 @@ let activeTask=null;
 const write=(line)=>{const row=document.createElement("div");row.textContent=line;output.append(row);while(output.childElementCount>100)output.firstElementChild.remove();output.scrollTop=output.scrollHeight;};
 function render(state){
   prompt.textContent="student@blackbox:"+state.cwd+" $";
-  if(!guided)return;
+  if(!guided){
+    if(checkFacts){
+      const evidenceStatus=document.querySelector("#auth-evidence-status");
+      const message=inspected?"تم فحص سجل المصادقة كاملًا. أجب عن الأسئلة اعتمادًا على الأدلة.":"الهدف الحالي: العثور على سجل المصادقة وقراءة جميع أسطره.";
+      if(evidenceStatus.textContent!==message)evidenceStatus.textContent=message;
+      evidenceStatus.dataset.ready=String(inspected);
+    }
+    return;
+  }
   const completed=new Set(state.completed);
   for(const item of document.querySelectorAll("[data-task]")){
     item.querySelector("span").textContent=completed.has(item.dataset.task)?"✓ تم":"○ لم يتم";
@@ -133,6 +143,7 @@ function render(state){
 }
 function reset(){
   tutorStep=null; tutor.open=false; tutorAnswer.textContent="";
+  document.querySelector("#auth-method").open=false;
   factCount.value="";factTime.value="";factCount.disabled=false;factTime.disabled=false;factReview.hidden=true;factReview.textContent="";
   inspected=false;submitted=false;history=[];cursor=0;findings.value="";findings.disabled=false;findings.readOnly=false;report.querySelector("button").disabled=false;reportStatus.textContent="";if(!guided){demoContinue.hidden=true;existingLink.hidden=true;if(networkMode||extended)demoStatus.textContent="سلّم تقريرك أولًا، ثم انتقل إلى التحقيق الموسع.";else if(demoMode)demoStatus.textContent="حلّل الأدلة وسلّم تقريرك المستقل."; }
   terminal=createTerminal({mission:demoMode||!guided,independent:!guided,scenario,exam}); output.replaceChildren(); input.value="";
