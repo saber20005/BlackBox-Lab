@@ -38,4 +38,4 @@ close.addEventListener('click',dismiss);
 open.addEventListener('click',show);
 dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
 dialog.addEventListener('click',event=>{if(event.target===dialog)dismiss();});
-try{if(localStorage.getItem(storageKey)!=='1')show();}catch{show();}
+try{if(localStorage.getItem(storageKey)!=='1'&&localStorage.getItem('blackbox.first-visit-tour.v1')!=='done')show();}catch{show();}
