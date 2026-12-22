@@ -681,6 +681,9 @@ try {
     try {
       await navigate(suitePage,'/?view=journeys');
       await suitePage.locator('.suite-card').first().waitFor({state:'visible'});
+      const resume = suitePage.locator('[data-training-resume]');
+      assert.equal(await resume.getByRole('link').getAttribute('href'), '?track=logs&stage=0');
+      assert.ok((await resume.boundingBox()).y < (await suitePage.locator('.suite-next-action').first().boundingBox()).y);
       assert.equal(await suitePage.locator('.suite-card').count(),4,'suite page lists all four pathways');
       assert.equal(await suitePage.locator('.suite-step').count(),16,'suite page links to sixteen actual steps');
       const journeyPanels=suitePage.locator('details.suite-card');
@@ -697,6 +700,9 @@ try {
       assert.equal(await suitePage.locator('.context-nav [data-nav="journeys"]').getAttribute('aria-current'),'page');
       assert.equal(await suitePage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'suite steps fit narrow mobile screens');
       assert.deepEqual(await suitePage.locator('.suite-step a').evaluateAll(links=>links.map(a=>new URL(a.href).origin).filter(x=>!['https://blackboxlab.dev','https://www.cybertracelab.dev'].includes(x))),[],'suite links use only the two known public origins');
+      await resume.getByRole('link').click();
+      await suitePage.waitForURL(url => url.searchParams.get('track') === 'logs' && url.searchParams.get('stage') === '0');
+      await suitePage.getByRole('heading', { name: tracks.find(track => track.id === 'logs').stages[0].name }).first().waitFor();
       assert.deepEqual(suiteErrors,[],'suite UI raises no uncaught errors');
       assert.deepEqual(suiteExternal,[],'suite does not fetch the partner site or transmit user data');
     } finally {await suiteContext.close();}

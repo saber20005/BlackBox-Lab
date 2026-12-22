@@ -156,3 +156,15 @@ test('invalid practical values and unavailable tracks cannot masquerade as compl
   assert.equal(missing.unknown, 4);
   assert.throws(() => suiteJourneyProgress({ steps: [] }, state, tracks), /Unknown/);
 });
+
+test('resume card opens the first unfinished practical stage and keeps unknown investigations visible', () => {
+  const state = { completed: { 'logs-0': at }, notes: { 'logs-1': 'PRIVATE_NOTE' } };
+  const html = suiteJourneysPage(state, tracks);
+  const card = html.match(/<section class="suite-training-resume"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(card);
+  assert.ok(html.indexOf(card) < html.indexOf('غرفة العمليات'));
+  assert.match(card, /href="\?track=logs&amp;stage=1"/);
+  assert.ok(card.includes(tracks.find(track => track.id === 'logs').stages[1].name));
+  assert.match(card, /2 غير معروفة/);
+  assert.doesNotMatch(card, /PRIVATE_NOTE/);
+});
