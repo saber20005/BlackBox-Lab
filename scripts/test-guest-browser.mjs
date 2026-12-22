@@ -1171,7 +1171,21 @@ try {
       const question=page.locator('#auth-question-overview');
       const prompts=question.locator('ol li');
       assert.deepEqual(await prompts.allTextContents(),['كم محاولة دخول فشلت؟','متى نجح الدخول؟','هل يكفي السجل لإثبات اختراق الحساب؟ ولماذا؟']);
-      assert.match(await page.locator('#investigation-start').innerText(),/بالترتيب/);
+      assert.match(await page.locator('#investigation-start').innerText(),/المطلوب منك:.*بالترتيب/);
+      assert.match(await page.locator('#lab-description').innerText(),/فريق SOC.*مهمتك/);
+      const terminalBrief=page.locator('#auth-terminal-brief');
+      const evidenceStatus=page.locator('#auth-evidence-status');
+      assert(await terminalBrief.isVisible());
+      assert.match(await terminalBrief.innerText(),/auth\.log/);
+      assert.match(await terminalBrief.innerText(),/ls.*تنفيذ/);
+      assert.equal(await terminalBrief.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('#output').getBoundingClientRect().top),true);
+      assert.equal(await page.locator('#auth-method').evaluate(el=>el.open),false);
+      await page.locator('#auth-method summary').click();
+      assert.match(await terminalBrief.innerText(),/help.*[\s\S]*cat/);
+      assert.doesNotMatch(await terminalBrief.innerText(),/09:03|192\.0\.2\.10/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      await page.locator('#auth-method summary').click();
+      assert.equal(await evidenceStatus.getAttribute('data-ready'),'false');
       assert.equal(await page.locator('#answer-link').getAttribute('href'),'#fact-count');
       assert.deepEqual(await page.locator('#independent-report .question-number').allTextContents(),['1','2','3']);
       assert.match(await page.locator('label[for="fact-count"]').innerText(),/كم محاولة دخول فشلت؟/);
@@ -1193,7 +1207,11 @@ try {
       await submit.click();
       assert.match(await page.locator('#report-status').innerText(),/افحص الأدلة/);
       assert.equal(await primary.isVisible(),false);
-      for(const cmd of ['cd lab','cat logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
+      for(const cmd of ['ls','cd lab','ls','head -n 1 logs/auth.log']){await page.locator('#command').fill(cmd);await page.locator('#terminal-form button').click();}
+      assert.equal(await evidenceStatus.getAttribute('data-ready'),'false','a partial log is not a completed inspection');
+      await page.locator('#command').fill('cat logs/auth.log');await page.locator('#terminal-form button').click();
+      assert.equal(await evidenceStatus.getAttribute('data-ready'),'true');
+      assert.match(await evidenceStatus.innerText(),/تم فحص سجل المصادقة كاملًا/);
       await page.locator('#answer-link').click();
       assert.equal(await page.evaluate(()=>document.activeElement.id),'fact-count','the answer link focuses the first question');
       await findings.fill('short');await submit.click();
@@ -1233,6 +1251,8 @@ try {
       assert.equal(await page.locator('#fact-count').inputValue(),'');
       assert.equal(await page.locator('#fact-time').inputValue(),'');
       assert.equal(await page.locator('#fact-review').isVisible(),false);
+      assert.equal(await evidenceStatus.getAttribute('data-ready'),'false');
+      assert.equal(await page.locator('#auth-method').evaluate(el=>el.open),false);
       assert.equal(await primary.isVisible(),false);
       assert.equal(await fallback.isVisible(),false);
       assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
@@ -1254,6 +1274,8 @@ try {
           assert.equal(await page.locator('#auth-question-overview').isVisible(),false);
           assert.equal(await page.locator('#answer-link').isVisible(),false);
           assert.equal(await page.locator('#analysis-prompt').isVisible(),false);
+          assert.equal(await page.locator('#auth-terminal-brief').isVisible(),false);
+          assert.equal(await page.locator('#auth-evidence-status').isVisible(),false);
           assert.equal(await primary.isVisible(),false);
           assert.equal(await page.locator('#institutional-panel').isVisible(),false);
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
