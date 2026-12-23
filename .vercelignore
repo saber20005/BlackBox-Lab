@@ -9,6 +9,7 @@ experience/.git
 /firestore.rules
 /firebase.json
 /.firebaserc
+/_config.yml
 **/.env
 **/.env.*
 

@@ -1,0 +1,25 @@
+# GitHub Pages has its own static publishing rules. Keep the same private
+# source paths out of this mirror as in the root .vercelignore.
+exclude:
+  - functions
+  - tests
+  - scripts
+  - experience/tests
+  - experience/scripts
+  - firestore.rules
+  - firebase.json
+  - .firebaserc
+  - '**/.env'
+  - '**/.env.*'
+  - .agents
+  - experience/.agents
+  - .specify
+  - experience/.specify
+  - .codex
+  - experience/.codex
+  - specs
+  - experience/specs
+  - docs/engineering
+  - experience/docs/engineering
+  - AGENTS.md
+  - experience/AGENTS.md
