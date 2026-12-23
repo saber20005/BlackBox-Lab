@@ -67,6 +67,21 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) {
     await assertFails(setDoc(doc(guest, path('alice')), snapshot()));
   });
 
+  test('the learner cannot read private capstone records but retains access to their evidence', async () => {
+    const result = 'blackboxUsers/alice/defenseFinalResults/defensive-analysis_v1';
+    const evidence = 'blackboxUsers/alice/defenseFinalEvidence/defensive-analysis';
+    await environment.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), result), { passed: true, rubricDigest: 'private-fixture' });
+      await setDoc(doc(context.firestore(), evidence), { status: 'pending' });
+    });
+    const alice = environment.authenticatedContext('alice').firestore();
+    const bob = environment.authenticatedContext('bob').firestore();
+    await assertFails(getDoc(doc(alice, result)));
+    await assertFails(getDoc(doc(bob, result)));
+    await assertSucceeds(getDoc(doc(alice, evidence)));
+    await assertFails(getDoc(doc(bob, evidence)));
+  });
+
   test('an owner can create, read and advance exactly one revision at a time', async () => {
     const alice = environment.authenticatedContext('alice').firestore();
     const reference = doc(alice, path('alice'));

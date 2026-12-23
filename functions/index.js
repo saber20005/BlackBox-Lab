@@ -1,4 +1,4 @@
-import { requireBlackBoxAdmin, buildBlackBoxTrainingOverview } from "./admin-operations.js";
+import { requireBlackBoxAdmin, requireBlackBoxReviewer, buildBlackBoxTrainingOverview } from "./admin-operations.js";
 import {createBusinessMetricsHandler} from "./admin-business-metrics.js";
 import {createPremiumSocAssessment} from "./suite-premium-assessment.js";
 import {readPremiumSoc} from "./suite-premium-content.js";
@@ -106,11 +106,12 @@ export const submitVerifiedLabStage = onCall({
 // not a trustworthy attestation of VM execution or an issuing endpoint.
 const strictRequest=(data,keys)=>data&&typeof data==='object'&&!Array.isArray(data)&&
   Object.keys(data).length===keys.length&&keys.every(key=>Object.hasOwn(data,key));
-const reviewerUid=request=>{
+const reviewerUid=async request=>{
   const uid=authUid(request);
   if(request.auth?.token?.certificateReviewer!==true)
     throw new HttpsError('permission-denied','Certificate evidence reviewer claim required.');
-  return uid;
+  try { return await requireBlackBoxReviewer(request, getAuth, uid); }
+  catch { throw new HttpsError('permission-denied','Current reviewer session required.'); }
 };
 export const beginDefenseFinalCapstone = onCall({
   region:REGION,enforceAppCheck:true,maxInstances:5,
@@ -157,7 +158,7 @@ export const getMyDefenseFinalReadiness = onCall({
 export const getDefensePortfolioForReview = onCall({
   region:REGION,enforceAppCheck:true,maxInstances:5,
 },async request=>{
-  const reviewer=reviewerUid(request);
+  const reviewer=await reviewerUid(request);
   if(!strictRequest(request.data,['candidateUid'])||
     request.data.candidateUid===reviewer)
     throw new HttpsError('invalid-argument','Candidate identity is invalid.');
@@ -167,7 +168,7 @@ export const getDefensePortfolioForReview = onCall({
 export const reviewDefensePracticalPortfolio = onCall({
   region:REGION,enforceAppCheck:true,maxInstances:5,
 },async request=>{
-  const reviewer=reviewerUid(request);
+  const reviewer=await reviewerUid(request);
   if(!strictRequest(request.data,['candidateUid','decision','reviewNote']))
     throw new HttpsError('invalid-argument','Invalid review fields.');
   try{return await reviewDefensePortfolio(db,FieldValue,{...request.data,reviewerUid:reviewer});}

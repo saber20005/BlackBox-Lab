@@ -185,8 +185,8 @@ service cloud.firestore {
     match /defenseFinalQuota/{uid} { allow read, write: if false; }
     match /defenseFinalReviewAudit/{auditId} { allow read, write: if false; }
     match /blackboxUsers/{uid}/defenseFinalResults/{groupId} {
-      allow get: if isOwner(uid);
-      allow list, create, update, delete: if false;
+      // Internal grading metadata stays server-side. Learners use readiness.
+      allow read, write: if false;
     }
     match /blackboxUsers/{uid}/defenseFinalEvidence/{groupId} {
       allow get: if isOwner(uid);

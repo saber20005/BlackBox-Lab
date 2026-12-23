@@ -26,7 +26,7 @@ export function buildBlackBoxTrainingOverview() {
 
 // Independent privileged boundary. request.auth is established by Firebase
 // callable auth, but is NOT enough for revocation or current role checks.
-export async function requireBlackBoxAdmin(request, authProvider, expectedUid) {
+async function requireCurrentRole(request, authProvider, expectedUid, role) {
   const uid=request?.auth?.uid;
   if (!uid || typeof uid!=='string' || uid!==expectedUid) throw Error('unauthenticated');
   const header=request?.rawRequest?.headers?.authorization;
@@ -35,10 +35,16 @@ export async function requireBlackBoxAdmin(request, authProvider, expectedUid) {
   const admin=await authProvider();
   // Never change checkRevoked=true. It also detects disabled Firebase users.
   const claims=await admin.verifyIdToken(jwt,true);
-  if (claims?.uid!==uid || claims.admin!==true) throw Error('not-admin');
+  if (claims?.uid!==uid || claims[role]!==true) throw Error('role-not-in-token');
   const record=await admin.getUser(uid);
-  if (!record || record.uid!==uid || record.disabled || record.customClaims?.admin!==true) {
+  if (!record || record.uid!==uid || record.disabled || record.customClaims?.[role]!==true) {
     throw Error('role-not-current');
   }
   return uid;
 }
+
+export const requireBlackBoxAdmin = (request, authProvider, expectedUid) =>
+  requireCurrentRole(request, authProvider, expectedUid, 'admin');
+
+export const requireBlackBoxReviewer = (request, authProvider, expectedUid) =>
+  requireCurrentRole(request, authProvider, expectedUid, 'certificateReviewer');
