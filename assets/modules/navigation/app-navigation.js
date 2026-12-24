@@ -1,7 +1,10 @@
 // Public discovery only. No account controller, notes, results, storage or analytics.
 const paths = {
-  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
-  tracks: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  home: '<path d="M3 13h18v4H3zm2 4v4m14-4v4M5 13V5h11l3 3v5M8 9h6"/>',
+  tracks: '<path d="M4 6h16M4 12h16M4 18h16M8 4v4m7 2v4m-5 2v4"/>',
+  terminal: '<path d="M3 5h18v14H3zM6 9l3 3-3 3m6 0h5"/>',
+  lab: '<path d="M12 3v4m-4 0h8l3 5-3 5H8l-3-5zm-3 10-3 3m9-3 3 3M10 12h4"/>',
+  fieldguide: '<path d="M4 5h6l2 2 2-2h6v14h-6l-2 2-2-2H4zm8 2v14M7 10h2m6 0h2m-2 4h2"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
   progress: '<path d="M4 20V10m8 10V4m8 16v-7"/><path d="m3 6 6-3 6 5 6-3"/>',
   account: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',

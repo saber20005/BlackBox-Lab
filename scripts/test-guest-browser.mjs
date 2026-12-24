@@ -812,6 +812,9 @@ try {
     tourPage.on('pageerror',error=>tourErrors.push(error.message));
     try{
       await navigate(tourPage,'/');
+      await tourPage.locator('[data-training-home] .resume-button').waitFor({state:'visible'});
+      assert.equal(await tourPage.locator('[data-bb-first-visit]').count(),0,'a new guest can start training directly');
+      await tourPage.locator('.bb-workbench-links [data-nav="welcome"]').click();
       await tourPage.locator('[data-bb-first-visit]').waitFor({state:'visible'});
       assert.equal(await tourPage.evaluate(()=>new URL(location.href).searchParams.get('view')),'welcome');
       assert.equal(await tourPage.locator('body.bb-welcome-active').count(),1);
