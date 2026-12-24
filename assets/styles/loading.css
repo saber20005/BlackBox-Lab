@@ -10,10 +10,10 @@
   width: max-content;
   max-width: calc(100vw - 32px);
   padding: 12px 16px;
-  border: 1px solid var(--line, #414338);
+  border: 1px solid var(--line, #2b3d52);
   border-radius: 8px;
-  background: var(--panel, #1d1f1b);
-  color: var(--text, #f2f0e7);
+  background: var(--panel, #111e2e);
+  color: var(--text, #edf3fc);
   box-shadow: 0 12px 38px #0005;
   font: 16px/1.65 system-ui, sans-serif;
   direction: rtl;
@@ -25,36 +25,36 @@
   place-items: center;
   flex: 0 0 42px;
   height: 42px;
-  border: 1px solid var(--green, #efd16a);
+  border: 1px solid var(--green, #74adff);
   border-radius: 12px;
-  background: var(--accent-soft, #393320);
-  color: var(--green, #efd16a);
+  background: var(--accent-soft, #193457);
+  color: var(--green, #74adff);
   font-size: 21px;
   font-weight: 800;
   direction: ltr;
 }
 .bb-load-copy { display: grid; gap: 1px; min-width: 0; }
 .bb-load-copy strong { font-size: 12px; letter-spacing: 1.2px; }
-.bb-load-copy > span { color: var(--muted, #bbbdae); overflow-wrap: anywhere; }
+.bb-load-copy > span { color: var(--muted, #a7b8ce); overflow-wrap: anywhere; }
 .bb-load-activity {
   flex: 0 0 18px;
   height: 18px;
-  border: 2px solid var(--line, #414338);
-  border-top-color: var(--green, #efd16a);
+  border: 2px solid var(--line, #2b3d52);
+  border-top-color: var(--green, #74adff);
   border-radius: 50%;
 }
 .bb-load-retry {
   flex-shrink: 0;
   padding: 7px 10px;
-  border: 1px solid var(--green, #efd16a);
+  border: 1px solid var(--green, #74adff);
   border-radius: 8px;
-  background: var(--accent-soft, #393320);
-  color: var(--text, #f2f0e7);
+  background: var(--accent-soft, #193457);
+  color: var(--text, #edf3fc);
   font: inherit;
   cursor: pointer;
   pointer-events: auto;
 }
-.bb-load-retry:focus-visible { outline: 3px solid var(--green, #efd16a); outline-offset: 3px; }
+.bb-load-retry:focus-visible { outline: 3px solid var(--green, #74adff); outline-offset: 3px; }
 .bb-load-activity[hidden], .bb-load-retry[hidden] { display: none; }
 #bb-load-indicator[data-state="error"] { border-color: #dbb17c; flex-wrap: wrap; }
 #bb-load-indicator[data-state="error"] .bb-load-copy strong { font-size: 14px; letter-spacing: 0; }

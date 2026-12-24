@@ -62,7 +62,7 @@
 .bb-workbench-links svg, .resume-button svg { width: 1rem; height: 1rem; flex: none; }
 .bb-workbench-image {
   min-block-size: 17rem;
-  background: #242520 url("../images/workbench.webp") center / cover no-repeat;
+  background: #1b2027 url("../images/workbench.webp") center / cover no-repeat;
 }
 .training-home > .bb-workbench-session {
   border: 1px solid var(--line);
