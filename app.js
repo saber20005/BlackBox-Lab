@@ -7,7 +7,7 @@ import { readBbPreferences, saveBbPreferences, applyBbPreferences, normalizeBbPr
 import { renderBbStudio } from './assets/modules/preferences/ui-studio.js';
 import { createTrainingReportHtml } from './assets/modules/reports/training-report.js';
 import { createTrainingReportMarkdown } from './assets/modules/reports/training-report-markdown.js';
-import { shouldStartBbTour, finishBbTour, hasTrainingHistory } from './assets/modules/onboarding/first-visit.js';
+import { finishBbTour, hasTrainingHistory } from './assets/modules/onboarding/first-visit.js';
 import { BB_TOUR_STEPS, renderBbWelcome } from './assets/modules/onboarding/welcome-page.js';
 import { createBbMission, bbConfigureAdapter, bbToggleSnapshot, bbSelectScenario, bbSimulateCommand, bbCaptureEvidence, bbSubmitFinding } from './assets/modules/onboarding/mission-simulator.js';
 import { parseRoute, routeURL, routeMetadata, primaryView } from './routes.js';
@@ -33,9 +33,6 @@ try { storage = window.localStorage; } catch { storage = undefined; }
 let displayPreferences = applyBbPreferences(readBbPreferences(storage));
 const loaded = loadProgress(storage);
 let state = loaded.state;
-// Only a completely new, plain-home guest visit starts the welcome automatically.
-// Existing accounts with locally recorded work and all deep links remain untouched.
-let autoStartWelcome = shouldStartBbTour(window.location.href, parseRoute(window.location.href), state, storage);
 let welcomeStep = 0;
 let welcomeMission = createBbMission();
 let saveState = { ok: loaded.ok, message: loaded.message };
@@ -195,8 +192,7 @@ function applyLocation() {
   closeWorkspaceTools();
   flushDraft();
   const route = parseRoute(window.location.href, currentTrack);
-  currentView = autoStartWelcome && route.view === 'home' ? 'welcome' : route.view;
-  autoStartWelcome = false;
+  currentView = route.view;
   currentTrack = route.trackId;
   currentStage = route.stageIndex;
   routeNotice = route.invalid ? 'الرابط غير مكتمل أو غير صالح. يمكنك اختيار مسار متاح من هنا.' : '';
@@ -345,9 +341,33 @@ function home() {
     { name: 'التحليل الدفاعي', description: 'تدريب على الأدلة والسجلات داخل المتصفح', items: tracks.filter(item => item.trainingKit === 'defense-v1'), icon: 'progress' },
     { name: 'اختبار الاختراق', description: 'تدريب عملي داخل مختبرك المحلي', items: tracks.filter(item => item.trainingKit !== 'defense-v1'), icon: 'tracks' }
   ];
-  const discovery = `<section class="home-track-discovery" aria-labelledby="homeDiscoveryTitle"><div class="section-head"><h2 id="homeDiscoveryTitle">اختر طريقة التدريب</h2></div><div class="bb-home-destinations"><button type="button" data-nav="tracks"><span class="bb-home-card-icon" aria-hidden="true">${appIcon('tracks')}</span><strong>المسارات التعليمية</strong><small>تعلّم بالترتيب</small></button><a href="./labs.html"><span class="bb-home-card-icon" aria-hidden="true">${appIcon('tracks')}</span><strong>مكتبة المختبرات</strong><small>طبّق مهارة مباشرة</small></a><button type="button" data-nav="journeys"><span class="bb-home-card-icon" aria-hidden="true">${appIcon('arrow')}</span><strong>المسارات المشتركة</strong><small>اربط التدريب بالتحقيقات</small></button></div><div class="home-track-groups">${categories.map((group, index) => `<details class="home-track-group" id="homeTrackGroup-${index}"><summary><span class="home-track-group-icon">${appIcon(group.icon)}</span><span class="home-track-group-copy"><strong>${esc(group.name)}</strong><small>${esc(group.description)}</small><small>${group.items.filter(item => trackDone(item) === item.stages.length).length} / ${group.items.length} مسارات مكتملة</small></span><span class="home-track-chevron" aria-hidden="true">⌄</span></summary><div class="home-track-list">${group.items.map(item => `<button type="button" id="home-track-${esc(item.id)}" data-track="${esc(item.id)}"><span>${esc(item.name)}</span><small>${trackDone(item)}/${item.stages.length}</small>${appIcon('arrow')}</button>`).join('')}</div></details>`).join('')}</div></section>`;
+  const discovery = `<section class="home-track-discovery" aria-labelledby="homeDiscoveryTitle"><div class="section-head"><h2 id="homeDiscoveryTitle">اختر طريقة التدريب</h2></div><div class="bb-home-destinations"><button type="button" data-nav="tracks"><span class="bb-home-card-icon" aria-hidden="true">${appIcon('tracks')}</span><strong>المسارات التعليمية</strong><small>تعلّم بالترتيب</small></button><a href="./labs.html"><span class="bb-home-card-icon" aria-hidden="true">${appIcon('lab')}</span><strong>مكتبة المختبرات</strong><small>طبّق مهارة مباشرة</small></a><button type="button" data-nav="journeys"><span class="bb-home-card-icon" aria-hidden="true">${appIcon('arrow')}</span><strong>المسارات المشتركة</strong><small>اربط التدريب بالتحقيقات</small></button></div><div class="home-track-groups">${categories.map((group, index) => `<details class="home-track-group" id="homeTrackGroup-${index}"><summary><span class="home-track-group-icon">${appIcon(group.icon)}</span><span class="home-track-group-copy"><strong>${esc(group.name)}</strong><small>${esc(group.description)}</small><small>${group.items.filter(item => trackDone(item) === item.stages.length).length} / ${group.items.length} مسارات مكتملة</small></span><span class="home-track-chevron" aria-hidden="true">⌄</span></summary><div class="home-track-list">${group.items.map(item => `<button type="button" id="home-track-${esc(item.id)}" data-track="${esc(item.id)}"><span>${esc(item.name)}</span><small>${trackDone(item)}/${item.stages.length}</small>${appIcon('arrow')}</button>`).join('')}</div></details>`).join('')}</div></section>`;
   const trainingMode = track.trainingKit === 'defense-v1' ? 'ابدأ داخل المتصفح دون تثبيت برامج.' : 'تدريب عملي في مختبرك المحلي.';
-  return `<div class="training-home" data-training-home><section class="hero bb-workspace-hero" data-home-refresh aria-labelledby="bb-home-title"><div><div class="eyebrow">BLACKBOX LAB / TRAINING WORKSPACE</div><h1 id="bb-home-title" tabindex="-1">مساحة تدريبي</h1><p>نفّذ الأوامر، استخرج الأدلة، وطوّر مهاراتك في مختبرات عملية.</p><div class="bb-workspace-hero-actions"><a class="primary" href="./training-kit/browser-terminal/?demo=dec23" data-home-terminal>ابدأ مهمة SOC عبر الطرفية ←</a><a class="secondary" href="./labs.html">استكشف المختبرات</a></div><span class="workspace-tag"><span class="dot ok" aria-hidden="true"></span>تدريب منظم · ${accountStatus.user ? 'حساب التدريب' : 'حفظ محلي'}</span></div><div class="bb-refresh-terminal bb-home-terminal" dir="ltr" aria-label="معاينة حالة الطرفية التدريبية"><small>BLACKBOX / SYNTHETIC TRAINING SHELL</small><code>TRAINING SHELL READY<br>DATASET: SYNTHETIC<br>MODE: READ-ONLY</code><span>student@blackbox:~$ _</span></div></section><button type="button" class="app-search-launcher" data-app-search-open aria-haspopup="dialog" aria-controls="bb-app-search">${appIcon('search')}<span><strong>ماذا تريد أن تتعلّم؟</strong><small>ابحث عن مهارة، مسار، أو مرحلة</small></span>${appIcon('arrow')}</button><section class="resume-card" aria-labelledby="resumeTitle"><span class="resume-illustration" aria-hidden="true">${appIcon("tracks")}</span><div><h2 id="resumeTitle">${allDone ? 'حان وقت مراجعة ما أنجزته' : hasProgress ? 'واصل تدريبك' : 'ابدأ أول تدريب'}</h2><p>${esc(track.name)} · ${esc(stage.name)}</p><small class="resume-mode">${esc(trainingMode)}</small><div class="resume-meta">${state.lastActivity ? `آخر نشاط: ${esc(dateLabel(state.lastActivity.at))}` : 'افتح المرحلة واقرأ المطلوب، ثم دوّن ما تتوصل إليه.'}</div></div><button type="button" class="primary resume-button" data-open="${track.id}" data-stage="${next.index}">${allDone ? 'مراجعة التدريب' : hasProgress ? 'متابعة التدريب' : 'ابدأ التدريب'} ←</button></section>${discovery}${compactProgress({ home: true })}${trainingPlanSummary(state, planOptions())}</div>`;
+  const action = allDone ? 'مراجعة التدريب' : hasProgress ? 'متابعة التدريب' : 'ابدأ التدريب';
+  return `<div class="training-home" data-training-home>
+    <section class="hero bb-workspace-hero" data-home-refresh aria-labelledby="bb-home-title">
+      <div class="bb-workbench-copy">
+        <h1 id="bb-home-title" tabindex="-1">مختبرك لتعلّم الأمن بالتطبيق</h1>
+        <p class="bb-workbench-description">حلّل سجلًا، جرّب في مختبرك، ووثّق الدليل الذي بنيت عليه استنتاجك.</p>
+        <div class="bb-workbench-links">
+          <a href="./training-kit/browser-terminal/?demo=dec23" data-home-terminal>${appIcon('terminal')} طرفية التدريب</a>
+          <button type="button" data-nav="welcome">${appIcon('fieldguide')} الجولة التعريفية</button>
+        </div>
+      </div>
+      <div class="bb-workbench-image" aria-hidden="true"></div>
+    </section>
+    <section class="resume-card bb-workbench-session" aria-labelledby="resumeTitle">
+      <span class="resume-illustration" aria-hidden="true">${appIcon('tracks')}</span>
+      <div>
+        <h2 id="resumeTitle">${allDone ? 'راجع ما أنجزته' : hasProgress ? 'واصل تدريبك' : 'أول تمرين لك'}</h2>
+        <p>${esc(track.name)} <span aria-hidden="true">/</span> ${esc(stage.name)}</p>
+        <small class="resume-mode">${esc(trainingMode)}</small>
+      </div>
+      <button type="button" class="primary resume-button" data-open="${track.id}" data-stage="${next.index}">${action} ${appIcon('arrow')}</button>
+    </section>
+    <button type="button" class="app-search-launcher" data-app-search-open aria-haspopup="dialog" aria-controls="bb-app-search">${appIcon('search')}<span><strong>ابحث في المختبر</strong><small>مهارة، مسار، أو مرحلة تدريب</small></span>${appIcon('arrow')}</button>
+    ${discovery}${compactProgress({ home: true })}${trainingPlanSummary(state, planOptions())}
+  </div>`;
 }
 function sectionNavigation() {
   const group = primaryView(currentView);
@@ -465,7 +485,6 @@ function render(focus = false) {
   document.getElementById('sideProgress').textContent = `${count} / ${allStages}`;
   document.getElementById('sideProgressBar').value = count;
   const pages = { journeys:()=>suiteJourneysPage(state, tracks, planOptions()), welcome:()=>renderBbWelcome(welcomeStep,welcomeMission), home, progress: progressPage, account: accountPage, settings: settingsPage, tracks: tracksPage, plan: planPage, skills: skillsPage, exercise: exercisePage, journal: journalPage, backups: backupsPage, troubleshoot: troublePage };
-  if (!sameScope) { content.classList.remove('bb-screen-enter'); void content.offsetWidth; }
   content.innerHTML = `${routeNotice ? `<div class="route-notice" role="status">${esc(routeNotice)}</div>` : ''}${sectionNavigation()}${pages[currentView]()}`;
   if (expandedJourneys) content.querySelectorAll('details.suite-card').forEach(panel => {
     panel.open = expandedJourneys.has(panel.dataset.journey);
@@ -473,7 +492,6 @@ function render(focus = false) {
   renderedContentScope = nextScope;
   renderedNavigationURL = window.location.href;
   document.documentElement.dataset.bbView = currentView;
-  if (!sameScope && currentView !== 'welcome') content.classList.add('bb-screen-enter');
   // A same-owner account refresh must not close a guide while it is being used.
   // Route, stage and account changes deliberately start with folded panels.
   for (const selector of openPanels) {

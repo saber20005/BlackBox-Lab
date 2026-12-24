@@ -12,7 +12,7 @@
 .resume-card .resume-illustration svg {width:100%;height:100%;stroke-width:.65}
 .bb-app-search {box-sizing:border-box;width:min(42rem,calc(100vw - 2rem));max-height:min(46rem,calc(100dvh - 2rem));padding:0;border:1px solid var(--line);border-radius:1.75rem;background:var(--panel);color:var(--text);box-shadow:0 30px 100px #0006;direction:rtl;overflow:hidden}
 .bb-app-search[open] {display:flex;flex-direction:column;animation:bb-search-rise .24s cubic-bezier(.2,.8,.2,1)}
-.bb-app-search::backdrop {background:#070d1dc2;backdrop-filter:blur(10px)}
+.bb-app-search::backdrop {background:#070d1dc2;backdrop-filter:none}
 .bb-search-header {display:flex;align-items:center;gap:1rem;padding:1.5rem 1.5rem 1rem}
 .bb-search-header>div {flex:1;min-width:0}
 .bb-search-header h2 {font-size:1.5rem;line-height:1.4;margin:.25rem 0}
@@ -37,9 +37,7 @@
 .bb-search-empty {padding:1.5rem .5rem;color:var(--muted);font-size:.9375rem;line-height:1.9}
 .bb-search-empty strong {color:var(--text)}
 :is(.app-search-launcher,.bb-app-search button):focus-visible {outline:3px solid var(--green);outline-offset:3px}
-html:not([data-bb-motion=reduce]) #content.bb-screen-enter {animation:bb-screen-enter .24s cubic-bezier(.2,.7,.2,1) both}
 @keyframes bb-search-rise {from{opacity:0;transform:translateY(1rem) scale(.97)}to{opacity:1;transform:none}}
-@keyframes bb-screen-enter {from{opacity:.5;transform:translateY(16px) scale(.99)}to{opacity:1;transform:none}}
 /* The main workspace uses the same bottom-navigation pattern on every screen.
  * This stylesheet is loaded by index.html only; standalone report frames keep
  * their existing layout and print rules. */
@@ -74,7 +72,7 @@ html {scroll-padding-bottom:calc(10rem + env(safe-area-inset-bottom,0px))}
  .bb-workspace-header .topbar .right-actions .bb-pro-cta {display:none}
  .workspace-tools {font-size:.8125rem;margin-inline-start:auto}
  .workspace-tools>summary {min-height:2.75rem;padding:.5rem .75rem}
- .sidebar #nav {gap:0;padding:.5rem .375rem;border-radius:1.625rem}
+ .sidebar #nav {gap:0;padding:.5rem .375rem;border-radius:.625rem}
  .sidebar #nav>button {font-size:.625rem}
  .main {padding-top:1.25rem}
  .training-home {gap:.75rem}
@@ -93,8 +91,8 @@ html {scroll-padding-bottom:calc(10rem + env(safe-area-inset-bottom,0px))}
  #bb-app-search-count {margin-inline:1.25rem}
 }
 @media(max-width:360px) {.sidebar #nav>button{font-size:.625rem}.sidebar #nav{width:calc(100% - 1rem);padding-inline:.25rem}.bb-search-result{gap:.625rem}.bb-search-result-icon{width:2.25rem;height:2.25rem}}
-@media(prefers-reduced-motion:reduce) {html #content.bb-screen-enter,.bb-app-search[open] {animation:none!important}}
-html[data-bb-motion=reduce] #content.bb-screen-enter,html[data-bb-motion=reduce] .bb-app-search[open] {animation:none!important}
+@media(prefers-reduced-motion:reduce) {.bb-app-search[open] {animation:none!important}}
+html[data-bb-motion=reduce] .bb-app-search[open] {animation:none!important}
 @media print {.app>.bb-workspace-header,#nav,.bb-app-search,.app-search-launcher {display:none!important}.app {display:block;min-height:0}.app>.main {padding:0;max-width:none}}
 
 /* Home discovery: responsive, native disclosure; no horizontal carousel. */

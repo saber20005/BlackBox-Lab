@@ -9,7 +9,7 @@ body.bb-welcome-active #accountSyncNotice{display:none!important}
 body.bb-welcome-active .main{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;padding:0!important;margin:0!important;overflow:visible!important}
 body.bb-welcome-active #content{width:100%;max-width:none!important;padding:0!important;margin:0!important;display:block!important}
 .bb-first-visit{--tour-bg:var(--bg,#090f20);--tour-panel:var(--panel,#14233c);--tour-soft:var(--panel2,#1c3251);--tour-line:var(--line,#365475);--tour-ink:var(--text,#eff6ff);--tour-muted:var(--muted,#b0c3df);--tour-blue:var(--green,#3f91ff);
- font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--tour-ink);min-height:100svh;direction:rtl;background:radial-gradient(ellipse at 82% 8%,color-mix(in srgb,var(--tour-blue) 17%,transparent),transparent 37%),radial-gradient(ellipse at 12% 75%,color-mix(in srgb,var(--tour-blue) 7%,transparent),transparent 38%),var(--tour-bg);overflow-x:clip;box-sizing:border-box}
+ font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--tour-ink);min-height:100svh;direction:rtl;background:var(--tour-bg);overflow-x:clip;box-sizing:border-box}
 .bb-first-visit *{box-sizing:border-box}
 .bb-first-visit button{font:inherit;cursor:pointer}
 .bb-first-visit :is(button,a):focus-visible{outline:3px solid var(--tour-blue)!important;outline-offset:3px}
@@ -102,16 +102,8 @@ body.bb-welcome-active #content{width:100%;max-width:none!important;padding:0!im
  .bb-tour-progress button small{font-size:9px}.bb-tour-header{gap:8px}}
 @media(max-width:365px){.bb-tour-progress{gap:3px}.bb-tour-progress button small{font-size:7px}}
 
-/* V2 mission-control redesign. Visual hierarchy before decoration. */
-.bb-first-visit{
- --tour-bg:#080f1e;--tour-panel:#0c192c;--tour-soft:#132a45;--tour-line:#23415f;
- --tour-ink:#f1f7ff;--tour-muted:#a8bdd7;--tour-blue:#4d9aff;
- background:
-  radial-gradient(ellipse at 88% 8%,rgba(39,98,198,.19),transparent 45%),
-  linear-gradient(115deg,rgba(15,33,59,.5) 1px,transparent 1px),
-  #080f1e;
- background-size:auto,52px 52px,auto;
-}
+/* Keep the optional guide in the workspace palette. */
+.bb-first-visit { background: var(--tour-bg); }
 .bb-tour-header{background:#091323;border-bottom-color:#284665;padding:13px clamp(15px,3vw,48px)}
 .bb-tour-logo{gap:11px}.bb-tour-logo img{width:44px;height:44px;border-radius:12px;border:1px solid #294d74}
 .bb-tour-logo strong{color:#f0f6ff;font-size:17px}
