@@ -7,6 +7,7 @@ const {chromium}=await import(process.env.BLACKBOX_PLAYWRIGHT_MODULE||'playwrigh
 const root=resolve('experience');
 const type={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/manifest+json'};
 let guideVariant = '';
+let hubUnavailable = false;
 const guideCookies = [];
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
@@ -24,6 +25,10 @@ const server=createServer(async(req,res)=>{
       res.writeHead(200, { 'Content-Type': 'text/html' }).end(guide + '<!-- updated guide fixture -->');
       return;
     }
+  }
+  if (hubUnavailable && url.pathname === '/experience/index.html') {
+    res.writeHead(503, { 'Content-Type': 'text/html' }).end('<h1>Hub HTTP error fixture</h1>');
+    return;
   }
   const file=resolve(root,url.pathname.slice('/experience/'.length)||'index.html');
   if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
@@ -121,16 +126,35 @@ try{
    assert.equal(await page.evaluate(async()=>{const r=await fetch('/api/private');return (await r.json()).private;}),'fixture-only');
    const cached=await page.evaluate(async()=>{const names=await caches.keys();return Promise.all(names.map(async n=>({name:n,paths:(await (await caches.open(n)).keys()).map(r=>new URL(r.url).pathname)})));});
    assert.deepEqual(cached,[{name:'blackbox-public-guide-v1',paths:['/experience/offline.html']}]);
+   // A server response still takes precedence over the saved guide.
+   hubUnavailable = true;
+   const unavailable = await page.goto(origin + '/experience/index.html');
+   assert.equal(unavailable?.status(), 503);
+   assert.equal(await page.locator('h1').innerText(), 'Hub HTTP error fixture');
+   hubUnavailable = false;
+
    await ctx.setOffline(true);
    await page.goto(origin+'/experience/offline.html');
    assert.match(await page.locator('h1').innerText(),/دليل التدريب دون اتصال/);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   for (const hubPath of ['/experience/', '/experience/index.html']) {
+     await page.goto(origin + hubPath);
+     assert.match(await page.locator('h1').innerText(), /دليل التدريب دون اتصال/);
+     assert.equal(await page.getByRole('link', { name: 'فتح مركز التطبيق' }).getAttribute('href'), '/experience/index.html');
+   }
+   const filteredHub = await ctx.newPage();
+   await assert.rejects(filteredHub.goto(origin + '/experience/index.html?view=account'));
+   await filteredHub.close();
    await page.goto(origin+'/');assert.match(await page.locator('h1').innerText(),/دليل التدريب دون اتصال/);
    assert.equal(await page.evaluate(async()=>{try{await fetch('/api/private');return false;}catch{return true;}}),true);
    const account=await ctx.newPage();
    await assert.rejects(account.goto(origin+'/?view=account'));
-   await account.close();assert.deepEqual(errors,[]);
-   console.log('PASS Smart Experience '+width+'px: manifest shortcuts, simulated install events, guide refresh, eviction recovery and offline access; no cached private or account data');
+   await account.close();
+   await ctx.setOffline(false);
+   await page.getByRole('link', { name: 'فتح مركز التطبيق' }).click();
+   await page.getByRole('heading', { name: 'BLACKBOX Lab', exact: true }).waitFor();
+   assert.deepEqual(errors, []);
+   console.log('PASS Smart Experience '+width+'px: manifest shortcuts, simulated install events, guide refresh, offline hub fallback and online recovery; no cached private or account data');
   }finally{await ctx.close();}
  }
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
