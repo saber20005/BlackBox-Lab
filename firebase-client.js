@@ -34,6 +34,50 @@ function readSnapshot(snapshot) {
   return { revision: value.revision, progress };
 }
 
+/** Bind the lazy legacy-receipt listener and every delivery to the current Auth owner. */
+export function watchOwnedCybertrace(auth, uid, getStore, onData, onError) {
+  let cancelled = false;
+  let unsubscribe = null;
+  let lastDeliveredKey = null;
+  const stop = () => {
+    if (cancelled) return;
+    cancelled = true;
+    const dispose = unsubscribe;
+    unsubscribe = null;
+    dispose?.();
+  };
+  const ensureOwner = () => {
+    if (!cancelled && typeof uid === 'string' && uid.length > 0 && auth.currentUser?.uid === uid) return true;
+    stop();
+    return false;
+  };
+  // Do not start a Firestore import/read for a stale or unauthenticated caller.
+  if (!ensureOwner()) return stop;
+  void getStore().then(({ storeSDK, database }) => {
+    // The active Firebase owner may have changed while Firestore was loading.
+    if (!ensureOwner()) return;
+    const reference = storeSDK.collection(database, 'blackboxUsers', uid, 'cybertrace');
+    if (!ensureOwner()) return;
+    unsubscribe = storeSDK.onSnapshot(reference, { includeMetadataChanges: true }, snapshot => {
+      if (!ensureOwner() || snapshot.metadata.hasPendingWrites) return;
+      try {
+        const receipts = {};
+        for (const document of snapshot.docs) {
+          const receipt = normalizeReceipt(document.data(), document.id);
+          if (!receipt) throw Object.assign(new Error('تعذّر التحقق من إنجازات CyberTrace في الحساب.'), { code: 'skills/invalid-receipt' });
+          receipts[document.id] = receipt;
+        }
+        const key = skillsDeliveryKey(receipts, snapshot.metadata.fromCache);
+        if (key === lastDeliveredKey || !ensureOwner()) return;
+        lastDeliveredKey = key;
+        onData({ receipts, fromCache: snapshot.metadata.fromCache });
+      } catch (reason) { if (ensureOwner()) onError(reason); }
+    }, error => { if (ensureOwner()) onError(error); });
+    if (cancelled) { unsubscribe(); unsubscribe = null; }
+  }).catch(error => { if (ensureOwner()) onError(error); });
+  return stop;
+}
+
 /** Real Firebase SDK adapter; no local-password or simulated account fallback. */
 export async function createFirebaseBackend(config = accountConfig) {
   if (!config.enabled || !config.firebase?.apiKey || !config.firebase?.projectId || !config.firebase?.authDomain) throw unavailable();
@@ -67,35 +111,7 @@ export async function createFirebaseBackend(config = accountConfig) {
     signInGoogle: () => authSDK.signInWithPopup(auth, new authSDK.GoogleAuthProvider()),
     resetPassword: email => authSDK.sendPasswordResetEmail(auth, email),
     signOut: () => authSDK.signOut(auth),
-    watchCybertrace(uid, onData, onError) {
-      // Return a synchronous disposer even while the Firestore module is loading.
-      let cancelled = false;
-      let unsubscribe = null;
-      let lastDeliveredKey = null;
-      void getStore().then(({ storeSDK, database }) => {
-        if (cancelled) return;
-        // Ownership is checked after loading, before opening a listener.
-        const reference = storeSDK.collection(database, 'blackboxUsers', uid, 'cybertrace');
-        if (cancelled) return;
-        unsubscribe = storeSDK.onSnapshot(reference, { includeMetadataChanges: true }, snapshot => {
-          if (cancelled || snapshot.metadata.hasPendingWrites) return;
-          try {
-            const receipts = {};
-            for (const document of snapshot.docs) {
-              const receipt = normalizeReceipt(document.data(), document.id);
-              if (!receipt) throw Object.assign(new Error('تعذّر التحقق من إنجازات CyberTrace في الحساب.'), { code: 'skills/invalid-receipt' });
-              receipts[document.id] = receipt;
-            }
-            const key = skillsDeliveryKey(receipts, snapshot.metadata.fromCache);
-            if (key === lastDeliveredKey) return;
-            lastDeliveredKey = key;
-            onData({ receipts, fromCache: snapshot.metadata.fromCache });
-          } catch (reason) { onError(reason); }
-        }, error => { if (!cancelled) onError(error); });
-        if (cancelled) { unsubscribe(); unsubscribe = null; }
-      }).catch(error => { if (!cancelled) onError(error); });
-      return () => { cancelled = true; unsubscribe?.(); };
-    },
+    watchCybertrace(uid, onData, onError) { return watchOwnedCybertrace(auth, uid, getStore, onData, onError); },
     async read(uid) { const { storeSDK, database } = await getStore(); return readSnapshot(await storeSDK.getDocFromServer(documentFor(uid, storeSDK, database))); },
     async write(uid, progress, expectedRevision) {
       const data = validateCloudProgress(progress);
