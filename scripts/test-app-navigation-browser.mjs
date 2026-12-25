@@ -120,6 +120,40 @@ try{
   assert(targets.every(r=>r.width>=44&&r.height>=44),'all navigation controls stay touch-sized');
   await page.screenshot({path:out+'/workspace-'+width+'.png',fullPage:true});await opener.click();await page.screenshot({path:out+'/search-'+width+'.png'});await page.keyboard.press('Escape');
   await checkNoticeNavigation(page,width);
+  if([390,1440].includes(width)){
+   await page.goto(origin+'/?view=tracks&spotlight-preview=1',{waitUntil:'load'});
+   const guide=page.locator('.bb-sp-preview'),target=page.locator('#nav [data-view="tracks"]');
+   await guide.waitFor({state:'visible'});
+   await page.locator('.bb-sp-lamp').waitFor({state:'visible'});
+   assert.equal(await page.locator('.bb-sp-replay').isVisible(),false,'replay hidden while guide active');
+   assert.equal(await guide.locator('.bb-sp-count').evaluate(el=>getComputedStyle(el).direction),'ltr','counter order stays correct in RTL');
+   if(width<720)assert.ok((await guide.locator('.bb-sp-panel').boundingBox()).height<=page.viewportSize().height*.4+2,'compact mobile card');
+   await guide.getByRole('button',{name:'انتقل إلى العنصر'}).click();
+   assert.equal(await target.evaluate(el=>document.activeElement===el),true,'spotlight can focus the actual control');
+   await target.evaluate(el=>{el.style.display='none';window.dispatchEvent(new Event('resize'));});
+   await guide.getByRole('button',{name:'إعادة البحث'}).waitFor({state:'visible'});
+   assert.equal(await page.locator('.bb-sp-lamp').isVisible(),false,'missing target hides stale beam');
+   await target.evaluate(el=>{el.style.removeProperty('display');});
+   await guide.getByRole('button',{name:'إعادة البحث'}).click();
+   await page.locator('.bb-sp-lamp').waitFor({state:'visible'});
+   await page.keyboard.press('Escape');
+   await guide.waitFor({state:'hidden'});
+   await page.getByRole('button',{name:'إعادة تجربة الكشاف الضوئي'}).click();
+   await guide.waitFor({state:'visible'});
+   await target.click();
+   await guide.getByRole('heading',{name:'راجع تقدّمك'}).waitFor();
+   await page.locator('#nav [data-view="progress"]').click();
+   await guide.getByRole('heading',{name:'أدوات ومساعدة'}).waitFor();
+   await page.locator('#workspace-tools > summary').click();
+   await guide.getByRole('button',{name:'إنهاء الجولة'}).waitFor({state:'visible'});
+   assert.equal(await guide.getByRole('button',{name:'تخطي الجولة'}).isVisible(),false,'no skip button after completion');
+   assert.equal(await page.locator('#workspace-tools').evaluate(el=>el.open),false,'tools close when guide completes');
+   await guide.getByRole('button',{name:'إنهاء الجولة'}).click();
+   await guide.waitFor({state:'hidden'});
+   const replay=await page.locator('.bb-sp-replay').boundingBox(),dock=await page.locator('#nav').boundingBox();
+   assert.ok(replay.y+replay.height<=dock.y,'replay stays above navigation');
+   console.log('PASS spotlight recovery '+width+'px: missing target, retry, focus, Escape and replay');
+  }
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);report.push({width,publicSearch:true,privateDraftExcluded:true,locks:true,historyAndDraft:true,errors,external});
   console.log('PASS app navigation '+width+'px: persistent routes, native search, private draft exclusion, locks, pending save, Back/Forward and reduced motion');await context.close();
  }
