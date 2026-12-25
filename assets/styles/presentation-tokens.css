@@ -22,8 +22,8 @@
   --red: var(--danger);
   --warning-bg: #2a2319;
   --danger-bg: #30201f;
-  --shadow: 0 14px 38px #0003;
-  --radius: .875rem;
+  --shadow: 0 8px 24px #0002;
+  --radius: .5rem;
   --content-width: 76rem;
   --content-max: 72.5rem;
   --panel-padding: 1.5rem;
@@ -35,6 +35,8 @@
   --bb-ui-focus-offset: 3px;
   --bb-ui-focus-width: 2px;
   --bb-ui-task-gap: .75rem;
+  --bb-space-section: clamp(1rem, 2.8vw, 2rem);
+  --bb-motion-feedback: 120ms;
 }
 html { font-size: 100%; }
 html[data-bb-text="large"] { font-size: 112.5%; }

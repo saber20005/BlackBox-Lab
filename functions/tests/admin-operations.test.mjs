@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tracks } from '../../data.js';
-import { TRAINING_GROUPS, buildBlackBoxTrainingOverview, requireBlackBoxAdmin } from '../admin-operations.js';
+import { TRAINING_GROUPS, buildBlackBoxTrainingOverview, requireBlackBoxAdmin, requireBlackBoxReviewer } from '../admin-operations.js';
 
 const request=(uid='editor',token='signed-token')=>({
   auth:uid?{uid}:null,
@@ -57,6 +57,18 @@ test('revoked/expired tokens and Firebase Auth outage never grant admin operatio
     verifyIdToken:async()=>({uid:'editor',admin:true}),
     getUser:async()=>{throw Error('firebase-read-failed');}
   }),'editor'));
+});
+
+test('portfolio reviewer requires a current role and a non-revoked session', async () => {
+  const uid = 'editor';
+  const reviewerToken = { uid, certificateReviewer: true };
+  const reviewer = { uid, disabled: false, customClaims: { certificateReviewer: true } };
+  const verify = (claims, account) => requireBlackBoxReviewer(request(uid), provider(claims, account), uid);
+  assert.equal(await verify(reviewerToken, reviewer), uid);
+  await assert.rejects(verify(reviewerToken, { ...reviewer, customClaims: { admin: true } }));
+  await assert.rejects(verify(reviewerToken, { ...reviewer, disabled: true }));
+  await assert.rejects(verify(new Error('auth/id-token-revoked'), reviewer));
+  await assert.rejects(verify({ uid, admin: true }, reviewer));
 });
 
 test('backend callable is explicitly App Check-gated and does not accept account-specific queries',()=>{

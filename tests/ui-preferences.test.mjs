@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { parseRoute, routeURL, primaryView } from "../routes.js";
 import { BB_UI_PREFERENCES_KEY,BB_UI_DEFAULTS,BB_UI_PRESETS,applyBbPreset,normalizeBbPreferences,readBbPreferences,saveBbPreferences,applyBbPreferences } from "../assets/modules/preferences/ui-preferences.js";
 const mock=()=>{const map=new Map();return {getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),keys:()=>[...map.keys()]};};
+test("the default BLACKBOX brand accent is blue",()=>{
+ const css=readFileSync(new URL("../assets/styles/presentation-tokens.css",import.meta.url),"utf8");
+ assert.match(css,/:root\s*\{[^}]*--green:\s*#74adff\s*;/i);
+});
 test("existing settings route stays in account navigation",()=>{
  assert.equal(parseRoute("https://blackboxlab.dev/?view=settings").view,"settings");
  assert.equal(primaryView("settings"),"account");

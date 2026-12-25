@@ -1,5 +1,18 @@
 experience/.git
 
+# Vercel serves the site from the repository root. Firebase deploys separately.
+/functions/
+/tests/
+/scripts/
+/experience/tests/
+/experience/scripts/
+/firestore.rules
+/firebase.json
+/.firebaserc
+/_config.yml
+**/.env
+**/.env.*
+
 # Keep development-only agent guidance out of the static website.
 /.agents/
 /experience/.agents/
