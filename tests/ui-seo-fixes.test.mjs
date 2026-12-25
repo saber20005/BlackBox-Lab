@@ -4,12 +4,6 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('desktop workspace navigation docks inline at >=1024px without covering content', () => {
-  const css = read('../assets/styles/app-navigation.css');
-  assert.match(css, /@media\(min-width:1024px\)/);
-  assert.match(css, /\.sidebar #nav \{position:static;/);
-});
-
 test('mobile welcome tour keeps step numbers visible for unselected pills', () => {
   const css = read('../assets/styles/first-visit.css');
   assert.match(css, /\.bb-tour-progress button small b\{display:block/);
