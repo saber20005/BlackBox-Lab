@@ -354,7 +354,6 @@ function home() {
           <button type="button" data-nav="welcome">${appIcon('fieldguide')} الجولة التعريفية</button>
         </div>
       </div>
-      <div class="bb-workbench-image" aria-hidden="true"></div>
     </section>
     <section class="resume-card bb-workbench-session" aria-labelledby="resumeTitle">
       <span class="resume-illustration" aria-hidden="true">${appIcon('tracks')}</span>
