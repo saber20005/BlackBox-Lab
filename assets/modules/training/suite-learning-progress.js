@@ -39,8 +39,8 @@ export function suiteJourneyProgress(path, practical, tracks, options = {}) {
     if (step.site === 'blackbox') {
       const track = list.find(item => item.id === step.id);
       const known = Boolean(track?.stages?.length);
-      const done = known && track.stages.every((_, index) => completedAt(completed[step.id + '-' + index]));
-      return { ...step, status: !known ? 'unknown' : done ? 'complete' : 'incomplete', cached: false };
+      const nextStageIndex = known ? track.stages.findIndex((_, index) => !completedAt(completed[step.id + '-' + index])) : -1;
+      return { ...step, status: !known ? 'unknown' : nextStageIndex === -1 ? 'complete' : 'incomplete', cached: false, nextStageIndex };
     }
     const receipt = linked.receipts[step.id];
     return { ...step, status: receipt ? 'complete' : linked.phase === 'ready' ? 'incomplete' : 'unknown', cached: Boolean(receipt && linked.phase !== 'ready') };
