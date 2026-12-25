@@ -13,9 +13,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-
 .suite-back { font-size: .875rem; color: var(--muted, #a7b8ce); padding-block: .35rem; }
 main { width: min(100% - 2.5rem, var(--content-width, 72rem)); padding-block: 3.5rem 4.5rem; margin-inline: auto; }
 .suite-hero { max-width: 52rem; margin-bottom: 2.75rem; }
-.suite-eyebrow { font: .75rem/1.8 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace); letter-spacing: .08em; color: var(--blue); margin: 0 0 1rem; }
+.suite-eyebrow { font: .75rem/1.8 var(--font-mono, "IBM Plex Mono", ui-monospace, monospace); letter-spacing: .08em; color: var(--blue); margin: 0 0 1rem; text-align: right; unicode-bidi: isolate; }
 .suite-state, .suite-tag { display: inline-block; padding: .35rem .75rem; border-radius: .375rem; border: 1px solid var(--line); background: var(--panel2); font-size: .8125rem; color: var(--muted, #a7b8ce); }
-.suite-hero h1 { font-size: clamp(2rem, 4.7vw, 3.6rem); line-height: 1.45; direction: ltr; text-align: right; margin: 1.25rem 0 1rem; font-weight: 600; overflow-wrap: anywhere; }
+.suite-hero h1 { font-size: clamp(1.85rem, 4vw, 3.2rem); line-height: 1.45; direction: ltr; text-align: right; margin: 1.25rem 0 1rem; font-weight: 600; overflow-wrap: anywhere; }
 .suite-hero h1 span { color: var(--muted, #a7b8ce); font-weight: 400; }
 .suite-hero h1 strong { color: var(--blue); font-weight: 600; }
 .suite-lede { font-size: 1.125rem; color: var(--muted, #a7b8ce); max-width: 65ch; margin: 0; }
