@@ -97,3 +97,35 @@ export function importEvidenceAnswers(raw){
  const assessment=assessEvidence(p.selection,p.timeline,p.conclusion);
  return Object.freeze({selection:Object.freeze([...p.selection]),timeline:Object.freeze([...p.timeline]),conclusion:p.conclusion,assessment});
 }
+
+/** Read-only fictional investigation console. No OS, network or account access. */
+export function createEvidenceConsole(){
+ let selection=[], timeline=[], conclusion='undetermined';
+ const sources=[...new Set(EVIDENCE_EVENTS.map(event=>event.source))];
+ const snapshot=()=>Object.freeze({selection:Object.freeze([...selection]),timeline:Object.freeze([...timeline]),conclusion});
+ const result=(output,ok=true,changed=false)=>Object.freeze({output,ok,changed,...snapshot()});
+ const rows=events=>events.map(event=>event.id+'  '+event.raw).join('\n')||'لا توجد نتائج مطابقة.';
+ const validIds=values=>values.length>0&&values.length<=ids.size&&new Set(values).size===values.length&&values.every(id=>ids.has(id));
+ return {
+  snapshot,
+  load(raw){const packet=importEvidenceAnswers(raw);selection=[...packet.selection];timeline=[...packet.timeline];conclusion=packet.conclusion;return snapshot();},
+  run(raw){
+   if(typeof raw!=='string'||raw.length>256||/[\r\n]/.test(raw))return result('أمر غير صالح أو طويل.',false);
+   const line=raw.trim();if(!line)return result('اكتب أمرًا أو help.',false);
+   const [cmd,...args]=line.split(/\s+/);
+   const usage=text=>result('الاستخدام: '+text,false);
+   switch(cmd.toLowerCase()){
+    case 'help': return args.length?usage('help'):result('sources | logs [source] | find <literal> | collect <IDs> | timeline <IDs> | conclude <state> | status | clear\nconclude: suspected (اشتباه) / confirmed (مؤكد) / benign (اعتيادي) / undetermined (غير محدد)\nأوامر تدريب محلية فقط.');
+    case 'sources': return args.length?usage('sources'):result(sources.join('\n'));
+    case 'logs': return args.length>1||args.length===1&&!sources.includes(args[0])?usage('logs [source]'):result(rows(EVIDENCE_EVENTS.filter(e=>!args.length||e.source===args[0])));
+    case 'find': return !args.length?usage('find <literal>'):result(rows(EVIDENCE_EVENTS.filter(e=>(e.id+' '+e.raw).toLowerCase().includes(args.join(' ').toLowerCase()))));
+    case 'collect': {const values=args.map(x=>x.toUpperCase());if(!validIds(values))return usage('collect <IDs>');selection=[...new Set([...selection,...values])];return result('تم جمع: '+selection.join(' '),true,true);}
+    case 'timeline': {const values=args.map(x=>x.toUpperCase());if(!validIds(values)||values.some(id=>!selection.includes(id)))return usage('timeline <collected IDs in order>');timeline=values;return result(timeline.join(' → '),true,true);}
+    case 'conclude': if(args.length!==1||!['suspected','confirmed','benign','undetermined'].includes(args[0]))return usage('conclude <state> (help)');conclusion=args[0];return result('تم تسجيل درجة اليقين: '+conclusion,true,true);
+    case 'status': return args.length?usage('status'):result('Evidence: '+(selection.join(' ')||'—')+'\nTimeline: '+(timeline.join(' → ')||'—')+'\nConclusion: '+conclusion);
+    case 'clear': return args.length?usage('clear'):result('—');
+    default:return result('أمر غير مدعوم. استخدم help.',false);
+   }
+  }
+ };
+}
