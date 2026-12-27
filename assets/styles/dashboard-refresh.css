@@ -159,9 +159,6 @@
 
 /* Keep the initial workspace geometry stable before route rendering. The
  * static home hero is real public content, not a loading overlay or score trick. */
-@media (min-width: 1100px) {
-  html[data-bb-workspace-shell] { scrollbar-gutter: stable; }
-}
 html:not([data-bb-view=home]) #content > .bb-startup-home { display: none; }
 html[data-bb-workspace-shell]:not([data-bb-app-ready=true]) #content {
   min-block-size: calc(100svh - 5rem);
