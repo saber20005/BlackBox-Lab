@@ -144,11 +144,13 @@
   .bb-workbench-copy { padding: .95rem 1rem .55rem; }
   .training-home > .bb-workbench-session { gap: .4rem 1rem; }
   .bb-workbench-session .resume-illustration { display: none; }
-  .bb-workbench-session .resume-button { margin-top: .5rem; }
+  .training-home > .bb-workbench-session .resume-button { margin-top: .5rem; }
   .training-home .bb-home-destinations { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .training-home .bb-home-destinations > :last-child { grid-column: 1/-1; }
 }
 @media (max-width: 340px) {
+  .bb-workbench-links { column-gap: .75rem; }
+  .training-home > .bb-workbench-session { padding: 1rem; }
   .training-home .bb-home-destinations { grid-template-columns: 1fr; }
 }
 @media print {
@@ -157,7 +159,9 @@
 
 /* Keep the initial workspace geometry stable before route rendering. The
  * static home hero is real public content, not a loading overlay or score trick. */
-html[data-bb-workspace-shell] { scrollbar-gutter: stable; }
+@media (min-width: 1100px) {
+  html[data-bb-workspace-shell] { scrollbar-gutter: stable; }
+}
 html:not([data-bb-view=home]) #content > .bb-startup-home { display: none; }
 html[data-bb-workspace-shell]:not([data-bb-app-ready=true]) #content {
   min-block-size: calc(100svh - 5rem);
