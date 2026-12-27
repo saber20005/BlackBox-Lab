@@ -25,7 +25,8 @@ test('public home has an early hero and route bootstrap without inline scripts o
   assert.match(html, /id="bb-fonts"[^>]+display=optional/);
   assert.match(html, /id="content"[^>]*>\s*<div class="training-home bb-startup-home">[\s\S]*?data-bb-startup-hero[\s\S]*?class="bb-workbench-description"/);
   const css = read('assets/styles/dashboard-refresh.css');
-  assert.match(css, /scrollbar-gutter: stable/);
+  assert.match(css, /min-block-size: calc\(100svh - 5rem\)/);
+  assert.doesNotMatch(css, /scrollbar-gutter: stable/, "do not offset the fixed bottom navigation");
   assert.match(css, /html:not\(\[data-bb-view=home\]\) #content > \.bb-startup-home/);
 });
 const config = { enabled: true, firebase: { apiKey: 'demo', projectId: 'demo', authDomain: 'example.invalid' }, providers: { email: true, google: true } };
