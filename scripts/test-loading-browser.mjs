@@ -90,7 +90,7 @@ async function fixture(options = {}) {
       if (options.holdAuth && url.hostname === 'www.gstatic.com' && url.pathname.endsWith('/firebase-auth.js')) {
         gates.auth.hit();
         await gates.auth.pending;
-        return await route.fulfill({ contentType: types['.js'], headers: { 'Access-Control-Allow-Origin': '*' }, body: 'export const browserLocalPersistence={}; export const getAuth=()=>({currentUser:null}); export async function setPersistence(){} export function onAuthStateChanged(auth,callback){queueMicrotask(()=>callback(null));return()=>{};}' });
+        return await route.fulfill({ contentType: types['.js'], headers: { 'Access-Control-Allow-Origin': '*' }, body: 'export const indexedDBLocalPersistence={}, browserLocalPersistence={}, browserSessionPersistence={}; export const getAuth=()=>({currentUser:null}); export function initializeAuth(app, options){if(options.popupRedirectResolver)throw new Error("Unexpected eager popup resolver"); return getAuth(app);} export async function setPersistence(){} export function onAuthStateChanged(auth,callback){queueMicrotask(()=>callback(null));return()=>{};}' });
       }
       external.push({ method: request.method(), host: url.hostname, path: url.pathname });
       return await route.abort('blockedbyclient');
@@ -150,6 +150,35 @@ try {
         await assertWorkspace(f.page);
       } finally { await f.close(); await navigation.catch(() => {}); }
     });
+
+    for (const viewport of [{ width: 1365, height: 768 }, { width: 390, height: 844 }]) {
+      await record(`home content and navigation stay stable before app readiness (${viewport.width}px)`, async () => {
+        const f = await fixture({ viewport, holdApp: true, holdFonts: true });
+        const navigation = f.page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+        try {
+          await reached(f.gates.app);
+          const hero = f.page.locator('[data-bb-startup-hero]');
+          await hero.waitFor({ state: 'visible' });
+          const nav = f.page.locator('#nav');
+          const before = await nav.boundingBox();
+          const beforeHero = await hero.boundingBox();
+          assert.ok(before && beforeHero);
+          assert.equal(await f.page.locator('html').getAttribute('data-bb-view'), 'home');
+          assert.ok((await f.page.locator('footer.footer').boundingBox()).y >= viewport.height, 'footer is not briefly placed above main content');
+          await hero.evaluate(el => { window.__startupHero = el; });
+          if (viewport.width >= 1100) assert.ok(before.y < 10 && before.height >= viewport.height - 5, 'desktop nav starts in the sidebar');
+          else assert.ok(before.y > viewport.height / 2, 'mobile nav starts at the bottom');
+          f.gates.app.release();
+          await navigation;
+          await assertReady(f.page);
+          assert.equal(await f.page.locator('[data-home-refresh]').evaluate(el => el === window.__startupHero), true, 'initial public hero is retained, not replaced');
+          const after = await nav.boundingBox();
+          assert.ok(after && Math.abs(before.x - after.x) <= 2 && Math.abs(before.y - after.y) <= 2, 'nav does not jump between layouts');
+          await f.page.locator('.resume-button').waitFor({ state: 'visible' });
+          f.gates.fonts.release();
+        } finally { await f.close(); await navigation.catch(() => {}); }
+      });
+    }
 
     await record('slow fonts and analytics do not delay the usable workspace', async () => {
       const f = await fixture({ holdFonts: true, holdAnalytics: true });
