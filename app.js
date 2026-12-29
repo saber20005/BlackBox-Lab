@@ -350,6 +350,7 @@ function home() {
         <h1 id="bb-home-title" tabindex="-1">مختبرك لتعلّم الأمن بالتطبيق</h1>
         <p class="bb-workbench-description">حلّل سجلًا، جرّب في مختبرك، ووثّق الدليل الذي بنيت عليه استنتاجك.</p>
         <div class="bb-workbench-links">
+          <a href="./beginner-journey.html">رحلة دخول غير معتاد</a>
           <a href="./training-kit/browser-terminal/?demo=dec23" data-home-terminal>${appIcon('terminal')} طرفية التدريب</a>
           <button type="button" data-nav="welcome">${appIcon('fieldguide')} الجولة التعريفية</button>
         </div>

@@ -5,9 +5,38 @@ export function reviewEvidence(selected, conclusion) {
   if (!ready) return {ready:false};
   return {ready:true, failed:ids.has("failed"), success:ids.has("success"), routine:ids.has("routine")};
 }
+
+function mountEvidenceSteps() {
+  const steps = [...document.querySelectorAll('[data-evidence-step]')];
+  const controls = document.querySelector('[data-evidence-controls]');
+  const fullLog = document.querySelector('[data-evidence-full]');
+  const counter = controls.querySelector('[data-evidence-counter]');
+  const previous = controls.querySelector('[data-evidence-prev]');
+  const next = controls.querySelector('[data-evidence-next]');
+  let step = 0;
+
+  function show(index) {
+    step = Math.max(0, Math.min(steps.length - 1, index));
+    steps.forEach((event, i) => { event.hidden = i !== step; });
+    const heading = steps[step].querySelector('h3');
+    counter.textContent = `المشهد ${step + 1} من ${steps.length} · ${heading.textContent}`;
+    previous.setAttribute('aria-disabled', String(step === 0));
+    next.setAttribute('aria-disabled', String(step === steps.length - 1));
+  }
+
+  previous.addEventListener('click', () => { if (step > 0) show(step - 1); });
+  next.addEventListener('click', () => { if (step < steps.length - 1) show(step + 1); });
+  controls.querySelector('[data-evidence-restart]').addEventListener('click', () => show(0));
+  fullLog.querySelector('code').textContent = steps.map(event => event.querySelector('code').textContent).join('\n');
+  show(0);
+  controls.hidden = false;
+  fullLog.hidden = false;
+}
+
 if (typeof document !== "undefined") {
   const form = document.querySelector("#starter-evidence");
   if (form) {
+    mountEvidenceSteps();
     const output = document.querySelector("#starter-feedback");
     form.addEventListener("submit", event => {
       event.preventDefault();
