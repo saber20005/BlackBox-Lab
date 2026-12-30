@@ -9,7 +9,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.75 var
 .journey h3 { font-size: 1.05rem; }
 .journey p { margin-block: .55rem; }
 .journey a { color: var(--green2); text-underline-offset: .18em; }
-.journey nav, .journey-caption, .journey-events p, [data-evidence-counter] { color: var(--muted); }
+.journey nav, .journey-caption, .journey-events p, .journey-step-controls > p { color: var(--muted); }
 .journey-panel { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); margin-block: 1rem; padding: clamp(1rem, 3vw, 1.5rem); }
 .journey-events { margin: 1rem 0; padding-inline-start: 1.4rem; }
 .journey-events li { padding-inline-start: .5rem; margin-block: .75rem; }

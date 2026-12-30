@@ -128,13 +128,16 @@ async function guidedAuthenticationLog() {
       await counter.waitFor();
       const log = page.locator('.journey-log');
       const highlighted = log.locator('[data-evidence-active]');
+      const range = page.locator('[data-evidence-range][dir=ltr]');
       const highlightedTimes = () => highlighted.evaluateAll(rows => rows.map(row => row.textContent.slice(0, 5)));
       assert.equal(await log.locator('[data-evidence-row]:visible').count(), 5);
       assert.deepEqual(await highlightedTimes(), ['09:01', '09:02', '09:03']);
+      assert.equal(await range.innerText(), '09:01–09:03');
       const next = page.getByRole('button', { name: 'التالي', exact: true });
       await next.press('Enter');
       assert.equal(await next.evaluate(node => node === document.activeElement), true);
-      assert.match(await counter.innerText(), /2 من 3.*09:04/);
+      assert.match(await counter.innerText(), /2 من 3/);
+      assert.equal(await range.innerText(), '09:04');
       assert.deepEqual(await highlightedTimes(), ['09:04']);
       assert.match(await page.locator('[data-evidence-question]').textContent(), /ما الذي تغيّر/);
       await next.press('Space');

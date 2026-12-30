@@ -11,6 +11,7 @@ function mountEvidenceSteps() {
   const rows = [...document.querySelectorAll('[data-evidence-row]')];
   const controls = document.querySelector('[data-evidence-controls]');
   const counter = controls.querySelector('[data-evidence-counter]');
+  const range = controls.querySelector('[data-evidence-range]');
   const question = controls.querySelector('[data-evidence-question]');
   const previous = controls.querySelector('[data-evidence-prev]');
   const next = controls.querySelector('[data-evidence-next]');
@@ -26,8 +27,8 @@ function mountEvidenceSteps() {
       if (active) times.push(row.textContent.slice(0, 5));
       row.toggleAttribute('data-evidence-active', active);
     }
-    const range = times.length > 1 ? `${times.at(0)}–${times.at(-1)}` : times[0];
-    counter.textContent = `المشهد ${step + 1} من ${steps.length} · موضع القراءة: ${range}`;
+    range.textContent = times.length > 1 ? `${times.at(0)}–${times.at(-1)}` : times[0];
+    counter.textContent = `المشهد ${step + 1} من ${steps.length} · موضع القراءة:`;
     question.textContent = ` · ${current.querySelector('p').textContent}`;
     previous.setAttribute('aria-disabled', String(step === 0));
     next.setAttribute('aria-disabled', String(step === steps.length - 1));
