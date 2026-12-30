@@ -8,9 +8,10 @@ export function reviewEvidence(selected, conclusion) {
 
 function mountEvidenceSteps() {
   const steps = [...document.querySelectorAll('[data-evidence-step]')];
+  const rows = [...document.querySelectorAll('[data-evidence-row]')];
   const controls = document.querySelector('[data-evidence-controls]');
-  const fullLog = document.querySelector('[data-evidence-full]');
   const counter = controls.querySelector('[data-evidence-counter]');
+  const question = controls.querySelector('[data-evidence-question]');
   const previous = controls.querySelector('[data-evidence-prev]');
   const next = controls.querySelector('[data-evidence-next]');
   let step = 0;
@@ -18,8 +19,16 @@ function mountEvidenceSteps() {
   function show(index) {
     step = Math.max(0, Math.min(steps.length - 1, index));
     steps.forEach((event, i) => { event.hidden = i !== step; });
-    const heading = steps[step].querySelector('h3');
-    counter.textContent = `المشهد ${step + 1} من ${steps.length} · ${heading.textContent}`;
+    const current = steps[step];
+    const times = [];
+    for (const row of rows) {
+      const active = row.dataset.evidenceRow === current.dataset.evidenceStep;
+      if (active) times.push(row.textContent.slice(0, 5));
+      row.toggleAttribute('data-evidence-active', active);
+    }
+    const range = times.length > 1 ? `${times.at(0)}–${times.at(-1)}` : times[0];
+    counter.textContent = `المشهد ${step + 1} من ${steps.length} · موضع القراءة: ${range}`;
+    question.textContent = ` · ${current.querySelector('p').textContent}`;
     previous.setAttribute('aria-disabled', String(step === 0));
     next.setAttribute('aria-disabled', String(step === steps.length - 1));
   }
@@ -27,10 +36,8 @@ function mountEvidenceSteps() {
   previous.addEventListener('click', () => { if (step > 0) show(step - 1); });
   next.addEventListener('click', () => { if (step < steps.length - 1) show(step + 1); });
   controls.querySelector('[data-evidence-restart]').addEventListener('click', () => show(0));
-  fullLog.querySelector('code').textContent = steps.map(event => event.querySelector('code').textContent).join('\n');
   show(0);
   controls.hidden = false;
-  fullLog.hidden = false;
 }
 
 if (typeof document !== "undefined") {

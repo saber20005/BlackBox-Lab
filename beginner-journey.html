@@ -21,36 +21,32 @@
       <h2 id="starter-title">١ · اقرأ سجل المصادقة</h2>
       <p>الوقت المقترح خمس دقائق. السجل اصطناعي والأوقات بتوقيت UTC.</p>
       <ol class="journey-events" aria-label="تسلسل الأحداث">
-        <li data-evidence-step>
+        <li data-evidence-step="failed">
           <h3>محاولات متكررة من مصدر واحد</h3>
-          <pre dir="ltr" tabindex="0" aria-label="سجل محاولات الدخول الفاشلة"><code>09:01  LOGIN_FAILED  user=trainee  src=192.0.2.8
-09:02  LOGIN_FAILED  user=trainee  src=192.0.2.8
-09:03  LOGIN_FAILED  user=trainee  src=192.0.2.8</code></pre>
-          <p>قارن الحساب وعنوان المصدر في المحاولات الثلاث.</p>
+          <p>ما الحقول التي تتكرر في محاولات الدخول الثلاث؟</p>
         </li>
-        <li data-evidence-step>
+        <li data-evidence-step="success">
           <h3>دخول ناجح بعد المحاولات</h3>
-          <pre dir="ltr" tabindex="0" aria-label="سجل محاولة الدخول الناجحة"><code>09:04  LOGIN_SUCCESS  user=trainee  src=192.0.2.8</code></pre>
-          <p>ارجع إلى السجلات الأولى. ما الحقول المشتركة بين محاولات الفشل والدخول الناجح؟</p>
+          <p>ما الذي تغيّر بعد محاولات الفشل، وما الذي بقي متطابقًا؟</p>
         </li>
-        <li data-evidence-step>
+        <li data-evidence-step="routine">
           <h3>تحديث مجدول للنظام</h3>
-          <pre dir="ltr" tabindex="0" aria-label="سجل التحديث المجدول"><code>09:05  SCHEDULED_UPDATE  actor=SYSTEM</code></pre>
           <p>هل في هذا السطر قرينة تربط التحديث بالحساب؟</p>
         </li>
       </ol>
       <div class="journey-step-controls" data-evidence-controls hidden>
-        <p data-evidence-counter role="status"></p>
+        <p role="status"><span data-evidence-counter></span><span class="journey-sr-only" data-evidence-question></span></p>
         <div class="journey-actions">
           <button type="button" data-evidence-prev>السابق</button>
           <button type="button" data-evidence-next>التالي</button>
           <button type="button" data-evidence-restart>أعد القراءة</button>
         </div>
       </div>
-      <details class="journey-full-log" data-evidence-full hidden>
-        <summary>عرض السجل كاملًا</summary>
-        <pre dir="ltr" tabindex="0" aria-label="سجل المصادقة الكامل"><code></code></pre>
-      </details>
+      <pre class="journey-log" dir="ltr" aria-label="سجل المصادقة الكامل"><code><span data-evidence-row="failed">09:01  LOGIN_FAILED  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="failed">09:02  LOGIN_FAILED  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="failed">09:03  LOGIN_FAILED  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="success">09:04  LOGIN_SUCCESS  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="routine">09:05  SCHEDULED_UPDATE  actor=SYSTEM</span></code></pre>
     </section>
 
     <section class="journey-panel" aria-labelledby="review-title">
