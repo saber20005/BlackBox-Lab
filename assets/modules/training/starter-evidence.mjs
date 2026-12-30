@@ -41,7 +41,32 @@ function mountEvidenceSteps() {
   controls.hidden = false;
 }
 
+function mountCaseComparison(form) {
+  const output = form.querySelector('#comparison-feedback');
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const answers = new FormData(form);
+    const priorityFeedback = answers.get('priority') === 'case-b'
+      ? 'اختيار الحالة ب مناسب.'
+      : 'أعطِ الحالة ب أولوية المراجعة.';
+    const reasonFeedback = answers.get('reason') === 'verification'
+      ? 'القرينة هي غياب التأكيد المستقل للجلسة في الحالة ب.'
+      : 'التوقيت والجهاز الجديد مشتركان بين الحالتين. راجع الفرق في ما أكّده فريق الدعم.';
+    output.textContent = [
+      priorityFeedback,
+      reasonFeedback,
+      'في الحالة أ طابق الدعم تذكرة الجهاز وأكّد الموظف الجلسة. في الحالة ب تواصل مع صاحب الحساب عبر قناة موثوقة وتحقق من الجهاز قبل الحكم على الجلسة.'
+    ].join('\n');
+  });
+  const clearFeedback = () => { output.textContent = ''; };
+  form.addEventListener('input', clearFeedback);
+  form.addEventListener('reset', clearFeedback);
+  form.hidden = false;
+}
+
 if (typeof document !== "undefined") {
+  const comparison = document.querySelector('#case-comparison');
+  if (comparison) mountCaseComparison(comparison);
   const form = document.querySelector("#starter-evidence");
   if (form) {
     mountEvidenceSteps();

@@ -147,6 +147,32 @@ async function guidedAuthenticationLog() {
       await page.getByRole('button', { name: 'أعد القراءة', exact: true }).click();
       assert.deepEqual(await highlightedTimes(), ['09:01', '09:02', '09:03']);
       assert.equal(await log.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+
+      const handoff = page.getByRole('link', { name: /افتح قضية/ });
+      assert.equal(await handoff.isVisible(), true, 'the comparison is optional');
+      const storage = () => page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]);
+      const originalStorage = await storage();
+      const comparison = page.locator('.journey-comparison');
+      await comparison.locator('summary').press('Enter');
+      const form = comparison.locator('form');
+      const feedback = form.getByRole('status');
+      const review = form.getByRole('button', { name: 'راجع قراري' });
+      await review.press('Enter');
+      assert.equal(await feedback.textContent(), '', 'both answers are required');
+      await form.getByRole('radio', { name: 'الحالة أ', exact: true }).press('Space');
+      await form.getByRole('radio', { name: 'توقيت تسجيل الدخول' }).press('Space');
+      await review.press('Enter');
+      assert.match(await feedback.innerText(), /أعطِ الحالة ب.*التوقيت والجهاز الجديد/s);
+      await form.getByRole('radio', { name: 'الحالة ب', exact: true }).check();
+      assert.equal(await feedback.textContent(), '');
+      await form.getByRole('radio', { name: 'غياب التأكيد المستقل للجلسة' }).check();
+      await review.click();
+      assert.match(await feedback.innerText(), /اختيار الحالة ب مناسب.*غياب التأكيد المستقل.*قناة موثوقة/s);
+      assert.equal(await comparison.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+      await form.getByRole('button', { name: 'امسح اختياراتي' }).click();
+      assert.equal(await form.locator('input:checked').count(), 0);
+      assert.equal(await feedback.textContent(), '');
+      assert.deepEqual(await storage(), originalStorage);
     } finally { await context.close(); }
   }
   const fallback = await browser.newContext({ viewport: { width: 320, height: 760 }, javaScriptEnabled: false });
@@ -156,8 +182,11 @@ async function guidedAuthenticationLog() {
     assert.equal(await page.locator('[data-evidence-step]:visible').count(), 3);
     assert.equal(await page.locator('[data-evidence-row]:visible').count(), 5);
     assert.equal(await page.getByRole('link', { name: /افتح قضية/ }).isVisible(), true);
+    await page.locator('.journey-comparison summary').click();
+    assert.equal(await page.locator('.journey-case-grid pre:visible').count(), 2);
+    assert.equal(await page.locator('#case-comparison').isVisible(), false);
   } finally { await fallback.close(); }
-  console.log('PASS guided authentication log: exact highlights, keyboard, narrow layout and readable fallback');
+  console.log('PASS guided authentication log and case comparison: exact highlights, feedback, keyboard, narrow layout and readable fallback');
 }
 async function freshPrimaryLinks() {
   for (const view of ['home', 'tracks', 'progress', 'account']) {

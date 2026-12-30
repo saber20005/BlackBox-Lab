@@ -70,8 +70,46 @@
       <p class="journey-caption">تُراجع الإجابة في هذه الصفحة. لا يُحفظ النص ولا يُرسل.</p>
     </section>
 
+    <details class="journey-panel journey-comparison">
+      <summary>٣ · قارن حالتين</summary>
+      <p>في الحالتين نجح الدخول من جهاز جديد في التوقيت نفسه. قارن ما أمكن لفريق الدعم تأكيده في كل حالة.</p>
+      <div class="journey-case-grid">
+        <section aria-labelledby="comparison-a">
+          <h3 id="comparison-a">الحالة أ</h3>
+          <pre dir="ltr"><code>10:15  LOGIN_SUCCESS  user=trainee-a  device=ws-14
+10:17  SUPPORT_VERIFIED  user=trainee-a  device=ws-14  ticket=HD-101</code></pre>
+          <p>طابق الدعم الجهاز مع تذكرة الاستبدال، وأكّد الموظف الجلسة عبر رقم مسجّل مسبقًا.</p>
+        </section>
+        <section aria-labelledby="comparison-b">
+          <h3 id="comparison-b">الحالة ب</h3>
+          <pre dir="ltr"><code>10:15  LOGIN_SUCCESS  user=trainee-b  device=ws-29
+10:17  SUPPORT_PENDING  user=trainee-b  device=ws-29</code></pre>
+          <p>لم يجد الدعم تذكرة تربط الجهاز بالحساب، ولم يتأكد من صاحب الجلسة بعد.</p>
+        </section>
+      </div>
+      <form id="case-comparison" autocomplete="off" hidden>
+        <fieldset>
+          <legend>أيّ حالة تراجع أولًا؟</legend>
+          <label class="journey-choice"><input type="radio" name="priority" value="case-a" required> الحالة أ</label>
+          <label class="journey-choice"><input type="radio" name="priority" value="case-b"> الحالة ب</label>
+        </fieldset>
+        <fieldset>
+          <legend>ما القرينة التي رجّحت قرارك؟</legend>
+          <label class="journey-choice"><input type="radio" name="reason" value="time" required> توقيت تسجيل الدخول</label>
+          <label class="journey-choice"><input type="radio" name="reason" value="device"> استخدام جهاز جديد</label>
+          <label class="journey-choice"><input type="radio" name="reason" value="verification"> غياب التأكيد المستقل للجلسة</label>
+        </fieldset>
+        <div class="journey-actions">
+          <button class="journey-primary" type="submit">راجع قراري</button>
+          <button type="reset">امسح اختياراتي</button>
+        </div>
+        <p id="comparison-feedback" class="journey-feedback" role="status"></p>
+      </form>
+      <noscript><p>أيّ حالة تراجع أولًا، وما القرينة التي ترجّح قرارك؟</p></noscript>
+    </details>
+
     <section class="journey-panel" aria-labelledby="next-title">
-      <h2 id="next-title">٣ · افتح قضية CyberTrace</h2>
+      <h2 id="next-title">٤ · افتح قضية CyberTrace</h2>
       <p>القضية تستخدم سجلًا تدريبيًا آخر. ثبّت قرائنك من الخط الزمني، ثم قرّر هل تستدعي التصعيد والتحقق.</p>
       <a class="journey-primary" href="https://www.cybertracelab.dev/?case=INC-0417&amp;utm_source=blackbox&amp;utm_campaign=unusual_login">افتح قضية «تسجيل دخول مشبوه» ←</a>
     </section>
