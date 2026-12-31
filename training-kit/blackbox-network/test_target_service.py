@@ -1,4 +1,5 @@
 import json
+import socket
 import threading
 import unittest
 from urllib.error import HTTPError
@@ -35,6 +36,16 @@ class TargetTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.worker.join(timeout=3)
+
+    def test_owned_loopback_service_can_be_closed(self):
+        with ThreadingHTTPServer(("127.0.0.1", 0), TargetHandler) as server:
+            port = server.server_port
+            with socket.create_connection(("127.0.0.1", port), timeout=2):
+                pass
+        # The ephemeral listener has been explicitly released.
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+            probe.settimeout(2)
+            self.assertNotEqual(probe.connect_ex(("127.0.0.1", port)), 0)
 
     def test_health_response_is_synthetic_and_contains_no_secrets(self):
         with urlopen(self.base + "/health", timeout=3) as response:

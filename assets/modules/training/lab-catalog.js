@@ -38,7 +38,7 @@ export const labs = Object.freeze([
     network: 'host-only',
     estimatedMinutes: 35,
     prerequisites: Object.freeze(['Kali Linux في VirtualBox على Host-Only', 'VM هدف منفصلة أو loopback محلي', 'Python 3 وNmap']),
-    objectives: Object.freeze(['تحديد نطاق اختبار واحد مصرح به', 'تشغيل هدف قراءة فقط ثم فحص المنفذ 8088', 'توثيق المخرجات وحدود التحقق منها']),
+    objectives: Object.freeze(['تحديد نطاق اختبار واحد مصرح به', 'تشغيل هدف قراءة فقط وفحص المنفذ 8088', 'مقارنة حالة المنفذ قبل إيقاف الخدمة وبعده وتوثيق حدود الاستنتاج']),
     status: 'manual',
   }),
   Object.freeze({
