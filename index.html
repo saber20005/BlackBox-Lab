@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-bb-workspace-shell data-bb-view="home">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,9 +28,11 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="manifest" href="./experience/manifest.webmanifest">
   <script type="module" src="./experience/seasonal.mjs"></script>
+  <script src="./assets/modules/preferences/startup-layout.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link id="bb-fonts" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+  <link id="bb-fonts" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=optional">
+  <link rel="preload" as="style" href="./assets/styles/presentation-tokens.css">
   <link rel="stylesheet" href="./assets/styles/styles.css">
   <link rel="stylesheet" href="./assets/styles/suite-learning-pathways.css">
   <link rel="stylesheet" href="./assets/styles/workspace-shell.css">
@@ -151,7 +153,20 @@
       <div class="guide-tip" data-guide-tip><button type="button" aria-expanded="false" aria-controls="tip-3">🛡️ لماذا نستخدم مختبراً معزولاً؟</button><div id="tip-3" class="guide-tip-body" hidden>لتجربة الأدوات على آلات تملكها أو لديك تصريح باختبارها، دون تعريض شبكتك الفعلية أو الآخرين للخطر.</div></div>
     </div>
   </section>
-      <div id="content"></div>
+      <div id="content">
+        <div class="training-home bb-startup-home">
+          <section class="hero bb-workspace-hero" data-bb-startup-hero aria-labelledby="bb-home-title">
+            <div class="bb-workbench-copy">
+              <h1 id="bb-home-title" tabindex="-1">مختبرك لتعلّم الأمن بالتطبيق</h1>
+              <p class="bb-workbench-description">حلّل سجلًا، جرّب في مختبرك، ووثّق الدليل الذي بنيت عليه استنتاجك.</p>
+              <div class="bb-workbench-links">
+                <a href="./training-kit/browser-terminal/?demo=dec23" data-home-terminal><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3zM6 9l3 3-3 3m6 0h5"/></svg> طرفية التدريب</a>
+                <button type="button" data-nav="welcome"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h6l2 2 2-2h6v14h-6l-2 2-2-2H4zm8 2v14M7 10h2m6 0h2m-2 4h2"/></svg> الجولة التعريفية</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
       <footer class="footer">BLACKBOX · تعلّم، وثّق، وراجع تقدّمك · تدريب للضيف وحفظ اختياري في الحساب</footer>
     </main>
 

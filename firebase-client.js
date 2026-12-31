@@ -35,14 +35,23 @@ function readSnapshot(snapshot) {
 }
 
 /** Real Firebase SDK adapter; no local-password or simulated account fallback. */
-export async function createFirebaseBackend(config = accountConfig) {
+export async function createFirebaseBackend(config = accountConfig, {
+  loadAppSDK = () => import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-app.js`),
+  loadAuthSDK = () => import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-auth.js`),
+} = {}) {
   if (!config.enabled || !config.firebase?.apiKey || !config.firebase?.projectId || !config.firebase?.authDomain) throw unavailable();
   const [appSDK, authSDK] = await Promise.all([
-    import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-app.js`),
-    import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-auth.js`),
+    loadAppSDK(),
+    loadAuthSDK(),
   ]);
-  const app = appSDK.getApps().find(candidate => candidate.name === 'blackbox-accounts') ?? appSDK.initializeApp(config.firebase, 'blackbox-accounts');
-  const auth = authSDK.getAuth(app);
+  const existingApp = appSDK.getApps().find(candidate => candidate.name === 'blackbox-accounts');
+  const app = existingApp ?? appSDK.initializeApp(config.firebase, 'blackbox-accounts');
+  // Preserve the default persistence discovery, but do not pre-initialize the
+  // mobile popup iframe. The resolver is supplied only for explicit Google sign-in.
+  // Reuse a previously initialized app (e.g. a retry) without reinitializing Auth.
+  const auth = existingApp ? authSDK.getAuth(app) : authSDK.initializeAuth(app, {
+    persistence: [authSDK.indexedDBLocalPersistence, authSDK.browserLocalPersistence, authSDK.browserSessionPersistence],
+  });
   // Auth is needed for session restoration; Firestore is loaded only for signed-in work.
   let storePromise;
   const getStore = () => storePromise ??= import(`https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-firestore.js`).then(storeSDK => {
@@ -64,7 +73,7 @@ export async function createFirebaseBackend(config = accountConfig) {
     onUserChanged: callback => authSDK.onAuthStateChanged(auth, callback),
     signInEmail: (email, password) => authSDK.signInWithEmailAndPassword(auth, email, password),
     signUpEmail: (email, password) => authSDK.createUserWithEmailAndPassword(auth, email, password),
-    signInGoogle: () => authSDK.signInWithPopup(auth, new authSDK.GoogleAuthProvider()),
+    signInGoogle: () => authSDK.signInWithPopup(auth, new authSDK.GoogleAuthProvider(), authSDK.browserPopupRedirectResolver),
     resetPassword: email => authSDK.sendPasswordResetEmail(auth, email),
     signOut: () => authSDK.signOut(auth),
     watchCybertrace(uid, onData, onError) {

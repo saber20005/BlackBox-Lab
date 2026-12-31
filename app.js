@@ -72,6 +72,24 @@ let importError = false;
 let routeNotice = '';
 const titles = { home: 'تدريبي', welcome: 'الجولة التعريفية', tracks: 'المسارات', journeys: 'المسارات المشتركة', progress: 'تقدّمي', account: 'حسابي', settings: 'الإعدادات', plan: 'خطة جلستك', skills: 'المهارات المترابطة', exercise: 'التمرين الحالي', journal: 'سجل المختبر', backups: 'النسخ والتقارير', troubleshoot: 'حلول الأعطال' };
 const content = document.getElementById('content');
+// Use the public, state-independent hero already in the document. Keep its
+// DOM node through the first home render so slow module loads do not repaint it.
+const initialHomeHero = content.querySelector('[data-bb-startup-hero]');
+const homeHero = initialHomeHero?.cloneNode(true);
+homeHero?.removeAttribute('data-bb-startup-hero');
+homeHero?.setAttribute('data-home-refresh', '');
+// Older cached HTML did not include the startup hero. Keep route compatibility
+// during a rolling deploy or offline-to-online transition.
+const homeHeroMarkup = homeHero?.outerHTML ?? `<section class="hero bb-workspace-hero" data-home-refresh aria-labelledby="bb-home-title">
+      <div class="bb-workbench-copy">
+        <h1 id="bb-home-title" tabindex="-1">مختبرك لتعلّم الأمن بالتطبيق</h1>
+        <p class="bb-workbench-description">حلّل سجلًا، جرّب في مختبرك، ووثّق الدليل الذي بنيت عليه استنتاجك.</p>
+        <div class="bb-workbench-links">
+          <a href="./training-kit/browser-terminal/?demo=dec23" data-home-terminal>${appIcon('terminal')} طرفية التدريب</a>
+          <button type="button" data-nav="welcome">${appIcon('fieldguide')} الجولة التعريفية</button>
+        </div>
+      </div>
+    </section>`;
 let appNavigation;
 let renderedNavigationURL;
 const navigationPositions = createNavigationPositionMemory({ document, window, content, escapeSelector: value => CSS.escape(value) });
@@ -345,16 +363,7 @@ function home() {
   const trainingMode = track.trainingKit === 'defense-v1' ? 'ابدأ داخل المتصفح دون تثبيت برامج.' : 'تدريب عملي في مختبرك المحلي.';
   const action = allDone ? 'مراجعة التدريب' : hasProgress ? 'متابعة التدريب' : 'ابدأ التدريب';
   return `<div class="training-home" data-training-home>
-    <section class="hero bb-workspace-hero" data-home-refresh aria-labelledby="bb-home-title">
-      <div class="bb-workbench-copy">
-        <h1 id="bb-home-title" tabindex="-1">مختبرك لتعلّم الأمن بالتطبيق</h1>
-        <p class="bb-workbench-description">حلّل سجلًا، جرّب في مختبرك، ووثّق الدليل الذي بنيت عليه استنتاجك.</p>
-        <div class="bb-workbench-links">
-          <a href="./training-kit/browser-terminal/?demo=dec23" data-home-terminal>${appIcon('terminal')} طرفية التدريب</a>
-          <button type="button" data-nav="welcome">${appIcon('fieldguide')} الجولة التعريفية</button>
-        </div>
-      </div>
-    </section>
+    ${homeHeroMarkup}
     <section class="resume-card bb-workbench-session" aria-labelledby="resumeTitle">
       <span class="resume-illustration" aria-hidden="true">${appIcon('tracks')}</span>
       <div>
@@ -484,13 +493,24 @@ function render(focus = false) {
   document.getElementById('sideProgress').textContent = `${count} / ${allStages}`;
   document.getElementById('sideProgressBar').value = count;
   const pages = { journeys:()=>suiteJourneysPage(state, tracks, planOptions()), welcome:()=>renderBbWelcome(welcomeStep,welcomeMission), home, progress: progressPage, account: accountPage, settings: settingsPage, tracks: tracksPage, plan: planPage, skills: skillsPage, exercise: exercisePage, journal: journalPage, backups: backupsPage, troubleshoot: troublePage };
-  content.innerHTML = `${routeNotice ? `<div class="route-notice" role="status">${esc(routeNotice)}</div>` : ''}${sectionNavigation()}${pages[currentView]()}`;
+  const markup = `${routeNotice ? `<div class="route-notice" role="status">${esc(routeNotice)}</div>` : ''}${sectionNavigation()}${pages[currentView]()}`;
+  // Route styling must already be correct when the new screen becomes visible.
+  document.documentElement.dataset.bbView = currentView;
+  if (currentView === 'home' && initialHomeHero?.isConnected && initialHomeHero.hasAttribute('data-bb-startup-hero')) {
+    const next = document.createElement('template');
+    next.innerHTML = markup;
+    initialHomeHero.removeAttribute('data-bb-startup-hero');
+    initialHomeHero.setAttribute('data-home-refresh', '');
+    next.content.querySelector('[data-home-refresh]').replaceWith(initialHomeHero);
+    content.replaceChildren(next.content);
+  } else {
+    content.innerHTML = markup;
+  }
   if (expandedJourneys) content.querySelectorAll('details.suite-card').forEach(panel => {
     panel.open = expandedJourneys.has(panel.dataset.journey);
   });
   renderedContentScope = nextScope;
   renderedNavigationURL = window.location.href;
-  document.documentElement.dataset.bbView = currentView;
   // A same-owner account refresh must not close a guide while it is being used.
   // Route, stage and account changes deliberately start with folded panels.
   for (const selector of openPanels) {
