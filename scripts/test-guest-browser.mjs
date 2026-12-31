@@ -116,6 +116,78 @@ async function assertCompactHome(page) {
   assert(resume && resume.y >= 0 && resume.y + resume.height <= page.viewportSize().height, 'the main training action is visible without scrolling past announcements');
   if (page.viewportSize().width <= 700) assert.equal(await home.locator('.resume-button').evaluate(node => {const r=node.getBoundingClientRect();return node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true,'the persistent phone bar leaves the main training action reachable');
 }
+async function guidedAuthenticationLog() {
+  for (const width of [320, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 760 }, reducedMotion: 'reduce' });
+    try {
+      await context.route('**/*', route => new URL(route.request().url()).origin === origin
+        ? route.continue() : route.abort('blockedbyclient'));
+      const page = await context.newPage();
+      await navigate(page, '/beginner-journey.html');
+      const counter = page.locator('[data-evidence-counter]');
+      await counter.waitFor();
+      const log = page.locator('.journey-log');
+      const highlighted = log.locator('[data-evidence-active]');
+      const range = page.locator('[data-evidence-range][dir=ltr]');
+      const highlightedTimes = () => highlighted.evaluateAll(rows => rows.map(row => row.textContent.slice(0, 5)));
+      assert.equal(await log.locator('[data-evidence-row]:visible').count(), 5);
+      assert.deepEqual(await highlightedTimes(), ['09:01', '09:02', '09:03']);
+      assert.equal(await range.innerText(), '09:01–09:03');
+      const next = page.getByRole('button', { name: 'التالي', exact: true });
+      await next.press('Enter');
+      assert.equal(await next.evaluate(node => node === document.activeElement), true);
+      assert.match(await counter.innerText(), /2 من 3/);
+      assert.equal(await range.innerText(), '09:04');
+      assert.deepEqual(await highlightedTimes(), ['09:04']);
+      assert.match(await page.locator('[data-evidence-question]').textContent(), /ما الذي تغيّر/);
+      await next.press('Space');
+      assert.deepEqual(await highlightedTimes(), ['09:05']);
+      await page.getByRole('button', { name: 'السابق', exact: true }).press('Enter');
+      assert.deepEqual(await highlightedTimes(), ['09:04']);
+      await page.getByRole('button', { name: 'أعد القراءة', exact: true }).click();
+      assert.deepEqual(await highlightedTimes(), ['09:01', '09:02', '09:03']);
+      assert.equal(await log.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+
+      const handoff = page.getByRole('link', { name: /افتح قضية/ });
+      assert.equal(await handoff.isVisible(), true, 'the comparison is optional');
+      const storage = () => page.evaluate(() => [JSON.stringify(localStorage), JSON.stringify(sessionStorage)]);
+      const originalStorage = await storage();
+      const comparison = page.locator('.journey-comparison');
+      await comparison.locator('summary').press('Enter');
+      const form = comparison.locator('form');
+      const feedback = form.getByRole('status');
+      const review = form.getByRole('button', { name: 'راجع قراري' });
+      await review.press('Enter');
+      assert.equal(await feedback.textContent(), '', 'both answers are required');
+      await form.getByRole('radio', { name: 'الحالة أ', exact: true }).press('Space');
+      await form.getByRole('radio', { name: 'توقيت تسجيل الدخول' }).press('Space');
+      await review.press('Enter');
+      assert.match(await feedback.innerText(), /أعطِ الحالة ب.*التوقيت والجهاز الجديد/s);
+      await form.getByRole('radio', { name: 'الحالة ب', exact: true }).check();
+      assert.equal(await feedback.textContent(), '');
+      await form.getByRole('radio', { name: 'غياب التأكيد المستقل للجلسة' }).check();
+      await review.click();
+      assert.match(await feedback.innerText(), /اختيار الحالة ب مناسب.*غياب التأكيد المستقل.*قناة موثوقة/s);
+      assert.equal(await comparison.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+      await form.getByRole('button', { name: 'امسح اختياراتي' }).click();
+      assert.equal(await form.locator('input:checked').count(), 0);
+      assert.equal(await feedback.textContent(), '');
+      assert.deepEqual(await storage(), originalStorage);
+    } finally { await context.close(); }
+  }
+  const fallback = await browser.newContext({ viewport: { width: 320, height: 760 }, javaScriptEnabled: false });
+  try {
+    const page = await fallback.newPage();
+    await navigate(page, '/beginner-journey.html');
+    assert.equal(await page.locator('[data-evidence-step]:visible').count(), 3);
+    assert.equal(await page.locator('[data-evidence-row]:visible').count(), 5);
+    assert.equal(await page.getByRole('link', { name: /افتح قضية/ }).isVisible(), true);
+    await page.locator('.journey-comparison summary').click();
+    assert.equal(await page.locator('.journey-case-grid pre:visible').count(), 2);
+    assert.equal(await page.locator('#case-comparison').isVisible(), false);
+  } finally { await fallback.close(); }
+  console.log('PASS guided authentication log and case comparison: exact highlights, feedback, keyboard, narrow layout and readable fallback');
+}
 async function freshPrimaryLinks() {
   for (const view of ['home', 'tracks', 'progress', 'account']) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -613,6 +685,7 @@ async function runViewport(viewport) {
 }
 
 try {
+  await guidedAuthenticationLog();
   await Promise.race([
     (async () => { await freshPrimaryLinks(); await freshDeepLinkAndNavigation(); await webGoatInstallationGuide(); for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) await runViewport(viewport); })(),
     new Promise((_, no) => { deadline = setTimeout(() => no(new Error('Guest browser regression exceeded its three-minute deadline')), 180000); }),

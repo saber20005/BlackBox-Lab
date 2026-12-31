@@ -1,18 +1,128 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>رحلتك الأولى | BLACKBOX + CyberTrace</title><link rel="stylesheet" href="./assets/styles/styles.css"><style>body{background:#090f20;color:#edf2ff;font-family:system-ui,sans-serif;margin:0}main{max-width:760px;margin:auto;padding:24px;line-height:1.8}a{color:#a5c9ff}.card{background:#121e35;border:1px solid #30415e;border-radius:16px;padding:20px;margin:18px 0}.button{display:inline-block;background:#2563eb;color:white;padding:10px 18px;border-radius:10px;text-decoration:none}small{color:#cad4e5}</style><script type="module" src="./assets/modules/training/starter-evidence.mjs"></script></head><body><main><a href="./">← BLACKBOX</a><h1>رحلتك الأولى في الأمن السيبراني</h1><p>تجربة مجانية اختيارية للمبتدئين، تربط تحليل حادثة في CyberTrace بالتوثيق العملي في BLACKBOX. لا يتطلب المسار دفعًا ولا يغيّر تقدمك الحالي.</p><section class="card" aria-labelledby="starter-title">
-<h2 id="starter-title">قبل أن تبدأ: مختبر مصغّر لتحليل الأدلة</h2>
-<p>الوقت المقترح: 5 دقائق. جميع السجلات أدناه اصطناعية. مهمتك تحديد القرائن المرتبطة بنمط الدخول المشبوه ثم كتابة استنتاجك.</p>
-<form id="starter-evidence">
-<fieldset style="border:0;padding:0;min-width:0"><legend>اختر السجلات التي تدعم فرضيتك (يمكن اختيار أكثر من سجل)</legend>
-<label style="display:block;padding:12px;border-bottom:1px solid #30415e"><input type="checkbox" name="evidence" value="failed"> <bdi>09:01–09:03 | 192.0.2.8</bdi> — ثلاث محاولات دخول فاشلة إلى الحساب التدريبي.</label>
-<label style="display:block;padding:12px;border-bottom:1px solid #30415e"><input type="checkbox" name="evidence" value="success"> <bdi>09:04 | 192.0.2.8</bdi> — تسجيل دخول ناجح إلى الحساب نفسه.</label>
-<label style="display:block;padding:12px"><input type="checkbox" name="evidence" value="routine"> <bdi>09:05 | SYSTEM</bdi> — تحديث النظام المجدول.</label>
-</fieldset>
-<label for="starter-conclusion">اكتب استنتاجك: ما الذي يدعو للاشتباه؟ وما الذي لا يمكنك إثباته بعد؟</label>
-<textarea id="starter-conclusion"  rows="4" maxlength="1000" style="display:block;width:100%;box-sizing:border-box;margin:8px 0 16px;padding:12px;background:#090f20;color:#edf2ff;border:1px solid #8196b5;border-radius:8px;font:inherit" required></textarea>
-<button class="button" type="submit" disabled style="border:0;cursor:pointer;font:inherit">راجع قرائني</button> <button type="reset" style="font:inherit;padding:10px">إعادة المحاولة</button>
-<p id="starter-feedback" role="status" aria-live="polite" style="white-space:pre-line" hidden></p>
-</form>
-<noscript><p>فعّل JavaScript لتشغيل المراجعة التفاعلية، أو تابع الرحلة أدناه.</p></noscript>
-<small>تمرين تعليمي ذاتي؛ لا يُحفظ النص ولا يُرسل، ولا يمنح نقاطًا أو شهادات.</small>
-</section><section class="card"><h2>1. حلّل حادثة تسجيل دخول مشبوه</h2><p>اقرأ الأدلة واختر إجراء الاستجابة الأنسب. تُحتسب النقاط وفق قواعد CyberTrace الحالية.</p><a class="button" href="https://cybertracelab.dev/?case=INC-0417&utm_source=blackbox&utm_medium=referral&utm_campaign=beginner_journey">افتح تحقيق CyberTrace</a></section><section class="card"><h2>2. جهّز نطاق مختبرك الآمن</h2><p>راجع عزل VirtualBox ونطاق الأجهزة المملوكة لك. لا تنفّذ أي فحص على أنظمة خارج مختبرك.</p><a class="button" href="./?track=recon&stage=0">افتح مرحلة التهيئة في BLACKBOX</a></section><section class="card"><h2>3. وثّق ما تعلّمته</h2><p>اكتب ملاحظاتك ونتيجتك في مرحلة BLACKBOX، ثم صدّر تقرير تقدمك من الموقع. إكمال الخطوات تأكيد ذاتي، وليس شهادة مهارية موثّقة.</p><a class="button" href="./mission-mode.html">راجع المهام وبصمة المهارات</a></section><p><small>نسخة تجريبية اختيارية. لا تُنقل نتائج CyberTrace تلقائيًا إلى هذه الصفحة، ولا تُنشأ نقاط إضافية. يمكن الرجوع للموقعين واستخدامهما كالمعتاد.</small></p></main></body></html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>دخول غير معتاد | BLACKBOX Lab وCyberTrace</title>
+  <link rel="stylesheet" href="./assets/styles/presentation-tokens.css">
+  <link rel="stylesheet" href="./assets/styles/beginner-journey.css">
+  <script type="module" src="./assets/modules/training/starter-evidence.mjs"></script>
+</head>
+<body>
+  <main class="journey">
+    <nav aria-label="مسار الصفحة"><a href="./">الرئيسية</a> <span aria-hidden="true">/</span> <span>رحلة تدريب مشتركة</span></nav>
+    <header>
+      <h1>دخول غير معتاد</h1>
+      <p>اقرأ سجل مصادقة في BLACKBOX، ثم حلّل قضية دخول في CyberTrace واختر إجراء الاستجابة.</p>
+    </header>
+
+    <section class="journey-panel" aria-labelledby="starter-title">
+      <h2 id="starter-title">١ · اقرأ سجل المصادقة</h2>
+      <p>الوقت المقترح خمس دقائق. السجل اصطناعي والأوقات بتوقيت UTC.</p>
+      <ol class="journey-events" aria-label="تسلسل الأحداث">
+        <li data-evidence-step="failed">
+          <h3>محاولات متكررة من مصدر واحد</h3>
+          <p>ما الحقول التي تتكرر في محاولات الدخول الثلاث؟</p>
+        </li>
+        <li data-evidence-step="success">
+          <h3>دخول ناجح بعد المحاولات</h3>
+          <p>ما الذي تغيّر بعد محاولات الفشل، وما الذي بقي متطابقًا؟</p>
+        </li>
+        <li data-evidence-step="routine">
+          <h3>تحديث مجدول للنظام</h3>
+          <p>هل في هذا السطر قرينة تربط التحديث بالحساب؟</p>
+        </li>
+      </ol>
+      <div class="journey-step-controls" data-evidence-controls hidden>
+        <p role="status"><span data-evidence-counter></span> <bdi dir="ltr" data-evidence-range></bdi><span class="journey-sr-only" data-evidence-question></span></p>
+        <div class="journey-actions">
+          <button type="button" data-evidence-prev>السابق</button>
+          <button type="button" data-evidence-next>التالي</button>
+          <button type="button" data-evidence-restart>أعد القراءة</button>
+        </div>
+      </div>
+      <pre class="journey-log" dir="ltr" aria-label="سجل المصادقة الكامل"><code><span data-evidence-row="failed">09:01  LOGIN_FAILED  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="failed">09:02  LOGIN_FAILED  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="failed">09:03  LOGIN_FAILED  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="success">09:04  LOGIN_SUCCESS  user=trainee  src=192.0.2.8</span>
+<span data-evidence-row="routine">09:05  SCHEDULED_UPDATE  actor=SYSTEM</span></code></pre>
+    </section>
+
+    <section class="journey-panel" aria-labelledby="review-title">
+      <h2 id="review-title">٢ · راجع قرائنك</h2>
+      <form id="starter-evidence">
+        <fieldset>
+          <legend>اختر السجلات التي تدعم فرضيتك</legend>
+          <label class="journey-choice"><input type="checkbox" name="evidence" value="failed"><span><bdi>09:01–09:03</bdi> · محاولات الدخول الفاشلة</span></label>
+          <label class="journey-choice"><input type="checkbox" name="evidence" value="success"><span><bdi>09:04</bdi> · تسجيل الدخول الناجح</span></label>
+          <label class="journey-choice"><input type="checkbox" name="evidence" value="routine"><span><bdi>09:05</bdi> · التحديث المجدول</span></label>
+        </fieldset>
+        <label for="starter-conclusion">ما الذي يدعو للاشتباه؟ وما الذي يحتاج إلى تحقق؟</label>
+        <textarea id="starter-conclusion" rows="4" minlength="20" maxlength="1000" required></textarea>
+        <div class="journey-actions">
+          <button class="journey-primary" type="submit" disabled>راجع قرائني</button>
+          <button type="reset">امسح إجابتي</button>
+        </div>
+        <p id="starter-feedback" role="status" class="journey-feedback" hidden></p>
+      </form>
+      <noscript><p>يمكنك قراءة السجل أعلاه ومتابعة الرحلة. تتطلب مراجعة الإجابة تشغيل JavaScript.</p></noscript>
+      <p class="journey-caption">تُراجع الإجابة في هذه الصفحة. لا يُحفظ النص ولا يُرسل.</p>
+    </section>
+
+    <details class="journey-panel journey-comparison">
+      <summary>٣ · قارن حالتين</summary>
+      <p>في الحالتين نجح الدخول من جهاز جديد في التوقيت نفسه. قارن ما أمكن لفريق الدعم تأكيده في كل حالة.</p>
+      <div class="journey-case-grid">
+        <section aria-labelledby="comparison-a">
+          <h3 id="comparison-a">الحالة أ</h3>
+          <pre dir="ltr"><code>10:15  LOGIN_SUCCESS  user=trainee-a  device=ws-14
+10:17  SUPPORT_VERIFIED  user=trainee-a  device=ws-14  ticket=HD-101</code></pre>
+          <p>طابق الدعم الجهاز مع تذكرة الاستبدال، وأكّد الموظف الجلسة عبر رقم مسجّل مسبقًا.</p>
+        </section>
+        <section aria-labelledby="comparison-b">
+          <h3 id="comparison-b">الحالة ب</h3>
+          <pre dir="ltr"><code>10:15  LOGIN_SUCCESS  user=trainee-b  device=ws-29
+10:17  SUPPORT_PENDING  user=trainee-b  device=ws-29</code></pre>
+          <p>لم يجد الدعم تذكرة تربط الجهاز بالحساب، ولم يتأكد من صاحب الجلسة بعد.</p>
+        </section>
+      </div>
+      <form id="case-comparison" autocomplete="off" hidden>
+        <fieldset>
+          <legend>أيّ حالة تراجع أولًا؟</legend>
+          <label class="journey-choice"><input type="radio" name="priority" value="case-a" required> الحالة أ</label>
+          <label class="journey-choice"><input type="radio" name="priority" value="case-b"> الحالة ب</label>
+        </fieldset>
+        <fieldset>
+          <legend>ما القرينة التي رجّحت قرارك؟</legend>
+          <label class="journey-choice"><input type="radio" name="reason" value="time" required> توقيت تسجيل الدخول</label>
+          <label class="journey-choice"><input type="radio" name="reason" value="device"> استخدام جهاز جديد</label>
+          <label class="journey-choice"><input type="radio" name="reason" value="verification"> غياب التأكيد المستقل للجلسة</label>
+        </fieldset>
+        <div class="journey-actions">
+          <button class="journey-primary" type="submit">راجع قراري</button>
+          <button type="reset">امسح اختياراتي</button>
+        </div>
+        <p id="comparison-feedback" class="journey-feedback" role="status"></p>
+      </form>
+      <noscript><p>أيّ حالة تراجع أولًا، وما القرينة التي ترجّح قرارك؟</p></noscript>
+    </details>
+
+    <section class="journey-panel" aria-labelledby="next-title">
+      <h2 id="next-title">٤ · افتح قضية CyberTrace</h2>
+      <p>القضية تستخدم سجلًا تدريبيًا آخر. ثبّت قرائنك من الخط الزمني، ثم قرّر هل تستدعي التصعيد والتحقق.</p>
+      <a class="journey-primary" href="https://www.cybertracelab.dev/?case=INC-0417&amp;utm_source=blackbox&amp;utm_campaign=unusual_login">افتح قضية «تسجيل دخول مشبوه» ←</a>
+    </section>
+
+    <details class="journey-panel journey-more">
+      <summary>تدريب إضافي في BLACKBOX</summary>
+      <ul>
+        <li><a href="./?track=logs&amp;stage=0">حلّل سجل مصادقة كامل داخل المتصفح</a></li>
+        <li><a href="./?track=recon&amp;stage=0">راجع إعداد المختبر المحلي المعزول</a></li>
+        <li><a href="./mission-mode.html">راجع المهام وبصمة المهارات</a></li>
+      </ul>
+      <p class="journey-caption">إكمال هذا التمرين مراجعة ذاتية، وليس شهادة مهارية موثّقة.</p>
+    </details>
+  </main>
+</body>
+</html>
