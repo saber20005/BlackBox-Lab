@@ -18,3 +18,21 @@ jobs:
         run: python -m compileall -q local-agent
       - name: Unit tests
         run: python -m unittest discover -s local-agent -p 'test_*.py' -v
+      - name: Local network exercise unit tests
+        run: python -m unittest discover -s training-kit/blackbox-network -p 'test_*.py' -v
+  nmap-loopback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install distribution Nmap if missing
+        run: |
+          if ! command -v nmap >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends nmap
+          fi
+      - name: Verify real scan before and after stopping owned loopback target
+        run: python training-kit/blackbox-network/smoke_nmap.py
